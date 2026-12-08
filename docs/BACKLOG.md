@@ -1,0 +1,46 @@
+# Backlog
+
+Legenda: US = história de usuário · T = história técnica · [ ] pendente · [x] feita
+
+## Iteração 0 — Fundação
+- [ ] T0.1 Projeto Gradle com módulos `:core` (Kotlin/JVM) e `:app` (Android, Compose); gradle wrapper.
+- [ ] T0.2 Teste que falha se o manifest declarar `android.permission.INTERNET`.
+- [ ] T0.3 Workflow do GitHub Actions: testes, APK, Release `build-<n>`, `versionCode` = número do build.
+- [ ] T0.4 Assinatura fixa (keystore) para permitir atualizar o app.
+- [ ] T0.5 `ux/telas.md`, `CHANGELOG.md` e `docs/decisoes/0001-arquitetura.md`.
+**Entrega:** APK “olá” instalável a partir da Release; um segundo build atualiza o primeiro sem desinstalar.
+
+## Iteração 1 — Ouvir o piano
+- [ ] US-01 Como aluno, quero plugar o piano e o app reconhecer sozinho.
+  - Aceite: mostra o nome do aparelho em até 2 s; avisa quando desconectar; reconecta sem reiniciar o app.
+- [ ] T1.1 `NoteSource` + `UsbMidiSource` (note on/off, velocity, CC64, timestamp em ns).
+- [ ] T1.2 Tela Debug: monitor de eventos e teclado virtual (`FakeNoteSource`).
+**Entrega:** o Matheus pluga o piano e vê as notas tocadas aparecendo no monitor.
+
+## Iteração 2 — Mundo 1, fases 1 a 3 (modo espera)
+- [ ] T2.1 Formato de exercício + gerador do Hanon a partir do JSON; `hanon-01.json` com `conferido: false`.
+- [ ] T2.2 Alinhamento em modo espera, com oitava tolerante.
+- [ ] T2.3 `PerformanceSynth` e testes de alinhamento.
+- [ ] US-02 Como aluno, quero ver o que tocar agora (mundo, fase, instrução) e começar com um toque.
+- [ ] US-03 Como aluno, quero tocar no modo espera e saber discretamente quando errei uma nota.
+- [ ] US-04 Como aluno, quero um relatório curto ao final, com acertos e força por dedo.
+- [ ] US-05 Como aluno, quero avançar de fase após 3 execuções aprovadas.
+- [ ] T2.4 Room: execuções com eventos brutos e progresso por mundo.
+**Entrega:** fases 1–3 do Hanon nº 1 jogáveis, com progresso salvo.
+
+## Iteração 3 — Metrônomo e o chefão
+- [ ] T3.1 Metrônomo de baixa latência no relógio do MIDI, com compasso de contagem.
+- [ ] US-06 Como aluno, quero calibrar a latência em menos de 30 s.
+- [ ] T3.2 Alinhamento em modo metrônomo; métricas de ritmo, legato, sincronia, dedo fraco e atrasado, pedal.
+- [ ] T3.3 Motor de feedback com prioridade e `feedback_pt.json`.
+- [ ] US-07 Fases 4–6 com escada de tempo.
+- [ ] US-08 Recuo sem punição (sugestão de consolidar).
+**Entrega:** o Hanon nº 1 completo, do reconhecimento ao chefão.
+
+## Iteração 4 — Mais mundos
+- [ ] Hanon 2–20 a partir dos PDFs, conferidos pelo professor e pelo Matheus.
+- [ ] Transferência entre mundos; nivelamento; tela Mundo com histórico.
+- [ ] Exportar e importar dados.
+
+## Iteração 5 — Músicas
+- [ ] Importar MusicXML; seguir a partitura (saber em que compasso o aluno está, mesmo com erros); domínio por compasso; repetir só os trechos fracos.
