@@ -113,10 +113,22 @@ jobs:
             ls -R . || true
             exit 1
           fi
-          notas="Build automático do commit ${GITHUB_SHA}.
+          notas="$RUNNER_TEMP/notas.md"
+          repositorio="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}"
+          cat > "$notas" <<NOTAS
+          Para instalar ou atualizar: baixe o arquivo \`PianoCoach-${TAG}.apk\` logo abaixo, em "Assets", e abra. Os itens "Source code" não são necessários.
 
-          Para instalar ou atualizar: no celular, baixe o arquivo PianoCoach-${TAG}.apk abaixo e abra."
+          Atualizar é instalar por cima: não precisa desinstalar.
+
+          O Android vai avisar que o app não vem da Play Store. Isso é esperado.
+
+          A versão mais recente está sempre em ${repositorio}/releases/latest
+
+          O que mudou: [CHANGELOG.md](${repositorio}/blob/${GITHUB_SHA}/CHANGELOG.md)
+
+          Detalhes técnicos: commit ${GITHUB_SHA}
+          NOTAS
           gh release create "$TAG" "$apk" \
             --target "$GITHUB_SHA" \
-            --title "$TAG" \
-            --notes "$notas"
+            --title "PianoCoach ${TAG}" \
+            --notes-file "$notas"

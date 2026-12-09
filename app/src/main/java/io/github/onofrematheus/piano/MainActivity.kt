@@ -52,13 +52,17 @@ private fun TelaOla(versao: String) {
                 style = MaterialTheme.typography.bodyLarge,
             )
             Text(
-                text = stringResource(R.string.ola_proxima_versao),
+                text = stringResource(R.string.ola_em_breve),
                 style = MaterialTheme.typography.bodyLarge,
             )
             Text(
                 text = stringResource(R.string.ola_versao, versao),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            // Texto simples, de propósito não clicável: o app não abre links.
+            Text(
+                text = stringResource(R.string.ola_como_atualizar),
+                style = MaterialTheme.typography.bodyLarge,
             )
         }
     }
