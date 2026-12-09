@@ -91,9 +91,14 @@ fixado por `sourceCompatibility`/`targetCompatibility` e `jvmTarget`.
   `-PversionCode`; padrão 1 fora do CI). `versionName` = `build-<versionCode>`, o mesmo texto
   que a tela "olá" mostra (`nomeDaVersao()` em `:core`).
 - Em PR, o APK fica como artifact `PianoCoach-build-<n>`. Em push na `main`, um job separado
-  cria a Release `build-<n>` com `PianoCoach-build-<n>.apk` (via `gh release create`).
+  cria a Release `build-<n>` com `PianoCoach-build-<n>.apk` (via `gh release create`). Se a Release
+  já existir (reexecução do workflow), o job só registra um aviso e termina com sucesso.
 - Permissões mínimas: `contents: read` no workflow; `contents: write` só no job da Release, que
-  não executa o build.
+  não executa o build e só roda em push na `main` (condição repetida no próprio job, como defesa
+  em profundidade).
+- Actions nos majors atuais (Node 24): `actions/checkout@v5`, `actions/setup-java@v5`,
+  `gradle/actions/setup-gradle@v5`, `actions/upload-artifact@v5`, `actions/download-artifact@v5`.
+  **Pendência:** fixar cada action pelo SHA do commit (e manter com Dependabot).
 
 ### Assinatura fixa
 - Um keystore PKCS12, gerado uma única vez, fica nos secrets do repositório:
@@ -127,5 +132,3 @@ fixado por `sourceCompatibility`/`targetCompatibility` e `jvmTarget`.
   senha fora do repositório.
 - PRs e a `main` compartilham o contador de execuções. Instalar o APK de um PR e depois uma
   Release mais antiga seria uma volta de versão, que o Android recusa: instale sempre o mais novo.
-- Reexecutar um workflow que já criou a sua Release falha no `gh release create` (a tag já
-  existe); basta um novo push.

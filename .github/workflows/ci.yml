@@ -23,16 +23,16 @@ jobs:
       APK: PianoCoach-build-${{ github.run_number }}.apk
     steps:
       - name: Baixar o código
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Instalar o JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
 
       - name: Configurar o Gradle (cache e validação do wrapper)
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v5
         with:
           validate-wrappers: true
 
@@ -73,7 +73,7 @@ jobs:
         run: cp app/build/outputs/apk/release/app-release.apk "$APK"
 
       - name: Publicar o APK como artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: PianoCoach-build-${{ github.run_number }}
           path: ${{ env.APK }}
@@ -84,16 +84,17 @@ jobs:
   release:
     name: Release build-${{ github.run_number }}
     needs: build
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: write
     steps:
       - name: Baixar o APK gerado no job de build
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v5
         with:
           name: PianoCoach-build-${{ github.run_number }}
+          path: apk
 
       - name: Criar a Release com o APK
         env:
@@ -101,10 +102,21 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TAG: build-${{ github.run_number }}
         run: |
+          # Reexecutar um workflow que já publicou a sua Release não é erro.
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "::notice::A Release $TAG já existe; nada a fazer."
+            exit 0
+          fi
+          apk="apk/PianoCoach-${TAG}.apk"
+          if [ ! -f "$apk" ]; then
+            echo "::error::APK não encontrado em $apk. Conteúdo baixado:"
+            ls -R . || true
+            exit 1
+          fi
           notas="Build automático do commit ${GITHUB_SHA}.
 
           Para instalar ou atualizar: no celular, baixe o arquivo PianoCoach-${TAG}.apk abaixo e abra."
-          gh release create "$TAG" "PianoCoach-${TAG}.apk" \
+          gh release create "$TAG" "$apk" \
             --target "$GITHUB_SHA" \
             --title "$TAG" \
             --notes "$notas"
