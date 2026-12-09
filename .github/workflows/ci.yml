@@ -56,10 +56,17 @@ jobs:
           printf '%s' "$ASSINATURA_KEYSTORE_B64" | tr -d '[:space:]' | base64 --decode > "$arquivo"
           echo "ASSINATURA_KEYSTORE_ARQUIVO=$arquivo" >> "$GITHUB_ENV"
 
-      - name: Gerar o APK de release (inclui a verificação sem INTERNET)
+      # As verificações são chamadas pelo nome: se uma delas deixar de existir, o Gradle falha
+      # alto em vez de pular a verificação em silêncio.
+      - name: Verificar que nenhuma variante pede INTERNET e gerar o APK de release
         env:
           ASSINATURA_SENHA: ${{ secrets.ASSINATURA_SENHA }}
-        run: ./gradlew :app:assembleRelease -PversionCode=${{ github.run_number }}
+        run: >-
+          ./gradlew
+          :app:verificarSemInternetDebug
+          :app:verificarSemInternetRelease
+          :app:assembleRelease
+          -PversionCode=${{ github.run_number }}
 
       - name: Dar nome legível ao APK
         run: cp app/build/outputs/apk/release/app-release.apk "$APK"

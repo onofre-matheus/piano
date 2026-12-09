@@ -3,6 +3,8 @@ package io.github.onofrematheus.piano.buildlogic
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertContains
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertFailsWith
 import org.gradle.api.GradleException
 import org.junit.jupiter.api.io.TempDir
@@ -39,5 +41,21 @@ class VerificarSemInternetTest {
         assertContains(mensagem, "android.permission.INTERNET")
         assertContains(mensagem, "<uses-permission-sdk-23>")
         assertContains(mensagem, "local-first")
+    }
+
+    @Test
+    fun `copia o manifest para a saida quando nao pede internet`() {
+        val entrada = manifestoMesclado("""<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />""")
+        val saida = File(pasta, "verificado/AndroidManifest.xml")
+        verificarECopiar("debug", entrada, saida)
+        assertEquals(entrada.readText(), saida.readText())
+    }
+
+    @Test
+    fun `nao gera a saida quando o manifest pede internet`() {
+        val entrada = manifestoMesclado("""<uses-permission android:name="android.permission.INTERNET" />""")
+        val saida = File(pasta, "verificado/AndroidManifest.xml")
+        assertFailsWith<GradleException> { verificarECopiar("debug", entrada, saida) }
+        assertFalse(saida.exists())
     }
 }

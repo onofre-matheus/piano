@@ -82,16 +82,19 @@ kotlin {
     }
 }
 
-// Local-first: cada variante verifica o manifest mesclado (com o das dependências)
-// e falha se aparecer android.permission.INTERNET. Roda antes do assemble<Variante> e no check.
+// Local-first: cada variante verifica o manifest mesclado (com o das dependências) e falha se
+// aparecer android.permission.INTERNET. A verificação é uma transformação do manifest mesclado:
+// tudo o que o consome (recursos, empacotamento, install, bundle) depende dela, então nenhum APK
+// sai sem passar por aqui. Também roda no check, e o CI a chama pelo nome.
 androidComponents {
     onVariants { variant ->
         val sufixo = variant.name.replaceFirstChar { it.uppercase() }
         val verificar = tasks.register<VerificarSemInternet>("verificarSemInternet$sufixo") {
             variante.set(variant.name)
-            manifesto.set(variant.artifacts.get(SingleArtifact.MERGED_MANIFEST))
         }
-        tasks.named { it == "assemble$sufixo" }.configureEach { dependsOn(verificar) }
+        variant.artifacts.use(verificar)
+            .wiredWithFiles(VerificarSemInternet::manifesto, VerificarSemInternet::manifestoVerificado)
+            .toTransform(SingleArtifact.MERGED_MANIFEST)
         tasks.named("check") { dependsOn(verificar) }
     }
 }

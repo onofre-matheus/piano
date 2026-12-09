@@ -65,7 +65,15 @@ fixado por `sourceCompatibility`/`targetCompatibility` e `jvmTarget`.
 - Para cada variante, a tarefa `verificarSemInternet<Variante>` lê o **manifest mesclado**
   (`SingleArtifact.MERGED_MANIFEST`, que já inclui os manifests das dependências) e falha, com
   mensagem em pt-BR, se encontrar `<uses-permission>` ou `<uses-permission-sdk-23>` de
-  `android.permission.INTERNET`. Ela roda antes do `assemble<Variante>` e no `check`.
+  `android.permission.INTERNET`.
+- Ela é registrada como **transformação** desse artefato (`variant.artifacts.use(...)
+  .wiredWithFiles(...).toTransform(MERGED_MANIFEST)`): copia o manifest para a saída só se estiver
+  tudo certo, e todo consumidor do manifest (recursos, empacotamento, `install`, `bundle`) passa a
+  depender dela. Uma simples dependência do `assemble<Variante>` não bastava: `packageRelease` ou
+  `installDebug` poderiam rodar sem a verificação, e a ligação por nome de tarefa poderia sumir em
+  silêncio numa versão nova do AGP.
+- Ela também roda no `check`, e o CI chama `:app:verificarSemInternetDebug` e
+  `:app:verificarSemInternetRelease` pelo nome: se a tarefa deixar de existir, o build falha alto.
 - A detecção e a tarefa ficam no `buildSrc`, com testes; só o registro, que usa a API do AGP,
   fica em `app/build.gradle.kts`.
 - O `AndroidManifest.xml` do app não menciona INTERNET de forma alguma, nem com
