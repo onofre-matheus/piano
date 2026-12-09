@@ -1,3 +1,5 @@
+import com.android.build.api.artifact.SingleArtifact
+import io.github.onofrematheus.piano.buildlogic.VerificarSemInternet
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -50,6 +52,20 @@ android {
 kotlin {
     compilerOptions {
         jvmTarget.set(JvmTarget.JVM_17)
+    }
+}
+
+// Local-first: cada variante verifica o manifest mesclado (com o das dependências)
+// e falha se aparecer android.permission.INTERNET. Roda antes do assemble<Variante> e no check.
+androidComponents {
+    onVariants { variant ->
+        val sufixo = variant.name.replaceFirstChar { it.uppercase() }
+        val verificar = tasks.register<VerificarSemInternet>("verificarSemInternet$sufixo") {
+            variante.set(variant.name)
+            manifesto.set(variant.artifacts.get(SingleArtifact.MERGED_MANIFEST))
+        }
+        tasks.named { it == "assemble$sufixo" }.configureEach { dependsOn(verificar) }
+        tasks.named("check") { dependsOn(verificar) }
     }
 }
 
