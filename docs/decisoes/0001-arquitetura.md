@@ -101,9 +101,17 @@ fixado por `sourceCompatibility`/`targetCompatibility` e `jvmTarget`.
   keystore e para a chave). Alias fixo: `pianocoach`.
 - O CI decodifica o keystore para `runner.temp` e passa o caminho (`ASSINATURA_KEYSTORE_ARQUIVO`)
   e a senha ao Gradle por variáveis de ambiente.
-- No CI (`CI=true`), se faltar algum secret, o `assembleRelease` falha dizendo quais cadastrar:
-  um APK assinado com outra chave não atualizaria o app instalado. Fora do CI, sem as variáveis,
-  o release sai sem assinatura.
+- A impressão SHA-256 do certificado (pública) fica versionada em `app/build.gradle.kts`:
+  `2F:E1:5A:FE:0F:BE:8B:89:13:B8:69:33:03:B4:54:BB:86:C5:2B:13:A6:AE:E0:B6:D2:51:46:59:83:84:6C:34`.
+- A tarefa `verificarAssinaturaRelease` roda antes de compilar o release (pendurada no
+  `preReleaseBuild`, e chamada pelo nome no CI) e aplica as regras de `AssinaturaFixa.kt`, no
+  `buildSrc`, testadas com keystores descartáveis gerados durante o teste:
+  - com keystore e senha, o certificado de `pianocoach` precisa ter a impressão versionada;
+    senão, o build falha mostrando as duas impressões;
+  - no CI (`CI=true`), se faltar algum secret, o build falha dizendo quais cadastrar;
+  - fora do CI, sem as variáveis, o release sai sem assinatura.
+  Em todos os casos, a razão é a mesma: um APK assinado com outra chave não atualizaria o app
+  instalado.
 - Como o repositório é público, nenhum keystore é versionado: o `.gitignore` cobre `*.jks`,
   `*.keystore`, `*.p12` e `*.pfx`.
 

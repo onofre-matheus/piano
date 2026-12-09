@@ -58,11 +58,12 @@ jobs:
 
       # As verificações são chamadas pelo nome: se uma delas deixar de existir, o Gradle falha
       # alto em vez de pular a verificação em silêncio.
-      - name: Verificar que nenhuma variante pede INTERNET e gerar o APK de release
+      - name: Verificar a assinatura e que nenhuma variante pede INTERNET; gerar o APK de release
         env:
           ASSINATURA_SENHA: ${{ secrets.ASSINATURA_SENHA }}
         run: >-
           ./gradlew
+          :app:verificarAssinaturaRelease
           :app:verificarSemInternetDebug
           :app:verificarSemInternetRelease
           :app:assembleRelease

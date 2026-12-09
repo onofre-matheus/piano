@@ -1,5 +1,6 @@
 import com.android.build.api.artifact.SingleArtifact
 import io.github.onofrematheus.piano.buildlogic.VerificarSemInternet
+import io.github.onofrematheus.piano.buildlogic.exigirAssinaturaFixa
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -27,10 +28,10 @@ val assinaturaKeystore: File? = providers.environmentVariable("ASSINATURA_KEYSTO
     ?.let { file(it) }
     ?.takeIf { it.isFile }
 val assinaturaSenha: String? = providers.environmentVariable("ASSINATURA_SENHA").orNull?.takeIf { it.isNotBlank() }
-val secretsDeAssinaturaFaltando: List<String> = buildList {
-    if (assinaturaKeystore == null) add("ASSINATURA_KEYSTORE_B64")
-    if (assinaturaSenha == null) add("ASSINATURA_SENHA")
-}
+val assinaturaAlias = "pianocoach"
+// Impressão SHA-256 (pública) do certificado da chave fixa. Se o keystore recebido não bater,
+// o build de release falha: um APK assinado com outra chave não atualizaria o app instalado.
+val assinaturaCertificadoSha256 = "2F:E1:5A:FE:0F:BE:8B:89:13:B8:69:33:03:B4:54:BB:86:C5:2B:13:A6:AE:E0:B6:D2:51:46:59:83:84:6C:34"
 
 android {
     namespace = "io.github.onofrematheus.piano"
@@ -46,11 +47,11 @@ android {
     }
 
     signingConfigs {
-        if (secretsDeAssinaturaFaltando.isEmpty()) {
+        if (assinaturaKeystore != null && assinaturaSenha != null) {
             create("release") {
                 storeFile = assinaturaKeystore
                 storePassword = assinaturaSenha
-                keyAlias = "pianocoach"
+                keyAlias = assinaturaAlias
                 keyPassword = assinaturaSenha
                 storeType = "PKCS12"
             }
@@ -99,24 +100,20 @@ androidComponents {
     }
 }
 
-// No CI, um APK assinado com outra chave não atualizaria o app instalado: sem os secrets, falha.
+// Confere a assinatura fixa antes de compilar o release: o certificado precisa ser o esperado e,
+// no CI, os secrets são obrigatórios (regras em buildSrc, AssinaturaFixa.kt). O CI também a chama
+// pelo nome, para falhar alto se o gancho no preReleaseBuild deixar de existir.
 val verificarAssinaturaRelease = tasks.register("verificarAssinaturaRelease") {
     group = "verification"
-    description = "No CI, exige a assinatura fixa do APK de release."
+    description = "Confere a assinatura fixa do APK de release; no CI, exige os secrets."
     val noCi = providers.environmentVariable("CI").orNull == "true"
-    val faltando = secretsDeAssinaturaFaltando
-    doLast {
-        if (noCi && faltando.isNotEmpty()) {
-            throw GradleException(
-                "Assinatura fixa ausente no CI: falta ${faltando.joinToString(" e ")}. " +
-                    "Cadastre os secrets do repositório ASSINATURA_KEYSTORE_B64 (keystore PKCS12 em base64, " +
-                    "alias pianocoach) e ASSINATURA_SENHA em Settings > Secrets and variables > Actions. " +
-                    "Sem a chave fixa, o APK sairia com outra assinatura e não atualizaria o app já instalado.",
-            )
-        }
-    }
+    val keystore = assinaturaKeystore
+    val senha = assinaturaSenha
+    val alias = assinaturaAlias
+    val esperado = assinaturaCertificadoSha256
+    doLast { exigirAssinaturaFixa(noCi, keystore, senha, alias, esperado) }
 }
-tasks.named { it == "assembleRelease" }.configureEach { dependsOn(verificarAssinaturaRelease) }
+tasks.named { it == "preReleaseBuild" }.configureEach { dependsOn(verificarAssinaturaRelease) }
 
 dependencies {
     implementation(project(":core"))
