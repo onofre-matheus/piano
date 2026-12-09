@@ -3,7 +3,8 @@ import io.github.onofrematheus.piano.buildlogic.VerificarSemInternet
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
-    alias(libs.plugins.android.application)
+    // Sem versão: o AGP já está no classpath da raiz (ver build.gradle.kts da raiz).
+    id("com.android.application")
     alias(libs.plugins.kotlin.compose)
 }
 

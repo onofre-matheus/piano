@@ -29,9 +29,18 @@
   (`ANDROID_HOME`, `ANDROID_SDK_ROOT` ou `sdk.dir` em `local.properties` apontando para um
   diretório existente). Sem SDK, registra o aviso
   `Android SDK não encontrado: módulo :app ignorado; rode ./gradlew :core:test`.
-- O `build.gradle.kts` da raiz declara só os plugins Kotlin (`jvm` e `compose`) com `apply false`.
-  O AGP é declarado **apenas** em `app/build.gradle.kts`: assim, um build sem `:app` nunca
-  precisa resolvê-lo (ele só existe no Maven do Google).
+- O `build.gradle.kts` da raiz declara os plugins Kotlin (`jvm` e `compose`) com `apply false` e
+  põe o AGP (`com.android.tools.build:gradle`) no `buildscript` da raiz **só quando o `:app` está
+  no build** (`findProject(":app") != null`). Assim, um build sem `:app` nunca precisa resolver o
+  AGP (ele só existe no Maven do Google).
+- O AGP precisa estar no **mesmo classpath** que o plugin Kotlin (KGP) e o do Compose. A primeira
+  versão declarava o AGP só em `app/build.gradle.kts` (classpath filho) e o CI quebrou ao aplicar o
+  plugin Android: o KGP, carregado na raiz, não enxergava as classes do AGP
+  (`Could not generate a decorated class for type KotlinAndroidTarget`,
+  `com/android/build/gradle/api/BaseVariant`).
+- Por o AGP já estar no classpath da raiz, o `:app` aplica `id("com.android.application")` **sem
+  versão**; com versão (`alias(...)`), o Gradle recusa por o plugin já estar no classpath com
+  "versão desconhecida".
 - O repositório `google()` é filtrado por grupo (`com.android.*`, `com.google.*`, `androidx.*`),
   então Kotlin, JUnit e afins vêm sempre do Maven Central.
 - O CI chama tarefas `:app:` explicitamente: se o SDK sumir de lá, o build falha alto em vez
