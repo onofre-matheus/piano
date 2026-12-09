@@ -19,6 +19,18 @@ val numeroDoBuild: Int = providers.gradleProperty("versionCode").orNull.let { va
     }
 }
 
+// Assinatura fixa: no CI, o keystore (secret ASSINATURA_KEYSTORE_B64) é decodificado para um
+// arquivo temporário, e o caminho e a senha chegam por variáveis de ambiente.
+val assinaturaKeystore: File? = providers.environmentVariable("ASSINATURA_KEYSTORE_ARQUIVO").orNull
+    ?.takeIf { it.isNotBlank() }
+    ?.let { file(it) }
+    ?.takeIf { it.isFile }
+val assinaturaSenha: String? = providers.environmentVariable("ASSINATURA_SENHA").orNull?.takeIf { it.isNotBlank() }
+val secretsDeAssinaturaFaltando: List<String> = buildList {
+    if (assinaturaKeystore == null) add("ASSINATURA_KEYSTORE_B64")
+    if (assinaturaSenha == null) add("ASSINATURA_SENHA")
+}
+
 android {
     namespace = "io.github.onofrematheus.piano"
     compileSdk = 37
@@ -32,9 +44,23 @@ android {
         versionName = "build-$numeroDoBuild"
     }
 
+    signingConfigs {
+        if (secretsDeAssinaturaFaltando.isEmpty()) {
+            create("release") {
+                storeFile = assinaturaKeystore
+                storePassword = assinaturaSenha
+                keyAlias = "pianocoach"
+                keyPassword = assinaturaSenha
+                storeType = "PKCS12"
+            }
+        }
+    }
+
     buildTypes {
         getByName("release") {
             isMinifyEnabled = false
+            // Fora do CI e sem as variáveis, o release sai sem assinatura.
+            signingConfig = signingConfigs.findByName("release")
         }
     }
 
@@ -68,6 +94,25 @@ androidComponents {
         tasks.named("check") { dependsOn(verificar) }
     }
 }
+
+// No CI, um APK assinado com outra chave não atualizaria o app instalado: sem os secrets, falha.
+val verificarAssinaturaRelease = tasks.register("verificarAssinaturaRelease") {
+    group = "verification"
+    description = "No CI, exige a assinatura fixa do APK de release."
+    val noCi = providers.environmentVariable("CI").orNull == "true"
+    val faltando = secretsDeAssinaturaFaltando
+    doLast {
+        if (noCi && faltando.isNotEmpty()) {
+            throw GradleException(
+                "Assinatura fixa ausente no CI: falta ${faltando.joinToString(" e ")}. " +
+                    "Cadastre os secrets do repositório ASSINATURA_KEYSTORE_B64 (keystore PKCS12 em base64, " +
+                    "alias pianocoach) e ASSINATURA_SENHA em Settings > Secrets and variables > Actions. " +
+                    "Sem a chave fixa, o APK sairia com outra assinatura e não atualizaria o app já instalado.",
+            )
+        }
+    }
+}
+tasks.named { it == "assembleRelease" }.configureEach { dependsOn(verificarAssinaturaRelease) }
 
 dependencies {
     implementation(project(":core"))

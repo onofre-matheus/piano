@@ -42,7 +42,23 @@ jobs:
       - name: Testes do núcleo
         run: ./gradlew :core:test
 
+      # Assinatura fixa: sem ela, cada build sairia com uma chave diferente e o
+      # Android recusaria a atualização. Os secrets nunca vão para o log.
+      - name: Preparar o keystore de assinatura
+        env:
+          ASSINATURA_KEYSTORE_B64: ${{ secrets.ASSINATURA_KEYSTORE_B64 }}
+        run: |
+          if [ -z "$ASSINATURA_KEYSTORE_B64" ]; then
+            echo "::warning::Secret ASSINATURA_KEYSTORE_B64 não cadastrado; o Gradle vai explicar o que falta."
+            exit 0
+          fi
+          arquivo="$RUNNER_TEMP/assinatura.p12"
+          printf '%s' "$ASSINATURA_KEYSTORE_B64" | tr -d '[:space:]' | base64 --decode > "$arquivo"
+          echo "ASSINATURA_KEYSTORE_ARQUIVO=$arquivo" >> "$GITHUB_ENV"
+
       - name: Gerar o APK de release (inclui a verificação sem INTERNET)
+        env:
+          ASSINATURA_SENHA: ${{ secrets.ASSINATURA_SENHA }}
         run: ./gradlew :app:assembleRelease -PversionCode=${{ github.run_number }}
 
       - name: Dar nome legível ao APK
