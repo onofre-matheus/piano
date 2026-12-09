@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">PianoCoach</string>
+    <string name="ola_instalado">O app está instalado. Por enquanto, não há nada para fazer aqui.</string>
+    <string name="ola_proxima_versao">Na próxima versão, o app vai ouvir o seu piano pelo cabo USB.</string>
+    <string name="ola_versao">Versão instalada: %1$s</string>
+</resources>
