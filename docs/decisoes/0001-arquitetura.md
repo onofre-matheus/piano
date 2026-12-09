@@ -111,6 +111,8 @@ fixado por `sourceCompatibility`/`targetCompatibility` e `jvmTarget`. No `:core`
   e a senha ao Gradle por variáveis de ambiente.
 - A impressão SHA-256 do certificado (pública) fica versionada em `app/build.gradle.kts`:
   `2F:E1:5A:FE:0F:BE:8B:89:13:B8:69:33:03:B4:54:BB:86:C5:2B:13:A6:AE:E0:B6:D2:51:46:59:83:84:6C:34`.
+  Ela é a do keystore gerado em 09/12/2026 e entregue ao Matheus. Para conferir um keystore:
+  `keytool -list -v -storetype PKCS12 -keystore <arquivo.p12> -alias pianocoach` (linha `SHA256:`).
 - A tarefa `verificarAssinaturaRelease` roda antes de compilar o release (pendurada no
   `preReleaseBuild`, e chamada pelo nome no CI) e aplica as regras de `AssinaturaFixa.kt`, no
   `buildSrc`, testadas com keystores descartáveis gerados durante o teste:
