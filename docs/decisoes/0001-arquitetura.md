@@ -79,6 +79,10 @@ fixado por `sourceCompatibility`/`targetCompatibility` e `jvmTarget`.
 - O `AndroidManifest.xml` do app não menciona INTERNET de forma alguma, nem com
   `tools:node="remove"`: se uma dependência trouxer a permissão, queremos saber e trocar a
   dependência, não esconder o pedido.
+- O manifest declara `android:allowBackup="false"`: os dados não vão para o backup automático do
+  Android na nuvem. O backup do aluno é a exportação e importação em JSON (Iteração 4), que ele
+  controla. A transferência direta entre aparelhos na troca de celular (Android 12+) não passa
+  pela nuvem e continua permitida.
 
 ### CI, Release e versão
 - GitHub Actions (`.github/workflows/ci.yml`), em push na `main` e em PR para a `main`:
