@@ -1,3 +1,6 @@
+# Não renomeie nem recrie este arquivo: o GitHub identifica o workflow pelo arquivo, e o
+# run_number (que vira o versionCode do APK) recomeçaria do 1. Os APKs novos teriam versão menor
+# que a instalada e o Android recusaria a atualização (ver docs/decisoes/0001-arquitetura.md).
 name: CI
 
 on:
@@ -20,6 +23,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
+      # Formato build-<n>: o mesmo do versionName (app/build.gradle.kts) e de nomeDaVersao()
+      # (core/.../Versao.kt). Mude os três juntos; vale também para a tag e o título da Release.
       APK: PianoCoach-build-${{ github.run_number }}.apk
     steps:
       - name: Baixar o código

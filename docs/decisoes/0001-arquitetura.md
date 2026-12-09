@@ -59,7 +59,8 @@
 
 As versões ficam no catálogo `gradle/libs.versions.toml`. Não usamos *toolchains* do Gradle:
 o provisionamento automático de JDK não funciona no ambiente de desenvolvimento; o alvo 17 é
-fixado por `sourceCompatibility`/`targetCompatibility` e `jvmTarget`.
+fixado por `sourceCompatibility`/`targetCompatibility` e `jvmTarget`. No `:core`,
+`-Xjdk-release=17` faz o compilador usar a API do JDK 17 mesmo com um JDK local mais novo.
 
 ### Sem INTERNET
 - Para cada variante, a tarefa `verificarSemInternet<Variante>` lê o **manifest mesclado**
@@ -86,10 +87,12 @@ fixado por `sourceCompatibility`/`targetCompatibility` e `jvmTarget`.
 
 ### CI, Release e versão
 - GitHub Actions (`.github/workflows/ci.yml`), em push na `main` e em PR para a `main`:
-  testes do `buildSrc`, `:core:test` e `:app:assembleRelease`.
+  testes do `buildSrc`, `:core:test`, as verificações de assinatura e sem INTERNET (chamadas pelo
+  nome) e `:app:assembleRelease`.
 - `versionCode` = número da execução do workflow (`github.run_number`, passado como
   `-PversionCode`; padrão 1 fora do CI). `versionName` = `build-<versionCode>`, o mesmo texto
-  que a tela "olá" mostra (`nomeDaVersao()` em `:core`).
+  que a tela "olá" mostra (`nomeDaVersao()` em `:core`) e o da tag da Release. Os três lugares
+  que usam o formato `build-<n>` têm comentários apontando uns para os outros.
 - Em PR, o APK fica como artifact `PianoCoach-build-<n>`. Em push na `main`, um job separado
   cria a Release `build-<n>` com `PianoCoach-build-<n>.apk` (via `gh release create`). Se a Release
   já existir (reexecução do workflow), o job só registra um aviso e termina com sucesso.
@@ -130,5 +133,10 @@ fixado por `sourceCompatibility`/`targetCompatibility` e `jvmTarget`.
 - Se o keystore se perder, nenhum build novo atualiza o app instalado: seria preciso
   desinstalar (perdendo os dados locais). O Matheus deve guardar uma cópia do keystore e da
   senha fora do repositório.
-- PRs e a `main` compartilham o contador de execuções. Instalar o APK de um PR e depois uma
-  Release mais antiga seria uma volta de versão, que o Android recusa: instale sempre o mais novo.
+- PRs e a `main` compartilham o contador de execuções (`run_number`), então os números das
+  Releases pulam os usados por PRs. Instalar o APK de um PR e depois uma Release mais antiga seria
+  uma volta de versão, que o Android recusa: instale sempre o mais novo.
+- **Nunca renomear nem recriar `.github/workflows/ci.yml`.** O GitHub identifica o workflow pelo
+  arquivo: um workflow "novo" recomeça o `run_number` do 1, os APKs passariam a ter `versionCode`
+  menor que o instalado e o Android recusaria a atualização. Se um dia for inevitável, some ao
+  `versionCode` um deslocamento maior que o último número publicado.

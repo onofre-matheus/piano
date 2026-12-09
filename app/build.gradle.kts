@@ -42,7 +42,8 @@ android {
         minSdk = 26
         targetSdk = 37
         versionCode = numeroDoBuild
-        // Mesmo formato de nomeDaVersao() em :core e do nome das Releases do CI.
+        // Formato build-<n>, o mesmo de nomeDaVersao() (core/.../Versao.kt) e da tag, do título e
+        // do nome do APK das Releases (.github/workflows/ci.yml): mude os três juntos.
         versionName = "build-$numeroDoBuild"
     }
 
