@@ -11,17 +11,17 @@ const val SECRET_KEYSTORE = "ASSINATURA_KEYSTORE_B64"
 const val SECRET_SENHA = "ASSINATURA_SENHA"
 
 /**
- * Impressão SHA-256 do certificado da chave [alias], no formato do keytool e do apksigner
- * (`2F:E1:...`, em maiúsculas). Lança [GradleException] em pt-BR se o keystore não abrir ou
- * se a chave não existir.
+ * Impressão SHA-256 do certificado da chave [alias] de um keystore PKCS12, no formato do keytool
+ * e do apksigner (`2F:E1:...`, em maiúsculas). Lança [GradleException] em pt-BR se o keystore
+ * não abrir ou se a chave não existir.
  */
-fun impressaoSha256DoCertificado(keystore: File, senha: String, alias: String, tipo: String = "PKCS12"): String {
+fun impressaoSha256DoCertificado(keystore: File, senha: String, alias: String): String {
     val chaves = try {
-        KeyStore.getInstance(tipo).apply { keystore.inputStream().use { load(it, senha.toCharArray()) } }
+        KeyStore.getInstance("PKCS12").apply { keystore.inputStream().use { load(it, senha.toCharArray()) } }
     } catch (e: IOException) {
-        throw GradleException(naoAbriu(tipo, e), e)
+        throw GradleException(naoAbriu(e), e)
     } catch (e: GeneralSecurityException) {
-        throw GradleException(naoAbriu(tipo, e), e)
+        throw GradleException(naoAbriu(e), e)
     }
     if (!chaves.isKeyEntry(alias)) {
         throw GradleException("O keystore de assinatura não tem a chave '$alias'. Confira o secret $SECRET_KEYSTORE.")
@@ -31,8 +31,8 @@ fun impressaoSha256DoCertificado(keystore: File, senha: String, alias: String, t
         .joinToString(":") { "%02X".format(it.toInt() and 0xFF) }
 }
 
-private fun naoAbriu(tipo: String, causa: Exception) =
-    "Não foi possível abrir o keystore de assinatura ($tipo): ${causa.message}. " +
+private fun naoAbriu(causa: Exception) =
+    "Não foi possível abrir o keystore de assinatura (PKCS12): ${causa.message}. " +
         "Confira os secrets $SECRET_KEYSTORE e $SECRET_SENHA."
 
 /**
