@@ -16,8 +16,10 @@ import io.github.onofrematheus.piano.core.midi.EstadoDoPiano
 fun StatusDoPiano(estado: EstadoDoPiano, modifier: Modifier = Modifier) {
     val texto = when (estado) {
         EstadoDoPiano.NenhumPiano -> stringResource(R.string.piano_nenhum)
-        is EstadoDoPiano.Conectado -> stringResource(R.string.piano_conectado, estado.nome)
-        is EstadoDoPiano.Desconectado -> stringResource(R.string.piano_desconectado, estado.nomeAnterior)
+        is EstadoDoPiano.Conectado -> stringResource(R.string.piano_conectado, nomeOuGenerico(estado.nome))
+        is EstadoDoPiano.Desconectado ->
+            stringResource(R.string.piano_desconectado, nomeOuGenerico(estado.nomeAnterior))
+        is EstadoDoPiano.FalhaAoAbrir -> stringResource(R.string.piano_falha_ao_abrir, nomeOuGenerico(estado.nome))
         EstadoDoPiano.SemSuporteMidi -> stringResource(R.string.piano_sem_suporte)
     }
     Text(
@@ -27,3 +29,7 @@ fun StatusDoPiano(estado: EstadoDoPiano, modifier: Modifier = Modifier) {
         modifier = modifier.semantics { liveRegion = LiveRegionMode.Polite },
     )
 }
+
+/** O nome que o aparelho informou ou, se ele não informou nenhum, o texto genérico. */
+@Composable
+private fun nomeOuGenerico(nome: String?): String = nome ?: stringResource(R.string.aparelho_sem_nome)

@@ -11,16 +11,16 @@ import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
 import android.util.Log
-import io.github.onofrematheus.piano.R
+import io.github.onofrematheus.piano.core.midi.ATRASO_DA_NOVA_TENTATIVA_MS
+import io.github.onofrematheus.piano.core.midi.AcaoDaConexao
 import io.github.onofrematheus.piano.core.midi.AparelhoMidi
+import io.github.onofrematheus.piano.core.midi.EntradaDaConexao
 import io.github.onofrematheus.piano.core.midi.EstadoDoPiano
-import io.github.onofrematheus.piano.core.midi.EventoDeConexao
 import io.github.onofrematheus.piano.core.midi.LeitorMidi
+import io.github.onofrematheus.piano.core.midi.MaquinaDeConexao
 import io.github.onofrematheus.piano.core.midi.MidiEvent
-import io.github.onofrematheus.piano.core.midi.escolherDispositivo
-import io.github.onofrematheus.piano.core.midi.nomeExibido
-import io.github.onofrematheus.piano.core.midi.proximoEstado
 import java.io.Closeable
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,18 +28,17 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
 
 /**
  * Ouve o piano pelo cabo USB com o `MidiManager` do Android. Use uma única instância por processo
  * (criada em `PianoCoachApp`) e chame [iniciar] uma vez.
  *
- * - Escolhe o aparelho com [escolherDispositivo] (`:core`): o primeiro com porta de saída,
- *   preferindo os USB.
- * - Abre o aparelho e liga um receptor à porta de saída dele; quando o aparelho é removido, fecha a
- *   porta e o aparelho; quando ele (ou outro) volta, abre de novo sozinho.
- * - Avisos de aparelhos e aberturas rodam todos numa thread própria, em ordem; o estado mutável
- *   desta classe ([idAbrindo] e [conexao]) só é usado nela.
+ * As decisões (qual aparelho abrir, quando fechar, quando tentar de novo, que estado mostrar) são
+ * da [MaquinaDeConexao], no `:core`, com testes. Esta classe só traduz os avisos do Android em
+ * [EntradaDaConexao] e executa as [AcaoDaConexao] que a máquina devolve.
+ *
+ * - Avisos de aparelhos, aberturas e a nova tentativa rodam numa thread própria, em ordem; a
+ *   máquina, a lista de aparelhos e as conexões abertas só são usadas nela.
  * - Os bytes chegam na thread de recepção do Android, onde só são lidos ([LeitorMidi]) e
  *   publicados em [eventos], sem bloquear.
  */
@@ -56,8 +55,6 @@ class UsbMidiSource(contexto: Context) : FonteComConexao {
     private val _estado = MutableStateFlow<EstadoDoPiano>(EstadoDoPiano.NenhumPiano)
     override val estado: StateFlow<EstadoDoPiano> = _estado.asStateFlow()
 
-    private val semNome: String = contexto.getString(R.string.aparelho_sem_nome)
-
     private val gerenciador: MidiManager? =
         if (contexto.packageManager.hasSystemFeature(PackageManager.FEATURE_MIDI)) {
             contexto.getSystemService(MidiManager::class.java)
@@ -66,23 +63,30 @@ class UsbMidiSource(contexto: Context) : FonteComConexao {
         }
 
     private val handler = Handler(HandlerThread("PianoCoach-conexao-midi").apply { start() }.looper)
+    private val iniciado = AtomicBoolean(false)
 
-    /** Id do aparelho sendo aberto agora, se houver (só na thread do [handler]). */
-    private var idAbrindo: Int? = null
+    // Só na thread do handler:
+    private var maquina = MaquinaDeConexao()
 
-    /** Aparelho aberto, de onde o app está ouvindo (só na thread do [handler]). */
-    private var conexao: Conexao? = null
+    /** Aparelhos da última listagem, por id: as ações Abrir(id) se referem a eles. */
+    private var aparelhosListados: Map<Int, MidiDeviceInfo> = emptyMap()
 
-    /** Começa a procurar o piano e a acompanhar quando ele é conectado ou removido. */
+    private val abertos = HashMap<Int, Conexao>()
+
+    /** Começa a procurar o piano e a acompanhar quando ele é conectado ou removido. Uma vez só. */
     fun iniciar() {
+        check(iniciado.compareAndSet(false, true)) { "UsbMidiSource.iniciar() deve ser chamado uma vez só." }
         val midi = gerenciador
         if (midi == null) {
-            aplicar(EventoDeConexao.MidiIndisponivel)
+            handler.post { entrar(EntradaDaConexao.MidiIndisponivel) }
             return
         }
         val avisos = object : MidiManager.DeviceCallback() {
-            override fun onDeviceAdded(device: MidiDeviceInfo) = reconciliar()
-            override fun onDeviceRemoved(device: MidiDeviceInfo) = aoRemover(device.id)
+            override fun onDeviceAdded(device: MidiDeviceInfo) =
+                entrar(EntradaDaConexao.AparelhosMudaram(listar(midi)))
+
+            override fun onDeviceRemoved(device: MidiDeviceInfo) =
+                entrar(EntradaDaConexao.Removido(device.id, listar(midi)))
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             midi.registerDeviceCallback(MidiManager.TRANSPORT_MIDI_BYTE_STREAM, { handler.post(it) }, avisos)
@@ -90,73 +94,85 @@ class UsbMidiSource(contexto: Context) : FonteComConexao {
             registrarAvisosAteApi32(midi, avisos)
         }
         // O piano pode já estar plugado quando o app abre.
-        handler.post { reconciliar() }
+        handler.post { entrar(EntradaDaConexao.AparelhosMudaram(listar(midi))) }
     }
 
-    /**
-     * Garante que o app está ouvindo o aparelho escolhido entre os disponíveis (sem [removido]).
-     * Se ele já está aberto, ou sendo aberto, não faz nada. Se há outro aberto (por exemplo, um
-     * aparelho virtual, e um piano USB acabou de chegar), o outro só é fechado quando o escolhido
-     * abrir: se a abertura falhar, o app continua ouvindo o que já tinha.
-     */
-    private fun reconciliar(removido: Int? = null) {
-        val midi = gerenciador ?: return
-        val disponiveis = listarAparelhos(midi).filter { it.id != removido }
-        val escolhido = escolherDispositivo(disponiveis.map(::descrever)) ?: return
-        if (escolhido.id == conexao?.id || escolhido.id == idAbrindo) return
-        val info = disponiveis.first { it.id == escolhido.id }
-        idAbrindo = info.id
-        midi.openDevice(info, { aparelho: MidiDevice? -> aoAbrir(info, aparelho) }, handler)
+    /** Passa uma entrada pela máquina, publica o estado e executa as ações (na thread do handler). */
+    private fun entrar(entrada: EntradaDaConexao) {
+        val passo = maquina.apos(entrada)
+        maquina = passo.maquina
+        _estado.value = passo.maquina.estado
+        for (acao in passo.acoes) executar(acao)
     }
 
-    private fun aoAbrir(info: MidiDeviceInfo, aparelho: MidiDevice?) {
-        if (info.id != idAbrindo) {
-            // Removido (ou trocado por outro) enquanto abria.
-            aparelho?.let { fecharSemErro(it) }
+    private fun executar(acao: AcaoDaConexao) {
+        when (acao) {
+            is AcaoDaConexao.Abrir -> abrir(acao.id)
+            is AcaoDaConexao.Fechar -> abertos.remove(acao.id)?.fechar()
+            AcaoDaConexao.AgendarNovaTentativa -> handler.postDelayed(
+                { gerenciador?.let { entrar(EntradaDaConexao.NovaTentativa(listar(it))) } },
+                ATRASO_DA_NOVA_TENTATIVA_MS,
+            )
+        }
+    }
+
+    private fun abrir(id: Int) {
+        val midi = gerenciador
+        val info = aparelhosListados[id]
+        if (midi == null || info == null) {
+            falhou(id)
             return
         }
-        idAbrindo = null
+        try {
+            midi.openDevice(info, { aparelho: MidiDevice? -> aoAbrir(id, aparelho) }, handler)
+        } catch (e: RuntimeException) {
+            // O openDevice chama o serviço de MIDI na hora e pode lançar: por exemplo,
+            // IllegalArgumentException se o aparelho saiu da lista entre listar e abrir, ou, na
+            // API 33+, recusa por outro app tê-lo aberto como MIDI 2.0. Sem este catch, a
+            // exceção derrubaria o app.
+            Log.w(TAG, "openDevice falhou para o aparelho MIDI $id", e)
+            falhou(id)
+        }
+    }
+
+    private fun aoAbrir(id: Int, aparelho: MidiDevice?) {
         if (aparelho == null) {
-            // Tenta de novo no próximo aviso de aparelho conectado.
-            Log.w(TAG, "Não foi possível abrir o aparelho MIDI ${info.id}")
+            Log.w(TAG, "O Android não abriu o aparelho MIDI $id")
+            falhou(id)
             return
         }
-        val porta = aparelho.openOutputPort(PORTA)
+        val porta = try {
+            aparelho.openOutputPort(PORTA)
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "openOutputPort falhou para o aparelho MIDI $id", e)
+            null
+        }
         if (porta == null) {
-            Log.w(TAG, "Não foi possível abrir a porta $PORTA do aparelho MIDI ${info.id}")
+            Log.w(TAG, "Não foi possível abrir a porta $PORTA do aparelho MIDI $id")
             fecharSemErro(aparelho)
+            falhou(id)
             return
         }
         val receptor = ReceptorDoPiano()
         porta.connect(receptor)
-        val anterior = conexao
-        conexao = Conexao(info.id, aparelho, porta, receptor)
-        anterior?.fechar()
-        aplicar(EventoDeConexao.PianoAberto(descrever(info).nomeExibido(semNome)))
+        abertos.put(id, Conexao(aparelho, porta, receptor))?.fechar()
+        entrar(EntradaDaConexao.Abriu(id))
     }
 
-    private fun aoRemover(id: Int) {
-        when (id) {
-            idAbrindo -> idAbrindo = null
-            conexao?.id -> {
-                conexao?.fechar()
-                conexao = null
-                aplicar(EventoDeConexao.PianoRemovido)
-            }
-            else -> return
-        }
-        // Se houver outro aparelho que sirva, passa a ouvi-lo.
-        reconciliar(removido = id)
+    /** Avisa a falha numa tarefa nova da thread, para cada entrada ser tratada por inteiro. */
+    private fun falhou(id: Int) {
+        handler.post { entrar(EntradaDaConexao.FalhouAoAbrir(id)) }
     }
 
-    private fun aplicar(evento: EventoDeConexao) = _estado.update { proximoEstado(it, evento) }
-
-    private fun listarAparelhos(midi: MidiManager): List<MidiDeviceInfo> =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+    private fun listar(midi: MidiManager): List<AparelhoMidi> {
+        val infos = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             midi.getDevicesForTransport(MidiManager.TRANSPORT_MIDI_BYTE_STREAM).toList()
         } else {
             listarAparelhosAteApi32(midi)
         }
+        aparelhosListados = infos.associateBy { it.id }
+        return infos.map(::descrever)
+    }
 
     // API 26–32: só existem as versões sem transporte, depreciadas a partir da API 33.
     @Suppress("DEPRECATION")
@@ -182,7 +198,6 @@ class UsbMidiSource(contexto: Context) : FonteComConexao {
     }
 
     private class Conexao(
-        val id: Int,
         private val aparelho: MidiDevice,
         private val porta: MidiOutputPort,
         private val receptor: MidiReceiver,

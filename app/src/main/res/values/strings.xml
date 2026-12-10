@@ -6,6 +6,7 @@
     <string name="piano_conectado">Piano conectado: %1$s</string>
     <string name="piano_nenhum">Nenhum piano conectado. Ligue o piano e conecte o cabo USB ao celular.</string>
     <string name="piano_desconectado">Piano desconectado: %1$s. Confira se ele está ligado e se o cabo USB está bem encaixado.</string>
+    <string name="piano_falha_ao_abrir">Não foi possível abrir o piano: %1$s. Desconecte e conecte o cabo USB de novo.</string>
     <string name="piano_sem_suporte">Este celular não tem suporte a MIDI, então o app não consegue ouvir o piano por ele.</string>
     <!-- Nome mostrado quando o aparelho MIDI não informa nome, fabricante nem produto. -->
     <string name="aparelho_sem_nome">aparelho sem nome</string>

@@ -40,11 +40,16 @@ a tela rola.
    - Ao abrir o app sem piano plugado: `Nenhum piano conectado. Ligue o piano e conecte o cabo USB ao celular.`
    - Piano plugado e reconhecido: `Piano conectado: <nome do aparelho>` (ex.: `Piano conectado: Roland Digital Piano`).
      O nome é o que o próprio piano informa; se ele não informar nada, aparece
-     `Piano conectado: aparelho sem nome`.
+     `Piano conectado: aparelho sem nome` (o mesmo vale para os outros avisos com nome).
+     Só pianos e aparelhos ligados pelo cabo USB são reconhecidos.
    - Piano desconectado depois de ter sido reconhecido (cabo solto, piano desligado):
      `Piano desconectado: <nome do aparelho>. Confira se ele está ligado e se o cabo USB está bem encaixado.`
      (ex.: `Piano desconectado: Roland Digital Piano. Confira se ele está ligado e se o cabo USB está bem encaixado.`)
      Esse aviso fica na tela até o piano voltar.
+   - O celular reconheceu o piano, mas o app não conseguiu abri-lo (raro; o app tenta de novo sozinho
+     uma vez, 1 segundo depois, antes de mostrar isto de vez):
+     `Não foi possível abrir o piano: <nome do aparelho>. Desconecte e conecte o cabo USB de novo.`
+     Desconectar o cabo troca o aviso por `Piano desconectado: …`; conectar de novo faz o app tentar outra vez.
    - Celular sem suporte a MIDI (raro): `Este celular não tem suporte a MIDI, então o app não consegue ouvir o piano por ele.`
 3. Texto: `Por enquanto, o app ouve o seu piano pelo cabo USB e ajuda a testar a conexão. Os exercícios ainda não estão prontos.`
 4. Botão: `Testar o piano`
