@@ -149,8 +149,8 @@ Notas 98% · Ritmo bom 81% · Execuções aprovadas neste BPM: 1 de 3
 3. **Tocando** — quase vazia: fase e repetição atual; no modo espera, aviso discreto em texto quando a nota está errada; no modo metrônomo, só o compasso atual. Tela sempre ligada.
 4. **Relatório** — aprovada ou não, dica principal, até 2 secundárias, números resumidos, progresso (“1 de 3”), botões **De novo** e **Continuar**; sugestão de consolidar quando aplicável.
 5. **Mundo** — fases, BPM máximo, recordes, histórico de execuções.
-6. **Configurações** — calibrar latência, dispositivo MIDI, exportar/importar dados.
-7. **Debug** (só na build debug) — monitor de eventos MIDI e teclado virtual na tela para testar sem o piano.
+6. **Configurações** — calibrar latência, dispositivo MIDI (escolha manual; até lá, o app usa o primeiro aparelho com porta de saída, preferindo os USB), exportar/importar dados. Dá acesso também a **Testar o piano**: o monitor de eventos MIDI (notas com a força, pedal, outros controles), que existe em todas as builds, inclusive a de release, e por enquanto é aberto pelo botão do Início (ADR 0002).
+7. **Debug** (só na build debug) — teclado virtual na tela Testar o piano, para testar sem o piano. O monitor de eventos deixou de ser exclusivo da debug e virou a tela Testar o piano (item 6; ADR 0002).
 
 ## 11. Build e entrega (sem computador)
 - GitHub Actions: em todo push na `main`, roda `:core:test`, gera o APK e cria uma **Release** `build-<n>` com o APK anexado. Em PRs, gera o APK como artifact.

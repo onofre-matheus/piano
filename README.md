@@ -4,8 +4,9 @@ App Android que escuta o piano digital pelo cabo USB (USB-MIDI) e funciona como 
 você lê a partitura no livro (começando pelo Hanon), toca, e o app avalia, dá uma dica por vez
 e conduz a progressão em fases. Tudo fica no aparelho; o app não usa internet.
 
-**Estado atual:** Iteração 0 (fundação). O app instala e mostra a versão; ouvir o piano vem
-em breve.
+**Estado atual:** Iteração 1 (ouvir o piano). O app reconhece o piano pelo cabo USB e tem a
+tela **Testar o piano**, que mostra cada nota e cada pisada no pedal que chegam. Os exercícios
+ainda não estão prontos.
 
 ## Instalar no celular
 1. No navegador do celular, abra a versão mais recente:
@@ -41,7 +42,8 @@ Requer JDK 17 ou mais novo. A lógica não precisa de Android SDK:
 ```
 
 Sem Android SDK, o módulo `:app` é ignorado (com um aviso no log). O APK é gerado e assinado no
-CI (`.github/workflows/ci.yml`).
+CI (`.github/workflows/ci.yml`). O CI também gera o APK debug (versão de teste, com um teclado
+virtual na tela Testar o piano), só para conferir que compila; ele não é publicado.
 
 Documentos: regras em `CLAUDE.md`, plano em `docs/PLANO.md`, backlog em `docs/BACKLOG.md`,
 decisões em `docs/decisoes/` e telas em `ux/telas.md`.
