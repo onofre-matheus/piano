@@ -21,8 +21,10 @@ Legenda: US = história de usuário · T = história técnica · [ ] pendente ·
 ## Iteração 2 — Mundo 1, fases 1 a 3 (modo espera)
 - [ ] T2.1 Formato de exercício + gerador do Hanon a partir do JSON; `hanon-01.json` com `conferido: false`.
 - [ ] T2.2 Alinhamento em modo espera, com oitava tolerante.
+  - Tratar notas e pedais sem par quando o cabo cai e volta (uma tecla “tocada” sem “solta”, um pedal “solto” sem “pressionado”).
 - [ ] T2.3 `PerformanceSynth` e testes de alinhamento.
 - [ ] US-02 Como aluno, quero ver o que tocar agora (mundo, fase, instrução) e começar com um toque.
+  - Professor decide como mostrar teclas pretas: hoje o app sempre usa sustenido (`A# (lá#)`), e o aluno pode esperar si bemol.
 - [ ] US-03 Como aluno, quero tocar no modo espera e saber discretamente quando errei uma nota.
   - Se o piano desconectar no meio de uma execução, o aluno precisa saber logo e a execução não pode ser avaliada como se ele tivesse parado de tocar: pausar ou descartar, e dizer desde quando (relato do agente usuario na Iteração 1).
 - [ ] US-04 Como aluno, quero um relatório curto ao final, com acertos e força por dedo.
@@ -57,3 +59,6 @@ Legenda: US = história de usuário · T = história técnica · [ ] pendente ·
 - [ ] Tempo-limite para a abertura do piano: se o Android nunca responder ao `openDevice`, hoje o app fica esperando até o cabo ser replugado (sugestão do senior na Iteração 1).
 - [ ] Trocar direto de um piano para outro (sem passar por “nenhum”) não gera marco na lista de Testar o piano.
 - [ ] Texto de atualização no Início (“Versão instalada: build-<n>”, endereço do GitHub) soa técnico para o aluno (relato do agente usuario).
+- [ ] Ajuda do cabo: dizer qual cabo serve (ponta quadrada USB-B no piano, ponta do celular do outro lado, ou um adaptador OTG) e explicar o que é OTG; o agente usuario travou aí na Iteração 1.
+- [ ] Dica curta de Testar o piano fala da porta mesmo quando o cabo só soltou; e seguir “Mais dicas no Início” faz perder a lista do teste.
+- [ ] `StatusDoPiano`: anotar `textoSemPiano` com `@StringRes`; e um teste da `MaquinaDeConexao` pelo caminho real que gera abertura dupla (sugestões do senior na Iteração 1).
