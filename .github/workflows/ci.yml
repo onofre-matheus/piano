@@ -134,7 +134,7 @@ jobs:
 
           Atualizar é instalar por cima: não precisa desinstalar.
 
-          O Android vai pedir para permitir instalações a partir do navegador e avisar que o app não vem da Play Store. Isso é esperado: permita e toque em Instalar.
+          Na primeira instalação, o Android pode pedir para permitir instalações a partir do navegador e avisar que o app não vem da Play Store. Isso é esperado: permita e toque em Instalar.
 
           A versão mais recente está sempre em ${repositorio}/releases/latest
 

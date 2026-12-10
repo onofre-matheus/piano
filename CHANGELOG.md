@@ -1,6 +1,7 @@
 # Changelog
 
 ## [não lançado]
+- Notas da Release: o pedido de permissão do Android aparece só na primeira instalação.
 - Plano do produto, backlog e agentes.
 - Projeto Gradle (wrapper 9.9.3) com os módulos `:core` (Kotlin/JVM puro) e `:app` (Android, Compose).
 - Tela “olá”: confirma que o app está instalado e funcionando, mostra a versão instalada (`build-<n>`) e o endereço para buscar atualizações.

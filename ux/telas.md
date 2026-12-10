@@ -11,7 +11,7 @@ Aberta no navegador do celular. A versão mais recente fica sempre em
 - Textos, nesta ordem:
   1. `Para instalar ou atualizar: baixe o arquivo PianoCoach-build-<n>.apk logo abaixo, em "Assets", e abra. Os itens "Source code" não são necessários.` (o nome do arquivo aparece em fonte de código)
   2. `Atualizar é instalar por cima: não precisa desinstalar.`
-  3. `O Android vai pedir para permitir instalações a partir do navegador e avisar que o app não vem da Play Store. Isso é esperado: permita e toque em Instalar.`
+  3. `Na primeira instalação, o Android pode pedir para permitir instalações a partir do navegador e avisar que o app não vem da Play Store. Isso é esperado: permita e toque em Instalar.`
   4. `A versão mais recente está sempre em https://github.com/onofre-matheus/piano/releases/latest` (o endereço é um link)
   5. `O que mudou: lista de mudanças` (`lista de mudanças` é um link para a página com as mudanças de cada versão)
   6. `Detalhes técnicos: commit <código longo de letras e números>`
