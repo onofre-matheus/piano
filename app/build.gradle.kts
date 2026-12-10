@@ -1,0 +1,129 @@
+import com.android.build.api.artifact.SingleArtifact
+import io.github.onofrematheus.piano.buildlogic.VerificarSemInternet
+import io.github.onofrematheus.piano.buildlogic.exigirAssinaturaFixa
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
+plugins {
+    // Sem versão: o AGP já está no classpath da raiz (ver build.gradle.kts da raiz).
+    id("com.android.application")
+    alias(libs.plugins.kotlin.compose)
+}
+
+// O CI passa -PversionCode=<número do build>; sem a propriedade, vale 1.
+val numeroDoBuild: Int = providers.gradleProperty("versionCode").orNull.let { valor ->
+    if (valor == null) {
+        1
+    } else {
+        valor.toIntOrNull()?.takeIf { it in 1..2_100_000_000 }
+            ?: throw GradleException(
+                "A propriedade versionCode deve ser um inteiro entre 1 e 2100000000; recebido: \"$valor\".",
+            )
+    }
+}
+
+// Assinatura fixa: no CI, o keystore (secret ASSINATURA_KEYSTORE_B64) é decodificado para um
+// arquivo temporário, e o caminho e a senha chegam por variáveis de ambiente.
+val assinaturaKeystore: File? = providers.environmentVariable("ASSINATURA_KEYSTORE_ARQUIVO").orNull
+    ?.takeIf { it.isNotBlank() }
+    ?.let { file(it) }
+    ?.takeIf { it.isFile }
+val assinaturaSenha: String? = providers.environmentVariable("ASSINATURA_SENHA").orNull?.takeIf { it.isNotBlank() }
+val assinaturaAlias = "pianocoach"
+// Impressão SHA-256 (pública) do certificado da chave fixa. Se o keystore recebido não bater,
+// o build de release falha: um APK assinado com outra chave não atualizaria o app instalado.
+val assinaturaCertificadoSha256 = "2F:E1:5A:FE:0F:BE:8B:89:13:B8:69:33:03:B4:54:BB:86:C5:2B:13:A6:AE:E0:B6:D2:51:46:59:83:84:6C:34"
+
+android {
+    namespace = "io.github.onofrematheus.piano"
+    // 37.1: as bibliotecas do Compose 1.13.x exigem compilar contra a API 37.1 ou mais nova.
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
+
+    defaultConfig {
+        applicationId = "io.github.onofrematheus.piano"
+        minSdk = 26
+        targetSdk = 37
+        versionCode = numeroDoBuild
+        // Formato build-<n>, o mesmo de nomeDaVersao() (core/.../Versao.kt) e da tag, do título e
+        // do nome do APK das Releases (.github/workflows/ci.yml): mude os três juntos.
+        versionName = "build-$numeroDoBuild"
+    }
+
+    signingConfigs {
+        if (assinaturaKeystore != null && assinaturaSenha != null) {
+            create("release") {
+                storeFile = assinaturaKeystore
+                storePassword = assinaturaSenha
+                keyAlias = assinaturaAlias
+                keyPassword = assinaturaSenha
+                storeType = "PKCS12"
+            }
+        }
+    }
+
+    buildTypes {
+        getByName("release") {
+            isMinifyEnabled = false
+            // Fora do CI e sem as variáveis, o release sai sem assinatura.
+            signingConfig = signingConfigs.findByName("release")
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(JvmTarget.JVM_17)
+    }
+}
+
+// Local-first: cada variante verifica o manifest mesclado (com o das dependências) e falha se
+// aparecer android.permission.INTERNET. A verificação é uma transformação do manifest mesclado:
+// tudo o que o consome (recursos, empacotamento, install, bundle) depende dela, então nenhum APK
+// sai sem passar por aqui. Também roda no check, e o CI a chama pelo nome.
+androidComponents {
+    onVariants { variant ->
+        val sufixo = variant.name.replaceFirstChar { it.uppercase() }
+        val verificar = tasks.register<VerificarSemInternet>("verificarSemInternet$sufixo") {
+            variante.set(variant.name)
+        }
+        variant.artifacts.use(verificar)
+            .wiredWithFiles(VerificarSemInternet::manifesto, VerificarSemInternet::manifestoVerificado)
+            .toTransform(SingleArtifact.MERGED_MANIFEST)
+        tasks.named("check") { dependsOn(verificar) }
+    }
+}
+
+// Confere a assinatura fixa antes de compilar o release: o certificado precisa ser o esperado e,
+// no CI, os secrets são obrigatórios (regras em buildSrc, AssinaturaFixa.kt). O CI também a chama
+// pelo nome, para falhar alto se o gancho no preReleaseBuild deixar de existir.
+val verificarAssinaturaRelease = tasks.register("verificarAssinaturaRelease") {
+    group = "verification"
+    description = "Confere a assinatura fixa do APK de release; no CI, exige os secrets."
+    val noCi = providers.environmentVariable("CI").orNull == "true"
+    val keystore = assinaturaKeystore
+    val senha = assinaturaSenha
+    val alias = assinaturaAlias
+    val esperado = assinaturaCertificadoSha256
+    doLast { exigirAssinaturaFixa(noCi, keystore, senha, alias, esperado) }
+}
+tasks.named { it == "preReleaseBuild" }.configureEach { dependsOn(verificarAssinaturaRelease) }
+
+dependencies {
+    implementation(project(":core"))
+    implementation(platform(libs.androidx.compose.bom))
+    implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.activity.compose)
+}

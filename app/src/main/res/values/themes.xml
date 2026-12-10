@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Tema da janela; as cores da tela vêm do MaterialTheme do Compose. -->
+    <style name="Theme.PianoCoach" parent="android:Theme.Material.Light.NoActionBar" />
+</resources>

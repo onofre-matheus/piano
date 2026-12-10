@@ -3,11 +3,11 @@
 Legenda: US = história de usuário · T = história técnica · [ ] pendente · [x] feita
 
 ## Iteração 0 — Fundação
-- [ ] T0.1 Projeto Gradle com módulos `:core` (Kotlin/JVM) e `:app` (Android, Compose); gradle wrapper.
-- [ ] T0.2 Teste que falha se o manifest declarar `android.permission.INTERNET`.
-- [ ] T0.3 Workflow do GitHub Actions: testes, APK, Release `build-<n>`, `versionCode` = número do build.
-- [ ] T0.4 Assinatura fixa (keystore) para permitir atualizar o app.
-- [ ] T0.5 `ux/telas.md`, `CHANGELOG.md` e `docs/decisoes/0001-arquitetura.md`.
+- [x] T0.1 Projeto Gradle com módulos `:core` (Kotlin/JVM) e `:app` (Android, Compose); gradle wrapper.
+- [x] T0.2 Teste que falha se o manifest declarar `android.permission.INTERNET`.
+- [x] T0.3 Workflow do GitHub Actions: testes, APK, Release `build-<n>`, `versionCode` = número do build.
+- [x] T0.4 Assinatura fixa (keystore) para permitir atualizar o app.
+- [x] T0.5 `ux/telas.md`, `CHANGELOG.md` e `docs/decisoes/0001-arquitetura.md`.
 **Entrega:** APK “olá” instalável a partir da Release; um segundo build atualiza o primeiro sem desinstalar.
 
 ## Iteração 1 — Ouvir o piano
@@ -25,6 +25,7 @@ Legenda: US = história de usuário · T = história técnica · [ ] pendente ·
 - [ ] US-03 Como aluno, quero tocar no modo espera e saber discretamente quando errei uma nota.
 - [ ] US-04 Como aluno, quero um relatório curto ao final, com acertos e força por dedo.
 - [ ] US-05 Como aluno, quero avançar de fase após 3 execuções aprovadas.
+- [ ] T2.0 APKs de PR com `applicationIdSuffix` `.pr`, instalando ao lado do app real (fazer **antes** da T2.4: uma migração de banco de um PR ainda aberto não pode tocar nos dados reais).
 - [ ] T2.4 Room: execuções com eventos brutos e progresso por mundo.
 **Entrega:** fases 1–3 do Hanon nº 1 jogáveis, com progresso salvo.
 
@@ -44,3 +45,8 @@ Legenda: US = história de usuário · T = história técnica · [ ] pendente ·
 
 ## Iteração 5 — Músicas
 - [ ] Importar MusicXML; seguir a partitura (saber em que compasso o aluno está, mesmo com erros); domínio por compasso; repetir só os trechos fracos.
+
+## Pendências sem iteração definida
+- [ ] Ícone próprio e sóbrio (hoje o app usa o ícone padrão do Android).
+- [ ] Fixar as actions do CI pelo SHA do commit e mantê-las atualizadas com Dependabot (ver ADR 0001).
+- [ ] Evitar que o `google()` seja consultado para grupos do Maven Central (gson, errorprone, guava, protobuf, j2objc) com `excludeGroup`; validar no CI com `--refresh-dependencies`.

@@ -1,0 +1,22 @@
+# Gradle e Kotlin
+.gradle/
+build/
+.kotlin/
+
+# Android e IDE
+local.properties
+.idea/
+*.iml
+captures/
+.cxx/
+*.apk
+*.aab
+
+# Assinatura: keystores nunca são versionadas (o repositório é público)
+*.jks
+*.keystore
+*.p12
+*.pfx
+
+# Sistema
+.DS_Store

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">PianoCoach</string>
+    <string name="ola_instalado">O app está instalado e funcionando.</string>
+    <string name="ola_em_breve">Em breve, ele vai ouvir o seu piano pelo cabo USB.</string>
+    <string name="ola_versao">Versão instalada: %1$s</string>
+    <string name="ola_como_atualizar">Para atualizar, abra no navegador:</string>
+    <string name="ola_endereco_atualizacao" translatable="false">github.com/onofre-matheus/piano/releases/latest</string>
+</resources>
