@@ -141,6 +141,15 @@ class UsbMidiSource(contexto: Context) : FonteComConexao {
             falhou(id)
             return
         }
+        if (abertos.containsKey(id)) {
+            // Já há uma conexão viva com este aparelho: ela continua, e só o objeto recém-aberto
+            // é fechado. A máquina ignora o aviso repetido (ou manda fechar a antiga, se o
+            // aparelho já não importa), e as duas visões continuam de acordo.
+            Log.w(TAG, "O aparelho MIDI $id já estava aberto; fechando a abertura repetida")
+            fecharSemErro(aparelho)
+            entrar(EntradaDaConexao.Abriu(id))
+            return
+        }
         val porta = try {
             aparelho.openOutputPort(PORTA)
         } catch (e: RuntimeException) {
@@ -155,7 +164,7 @@ class UsbMidiSource(contexto: Context) : FonteComConexao {
         }
         val receptor = ReceptorDoPiano()
         porta.connect(receptor)
-        abertos.put(id, Conexao(aparelho, porta, receptor))?.fechar()
+        abertos[id] = Conexao(aparelho, porta, receptor)
         entrar(EntradaDaConexao.Abriu(id))
     }
 

@@ -52,7 +52,8 @@ data class PassoDaConexao(val maquina: MaquinaDeConexao, val acoes: List<AcaoDaC
  * - Abre o aparelho de [escolherDispositivo] (só USB) quando não há nenhum aberto nem abrindo.
  *   Com um aparelho aberto, fica com ele até ele ser removido.
  * - Resposta atrasada de um aparelho que já não importa (removido enquanto abria): se ele abriu,
- *   manda fechar; se falhou, ignora.
+ *   manda fechar; se falhou, ignora. Aviso repetido de que o aparelho já aberto abriu: ignora (a
+ *   conexão viva continua).
  * - Falha ao abrir: [EstadoDoPiano.FalhaAoAbrir] e **uma** nova tentativa automática. Um novo aviso
  *   de aparelho conectado ([EntradaDaConexao.AparelhosMudaram]) sempre tenta de novo e devolve a
  *   nova tentativa automática.
@@ -93,6 +94,9 @@ class MaquinaDeConexao private constructor(
     }
 
     private fun aoAbrir(id: Int): PassoDaConexao {
+        // Aviso repetido do aparelho que já está aberto: a conexão viva continua, nada a fazer.
+        // O adaptador fecha só o objeto recém-aberto, sem trocar o que já estava ouvindo.
+        if (aberto?.id == id) return semAcoes()
         val alvo = abrindo
         if (alvo == null || alvo.id != id) {
             // Já não importa (foi removido enquanto abria): fecha.

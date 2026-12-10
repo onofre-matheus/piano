@@ -179,6 +179,17 @@ class MaquinaDeConexaoTest {
     }
 
     @Test
+    fun `aviso repetido de que abriu o piano ja aberto nao fecha a conexao viva`() {
+        val roteiro = conectado()
+
+        assertEquals(emptyList(), roteiro.entra(Abriu(piano.id)))
+        assertEquals(Conectado("Roland Digital Piano"), roteiro.estado)
+        // E o piano continua sendo o aberto: removê-lo ainda manda fechar.
+        assertEquals(listOf<AcaoDaConexao>(Fechar(piano.id)), roteiro.entra(Removido(piano.id, emptyList())))
+        assertEquals(Desconectado("Roland Digital Piano"), roteiro.estado)
+    }
+
+    @Test
     fun `falha ao abrir mostra a falha e agenda uma nova tentativa`() {
         val roteiro = Roteiro()
         roteiro.entra(AparelhosMudaram(listOf(piano)))
