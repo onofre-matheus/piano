@@ -1,11 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">PianoCoach</string>
-    <string name="ola_instalado">O app está instalado e funcionando.</string>
-    <string name="ola_em_breve">Em breve, ele vai ouvir o seu piano pelo cabo USB.</string>
-    <string name="ola_versao">Versão instalada: %1$s</string>
-    <string name="ola_como_atualizar">Para atualizar, abra no navegador:</string>
-    <string name="ola_endereco_atualizacao" translatable="false">github.com/onofre-matheus/piano/releases/latest</string>
+
+    <!-- Status do piano: o mesmo texto no Início e em Testar o piano. -->
+    <string name="piano_conectado">Piano conectado: %1$s</string>
+    <string name="piano_nenhum">Nenhum piano conectado. Ligue o piano e conecte o cabo USB ao celular.</string>
+    <string name="piano_desconectado">Piano desconectado: %1$s. Confira se ele está ligado e se o cabo USB está bem encaixado.</string>
+    <string name="piano_sem_suporte">Este celular não tem suporte a MIDI, então o app não consegue ouvir o piano por ele.</string>
     <!-- Nome mostrado quando o aparelho MIDI não informa nome, fabricante nem produto. -->
     <string name="aparelho_sem_nome">aparelho sem nome</string>
+
+    <!-- Início -->
+    <string name="inicio_o_que_faz">Por enquanto, o app ouve o seu piano pelo cabo USB e ajuda a testar a conexão. Os exercícios ainda não estão prontos.</string>
+    <string name="inicio_versao">Versão instalada: %1$s</string>
+    <string name="inicio_como_atualizar">Para atualizar, abra no navegador:</string>
+    <string name="inicio_endereco_atualizacao" translatable="false">github.com/onofre-matheus/piano/releases/latest</string>
 </resources>

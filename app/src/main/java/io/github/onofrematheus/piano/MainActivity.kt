@@ -5,73 +5,28 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.onofrematheus.piano.core.nomeDaVersao
+import io.github.onofrematheus.piano.ui.TelaInicio
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        val piano = (application as PianoCoachApp).piano
+        val versao = nomeDaVersao(BuildConfig.VERSION_CODE)
         setContent {
             MaterialTheme(colorScheme = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()) {
-                TelaOla(versao = nomeDaVersao(BuildConfig.VERSION_CODE))
-            }
-        }
-    }
-}
-
-@Composable
-private fun TelaOla(versao: String) {
-    Surface(modifier = Modifier.fillMaxSize()) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .safeDrawingPadding()
-                .padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Text(
-                text = stringResource(R.string.app_name),
-                style = MaterialTheme.typography.headlineMedium,
-            )
-            Text(
-                text = stringResource(R.string.ola_instalado),
-                style = MaterialTheme.typography.bodyLarge,
-            )
-            Text(
-                text = stringResource(R.string.ola_em_breve),
-                style = MaterialTheme.typography.bodyLarge,
-            )
-            Text(
-                text = stringResource(R.string.ola_versao, versao),
-                style = MaterialTheme.typography.bodyLarge,
-            )
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    text = stringResource(R.string.ola_como_atualizar),
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-                // Só o endereço é copiável (toque longo), para colar no navegador sem o rótulo.
-                // De propósito não é link: o app não abre nada.
-                SelectionContainer {
-                    Text(
-                        text = stringResource(R.string.ola_endereco_atualizacao),
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
+                Surface(modifier = Modifier.fillMaxSize()) {
+                    val estado by piano.estado.collectAsStateWithLifecycle()
+                    TelaInicio(estado = estado, versao = versao)
                 }
             }
         }
