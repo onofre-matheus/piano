@@ -54,7 +54,7 @@
 | Kotlin e plugin do compilador Compose | 2.5.0 |
 | Compose BOM (traz o Material 3) | 2026.12.00 |
 | `androidx.activity:activity-compose` | 1.13.0 |
-| compileSdk / targetSdk / minSdk | 37 / 37 / 26 |
+| compileSdk / targetSdk / minSdk | 37.1 / 37 / 26 (o Compose 1.13.x exige compilar contra a API 37.1) |
 | JDK | 17 (bytecode 17) |
 
 As versões ficam no catálogo `gradle/libs.versions.toml`. Não usamos *toolchains* do Gradle:

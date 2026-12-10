@@ -35,7 +35,12 @@ val assinaturaCertificadoSha256 = "2F:E1:5A:FE:0F:BE:8B:89:13:B8:69:33:03:B4:54:
 
 android {
     namespace = "io.github.onofrematheus.piano"
-    compileSdk = 37
+    // 37.1: as bibliotecas do Compose 1.13.x exigem compilar contra a API 37.1 ou mais nova.
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
 
     defaultConfig {
         applicationId = "io.github.onofrematheus.piano"
