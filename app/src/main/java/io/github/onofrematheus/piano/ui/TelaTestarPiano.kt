@@ -54,7 +54,9 @@ fun TelaTestarPiano(
             .fillMaxSize()
             .safeDrawingPadding(),
     ) {
+        // Lidos aqui, no escopo do BoxWithConstraints: dentro da Column, o maxHeight não é visível.
         val telaBaixa = maxHeight < ALTURA_DA_TELA_BAIXA
+        val alturaMaximaDoTopo = maxHeight / 2
         Column(modifier = Modifier.fillMaxSize()) {
             Column(
                 modifier = Modifier
@@ -62,7 +64,7 @@ fun TelaTestarPiano(
                     // Rede de segurança para letra muito grande: o topo nunca passa da metade da
                     // altura e, só nesse caso, rola por dentro. Com a letra normal ele cabe (no
                     // celular deitado, cerca de 1/3 da altura) e não rola.
-                    .heightIn(max = maxHeight / 2)
+                    .heightIn(max = alturaMaximaDoTopo)
                     .verticalScroll(rememberScrollState())
                     .padding(
                         start = 24.dp,
