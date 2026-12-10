@@ -6,4 +6,6 @@
     <string name="ola_versao">Versão instalada: %1$s</string>
     <string name="ola_como_atualizar">Para atualizar, abra no navegador:</string>
     <string name="ola_endereco_atualizacao" translatable="false">github.com/onofre-matheus/piano/releases/latest</string>
+    <!-- Nome mostrado quando o aparelho MIDI não informa nome, fabricante nem produto. -->
+    <string name="aparelho_sem_nome">aparelho sem nome</string>
 </resources>
