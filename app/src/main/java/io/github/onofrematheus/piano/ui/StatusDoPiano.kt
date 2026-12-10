@@ -15,12 +15,19 @@ import io.github.onofrematheus.piano.core.midi.eProblema
 
 /**
  * Uma linha de texto com o estado do piano; aparece no Início e em Testar o piano. Os problemas
- * (desconectado, falha ao abrir, sem suporte) ficam na cor de erro do tema; o resto, na cor normal.
+ * (desconectado, falha ao abrir, sem suporte) ficam na cor de erro do tema; o resto, inclusive
+ * "nenhum piano", na cor normal.
+ *
+ * [textoSemPiano] é o texto de "nenhum piano", que diz onde estão as dicas em cada tela.
  */
 @Composable
-fun StatusDoPiano(estado: EstadoDoPiano, modifier: Modifier = Modifier) {
+fun StatusDoPiano(
+    estado: EstadoDoPiano,
+    modifier: Modifier = Modifier,
+    textoSemPiano: Int = R.string.piano_nenhum,
+) {
     val texto = when (estado) {
-        EstadoDoPiano.NenhumPiano -> stringResource(R.string.piano_nenhum)
+        EstadoDoPiano.NenhumPiano -> stringResource(textoSemPiano)
         is EstadoDoPiano.Conectado -> stringResource(R.string.piano_conectado, nomeOuGenerico(estado.nome))
         is EstadoDoPiano.Desconectado ->
             stringResource(R.string.piano_desconectado, nomeOuGenerico(estado.nomeAnterior))

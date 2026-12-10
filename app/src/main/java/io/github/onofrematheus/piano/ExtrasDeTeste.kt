@@ -18,8 +18,8 @@ interface ExtrasDeTeste {
     val eventos: Flow<MidiEvent>
 
     /**
-     * Conteúdo extra da tela Testar o piano: no começo da parte que rola, logo antes da lista de
-     * eventos (depois da ajuda do cabo, quando ela aparece).
+     * Conteúdo extra da tela Testar o piano: na parte que rola, logo antes dos eventos (depois da
+     * dica curta e, com o celular deitado, da instrução, quando elas aparecem).
      */
     @Composable
     fun Conteudo()

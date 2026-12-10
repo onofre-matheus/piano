@@ -17,7 +17,9 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.onofrematheus.piano.R
@@ -28,10 +30,14 @@ import io.github.onofrematheus.piano.core.midi.Pedal
 import io.github.onofrematheus.piano.core.midi.nomeDaNota
 import io.github.onofrematheus.piano.core.midi.precisaDeAjudaComOCabo
 
+/** Abaixo desta altura (o celular deitado), o topo fica compacto e a instrução vai para a lista. */
+private val ALTURA_DA_TELA_BAIXA = 480.dp
+
 /**
- * Tela Testar o piano. No topo, fixos: título, status e instrução. Embaixo, a parte que rola: a
- * ajuda do cabo (quando o piano não chega), o [conteudoDeTeste] da versão de teste (o teclado
- * virtual; na release, nada) e a lista dos últimos eventos, o mais recente em cima.
+ * Tela Testar o piano. No topo, fixos: título e status (e, com o celular em pé, a instrução).
+ * Embaixo, a única parte que rola: a dica curta (quando o piano não chega), a instrução (com o
+ * celular deitado), o [conteudoDeTeste] da versão de teste (o teclado virtual; na release, nada) e
+ * a lista dos últimos eventos, o mais recente em cima. A tela fica acesa enquanto está aberta.
  *
  * A lista ([monitor]) vem do [TestarPianoViewModel], para sobreviver ao giro do celular.
  */
@@ -41,32 +47,37 @@ fun TelaTestarPiano(
     monitor: MonitorDeEventos,
     conteudoDeTeste: @Composable () -> Unit = {},
 ) {
+    // O aluno toca olhando para as teclas: sem isto, o celular apagaria a tela no meio do teste.
+    ManterTelaAcesa()
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
             .safeDrawingPadding(),
     ) {
-        // O topo fica fixo, mas nunca passa da metade da altura: com letra grande ou o celular
-        // deitado, ele rola por dentro e a lista continua com espaço.
-        val alturaMaximaDoTopo = maxHeight / 2
+        val telaBaixa = maxHeight < ALTURA_DA_TELA_BAIXA
         Column(modifier = Modifier.fillMaxSize()) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(max = alturaMaximaDoTopo)
+                    // Rede de segurança para letra muito grande: o topo nunca passa da metade da
+                    // altura e, só nesse caso, rola por dentro. Com a letra normal ele cabe (no
+                    // celular deitado, cerca de 1/3 da altura) e não rola.
+                    .heightIn(max = maxHeight / 2)
                     .verticalScroll(rememberScrollState())
-                    .padding(start = 24.dp, top = 24.dp, end = 24.dp, bottom = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+                    .padding(
+                        start = 24.dp,
+                        top = if (telaBaixa) 12.dp else 24.dp,
+                        end = 24.dp,
+                        bottom = if (telaBaixa) 8.dp else 16.dp,
+                    ),
+                verticalArrangement = Arrangement.spacedBy(if (telaBaixa) 4.dp else 16.dp),
             ) {
                 Text(
                     text = stringResource(R.string.testar_titulo),
-                    style = MaterialTheme.typography.headlineMedium,
+                    style = if (telaBaixa) MaterialTheme.typography.titleMedium else MaterialTheme.typography.headlineMedium,
                 )
-                StatusDoPiano(estado)
-                Text(
-                    text = stringResource(R.string.testar_instrucao),
-                    style = MaterialTheme.typography.bodyLarge,
-                )
+                StatusDoPiano(estado, textoSemPiano = R.string.piano_nenhum_testar)
+                if (!telaBaixa) Instrucao()
             }
             HorizontalDivider()
             // Sem chaves nos itens, de propósito: com a lista no topo, cada evento novo aparece à
@@ -75,11 +86,25 @@ fun TelaTestarPiano(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth(),
-                contentPadding = PaddingValues(start = 24.dp, top = 16.dp, end = 24.dp, bottom = 24.dp),
+                contentPadding = PaddingValues(
+                    start = 24.dp,
+                    top = if (telaBaixa) 8.dp else 16.dp,
+                    end = 24.dp,
+                    bottom = 24.dp,
+                ),
             ) {
                 if (estado.precisaDeAjudaComOCabo()) {
-                    item { AjudaComOCabo(Modifier.padding(bottom = 16.dp)) }
+                    // Uma linha só: a ajuda não pode esconder a lista (as dicas completas ficam no
+                    // Início).
+                    item {
+                        Text(
+                            text = stringResource(R.string.testar_dica),
+                            style = MaterialTheme.typography.bodyLarge,
+                            modifier = Modifier.padding(bottom = 12.dp),
+                        )
+                    }
                 }
+                if (telaBaixa) item { Instrucao(Modifier.padding(bottom = 12.dp)) }
                 item { conteudoDeTeste() }
                 if (monitor.linhas.isEmpty()) {
                     item {
@@ -99,6 +124,25 @@ fun TelaTestarPiano(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun Instrucao(modifier: Modifier = Modifier) {
+    Text(
+        text = stringResource(R.string.testar_instrucao),
+        style = MaterialTheme.typography.bodyLarge,
+        modifier = modifier,
+    )
+}
+
+/** Mantém a tela acesa enquanto este composable estiver na tela; ao sair, devolve o normal. */
+@Composable
+private fun ManterTelaAcesa() {
+    val vista = LocalView.current
+    DisposableEffect(vista) {
+        vista.keepScreenOn = true
+        onDispose { vista.keepScreenOn = false }
     }
 }
 

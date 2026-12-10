@@ -16,9 +16,14 @@
 
 ### 1. O monitor vira a tela "Testar o piano", também na release
 - O Início ganha o botão **Testar o piano**. A tela mostra, fixos no topo, o título, o status do
-  piano e uma instrução curta; embaixo, rolando, as últimas 50 linhas de eventos (nota tocada com
-  a força, nota solta, pedais, outros controles e marcos de conexão), a mais recente em cima.
-  Existe em todas as builds.
+  piano e (com o celular em pé) uma instrução curta; embaixo, na única parte que rola, as últimas
+  50 linhas de eventos (nota tocada com a força, nota solta, pedais, outros controles e marcos de
+  conexão), a mais recente em cima. Existe em todas as builds.
+- Com o celular deitado (altura abaixo de 480 dp; o uso real, na estante do piano), o topo fica
+  compacto, só título e status (cerca de 1/3 da altura), e a instrução vai para o começo da lista.
+  O topo só rola por dentro se, com letra muito grande, passar da metade da altura.
+- A tela do celular fica acesa enquanto Testar o piano está aberta (`keepScreenOn` na própria
+  vista, desligado ao sair): o aluno toca olhando para as teclas.
 - O **teclado virtual** (`FakeNoteSource`) continua **só na build debug**, em `app/src/debug`:
   - `src/main` tem só a interface `ExtrasDeTeste` (eventos extras e um conteúdo para a tela);
   - `criarExtrasDeTeste()` existe em dois arquivos `ExtrasDaVariante.kt`: o de `src/debug`
@@ -63,9 +68,11 @@
   aviso de aparelho conectado.
 - O `UsbMidiSource` só traduz os avisos do Android em entradas da máquina e executa as ações, numa
   `HandlerThread` própria. `iniciar()` só pode ser chamado uma vez.
-- `eProblema()` (desconectado, falha ao abrir, sem suporte: cor de erro do tema) e
-  `precisaDeAjudaComOCabo()` (nenhum piano, desconectado, falha ao abrir: ajuda "Se o piano não
-  aparecer:", com porta USB to Host, cabo de dados e adaptador OTG) também ficam no `:core`.
+- `eProblema()` (desconectado, falha ao abrir, sem suporte: cor de erro do tema; "nenhum piano"
+  fica na cor normal) e `precisaDeAjudaComOCabo()` (nenhum piano, desconectado, falha ao abrir)
+  também ficam no `:core`. Com a ajuda, o Início mostra "Se o piano não aparecer:" (porta USB to
+  Host, cabo de dados, adaptador OTG); Testar o piano mostra só uma dica curta no começo da lista,
+  para não esconder os eventos.
 
 ### 4. Leitura dos bytes e lista de eventos, no `:core` (pacote `core.midi`)
 - `MidiEvent` selado (nota ligada, nota desligada, controle), com canal de 0 a 15 e instante em ns.

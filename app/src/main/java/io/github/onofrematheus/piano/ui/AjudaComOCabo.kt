@@ -17,8 +17,9 @@ import io.github.onofrematheus.piano.R
 private val ITENS_DA_AJUDA = listOf(R.string.ajuda_porta, R.string.ajuda_cabo, R.string.ajuda_otg)
 
 /**
- * Ajuda "Se o piano não aparecer:", com três itens curtos (porta, cabo, OTG). O Início e Testar o
- * piano a mostram logo abaixo do status quando `EstadoDoPiano.precisaDeAjudaComOCabo()`.
+ * Ajuda "Se o piano não aparecer:", com três itens curtos (porta, cabo, OTG). O Início a mostra
+ * logo abaixo do status quando `EstadoDoPiano.precisaDeAjudaComOCabo()`. Testar o piano mostra só
+ * uma dica curta, para não esconder a lista.
  */
 @Composable
 fun AjudaComOCabo(modifier: Modifier = Modifier) {

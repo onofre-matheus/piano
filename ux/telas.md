@@ -62,9 +62,10 @@ a tela rola.
 1. Título grande: `PianoCoach` (nas outras versões, `PianoCoach (PR)` ou `PianoCoach (teste)`)
 2. Status do piano, em letra um pouco maior que a dos textos seguintes. Quando é um problema
    (piano desconectado, falha ao abrir, celular sem suporte a MIDI), o texto fica na cor de aviso
-   do tema (vermelho); nos outros casos, na cor normal do texto. Um destes textos, conforme a
-   situação:
-   - Ao abrir o app sem piano plugado: `Nenhum piano conectado. Ligue o piano e conecte o cabo USB ao celular.`
+   do tema (vermelho). Nos outros casos, inclusive `Nenhum piano conectado…`, fica na cor normal do
+   texto, **não** em vermelho. Um destes textos, conforme a situação:
+   - Ao abrir o app sem piano plugado (cor normal): `Nenhum piano conectado. Ligue o piano e conecte o cabo USB ao celular. O app percebe o piano sozinho; se nada mudar em alguns segundos, veja as dicas abaixo.`
+     As "dicas abaixo" são a ajuda `Se o piano não aparecer:`, logo abaixo deste texto.
    - Piano plugado e reconhecido: `Piano conectado: <nome do aparelho>` (ex.: `Piano conectado: Roland Digital Piano`).
      O nome é o que o próprio piano informa; se ele não informar nada, aparece
      `Piano conectado: aparelho sem nome` (o mesmo vale para os outros avisos com nome).
@@ -106,20 +107,43 @@ O que acontece:
 
 ## Tela Testar o piano
 Aberta pelo botão `Testar o piano` do Início. Mesmo fundo e estilo do Início: só texto, alinhado à
-esquerda, a partir do topo. A tela tem duas partes:
+esquerda. **Enquanto esta tela estiver aberta, a tela do celular não apaga sozinha** (o aluno toca
+olhando para as teclas); ao voltar para o Início, o celular volta a apagar a tela no tempo de
+sempre.
 
-- **Topo fixo** (itens 1 a 3): não rola junto com a lista. Ocupa no máximo metade da altura da
-  tela; se o texto não couber nisso (letra muito grande, celular deitado), o próprio topo rola.
-- Uma linha fina horizontal separa o topo da parte de baixo.
-- **Parte de baixo, que rola** (itens 4 a 6).
+A tela tem duas partes, separadas por uma linha fina horizontal:
 
-1. Título grande: `Testar o piano`
-2. Status do piano: o mesmo texto do Início, para a mesma situação e com a mesma cor (ex.:
-   `Piano conectado: Roland Digital Piano`).
-3. Texto: `Toque algumas teclas e use os pedais. Cada evento aparece na lista abaixo, o mais recente em cima. C4 é o dó central; o número indica a oitava.`
+- **Topo fixo:** não rola e não se mexe ao arrastar o dedo.
+- **Lista, embaixo:** a única parte que rola.
+
+O que vai em cada parte depende de como o celular está:
+
+**Celular em pé (retrato)**
+- Topo fixo, nesta ordem: título grande `Testar o piano`; o status do piano; a instrução (item 3
+  abaixo).
+- Lista, nesta ordem: a dica curta (item 4, só quando há problema); o teclado virtual (item 5, só
+  na versão de teste); os eventos (item 6).
+
+**Celular deitado (paisagem; por exemplo, apoiado na estante do piano)**
+- Topo fixo, compacto (cerca de 1/3 da altura da tela): título `Testar o piano`, em letra menor
+  que no retrato, e logo abaixo o status do piano. A instrução **não** fica no topo.
+- Lista, nesta ordem: a dica curta (item 4, só quando há problema); a instrução (item 3); o teclado
+  virtual (item 5, só na versão de teste); os eventos (item 6).
+
+Com a letra do celular configurada muito grande, se o topo não couber em metade da altura, só
+então ele rola por dentro; com a letra normal, isso não acontece.
+
+1. Título: `Testar o piano`
+2. Status do piano: o mesmo texto e a mesma cor do Início para a mesma situação (ex.:
+   `Piano conectado: Roland Digital Piano`), com uma diferença: sem piano, o texto é
+   `Nenhum piano conectado. Ligue o piano e conecte o cabo USB ao celular. O app percebe o piano sozinho; se nada mudar em alguns segundos, veja a dica no começo da lista.`
+   (na cor normal, não em vermelho).
+3. Instrução: `Toque algumas teclas e use os pedais. Cada evento aparece na lista abaixo, o mais recente em cima. C4 é o dó central; o número indica a oitava.`
 4. **Só quando o status é** `Nenhum piano conectado…`, `Piano desconectado…` ou `Não foi possível
-   abrir o piano…`: a mesma ajuda do Início (`Se o piano não aparecer:` e os três itens). Some
-   quando o piano conecta.
+   abrir o piano…`: uma dica curta, como primeira linha da lista, na cor normal:
+   `Dica: o cabo deve estar na porta “USB to Host” do piano. Mais dicas no Início.`
+   Ela ocupa uma ou duas linhas e não esconde os eventos. Some quando o piano conecta. As dicas
+   completas (`Se o piano não aparecer:`) ficam só no Início.
 5. **Só na versão de teste** (o APK "debug", usado no desenvolvimento; o app baixado das
    Releases **não** tem isto): o bloco do teclado virtual, para testar sem o piano:
    - Título pequeno: `Teclado virtual (só na versão de teste)`
@@ -132,7 +156,8 @@ esquerda, a partir do topo. A tela tem duas partes:
    80); soltar o botão põe `<nota> solta`. Segurar `Pedal de sustentação` põe
    `Pedal de sustentação (o da direita) pressionado`; soltar,
    `Pedal de sustentação (o da direita) solto`. Os eventos do teclado virtual e os do piano
-   aparecem misturados na mesma lista, na ordem em que chegam. O teclado rola junto com a lista.
+   aparecem misturados na mesma lista, na ordem em que chegam. O teclado rola junto com a lista
+   (com o celular deitado, ele ocupa quase toda a lista; role para ver os eventos).
 6. A lista de eventos: uma linha de texto por evento, a mais recente em cima. Mostra os 50 mais
    recentes; os mais antigos vão sumindo do fim.
    - Enquanto nada chegou, a lista tem uma linha só: `Nenhum evento chegou ainda.`
@@ -155,8 +180,8 @@ esquerda, a partir do topo. A tela tem duas partes:
      e `— Piano conectado —` (quando a tela foi aberta sem piano e ele é conectado depois). Ao abrir
      a tela, não aparece marco: o status no topo já diz como está.
 
-Exemplo da tela depois de tocar e soltar o dó central, pisar no pedal da direita, tocar e soltar o
-mi e soltar o pedal:
+Exemplo com o celular em pé, depois de tocar e soltar o dó central, pisar no pedal da direita,
+tocar e soltar o mi e soltar o pedal:
 
 ```
 Testar o piano
@@ -171,16 +196,35 @@ C4 (dó) solta
 C4 (dó) tocada, força 64 de 127
 ```
 
+Exemplo com o celular deitado, logo depois de o cabo soltar (as linhas de baixo continuam na lista,
+basta rolar):
+
+```
+Testar o piano
+Piano desconectado: Roland Digital Piano. Confira se ele está ligado e se o cabo USB está bem encaixado.
+────────────────────────
+Dica: o cabo deve estar na porta “USB to Host” do piano. Mais dicas no Início.
+Toque algumas teclas e use os pedais. Cada evento aparece na lista abaixo, o mais recente em cima. C4 é o dó central; o número indica a oitava.
+— Piano desconectado —
+E4 (mi) solta
+E4 (mi) tocada, força 71 de 127
+C4 (dó) solta
+```
+
 O que acontece:
 - Tocar no piano: cada tecla abaixada ou solta e cada pisada num pedal vira, na hora, uma linha nova no topo da lista.
-- Arrastar a lista para cima: rola só a parte de baixo; título, status e instrução ficam parados.
-- Desplugar o piano: o status muda para o aviso `Piano desconectado: …` (em vermelho), a ajuda
-  `Se o piano não aparecer:` aparece no começo da parte de baixo, e a lista ganha, no topo,
-  a linha `— Piano desconectado —`; o resto da lista continua como estava. Plugar de novo: o status
-  volta a `Piano conectado: …`, a ajuda some, a lista ganha `— Piano conectado de novo —` e os
-  eventos voltam a aparecer, sem sair da tela.
+- Arrastar a lista: rola só a lista; o que está no topo fixo fica parado. Arrastar o topo fixo não
+  faz nada.
+- Desplugar o piano: o status muda para o aviso `Piano desconectado: …` (em vermelho), a dica curta
+  `Dica: o cabo deve estar na porta “USB to Host” do piano. Mais dicas no Início.` aparece como
+  primeira linha da lista, e os eventos ganham, no topo, a linha `— Piano desconectado —`; o resto
+  da lista continua como estava, logo abaixo. Plugar de novo: o status volta a
+  `Piano conectado: …`, a dica some, aparece `— Piano conectado de novo —` e os eventos voltam a
+  chegar, sem sair da tela.
 - Tocar em qualquer texto ou linha da lista: nada.
 - Botão ou gesto de voltar do celular: volta ao Início. Ao abrir `Testar o piano` de novo, a lista começa vazia.
 - Ir para outro app (ou para a tela inicial do celular) e voltar: a lista continua como estava. O que
   for tocado enquanto o app estiver fora de vista não aparece.
-- Girar o celular: a tela continua em Testar o piano, com a lista como estava.
+- Girar o celular: a tela continua em Testar o piano, com a lista como estava; muda só a arrumação
+  (em pé ou deitado, como descrito acima).
+- Deixar o celular parado: a tela não apaga enquanto Testar o piano estiver aberta.

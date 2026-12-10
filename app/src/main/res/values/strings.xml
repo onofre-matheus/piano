@@ -4,15 +4,17 @@
 
     <!-- Status do piano: o mesmo texto no Início e em Testar o piano. -->
     <string name="piano_conectado">Piano conectado: %1$s</string>
-    <string name="piano_nenhum">Nenhum piano conectado. Ligue o piano e conecte o cabo USB ao celular.</string>
+    <!-- "Nenhum piano": um texto por tela, porque as dicas ficam em lugares diferentes. -->
+    <string name="piano_nenhum">Nenhum piano conectado. Ligue o piano e conecte o cabo USB ao celular. O app percebe o piano sozinho; se nada mudar em alguns segundos, veja as dicas abaixo.</string>
+    <string name="piano_nenhum_testar">Nenhum piano conectado. Ligue o piano e conecte o cabo USB ao celular. O app percebe o piano sozinho; se nada mudar em alguns segundos, veja a dica no começo da lista.</string>
     <string name="piano_desconectado">Piano desconectado: %1$s. Confira se ele está ligado e se o cabo USB está bem encaixado.</string>
     <string name="piano_falha_ao_abrir">Não foi possível abrir o piano: %1$s. Desconecte e conecte o cabo USB de novo.</string>
     <string name="piano_sem_suporte">Este celular não tem suporte a MIDI, então o app não consegue ouvir o piano por ele.</string>
     <!-- Nome mostrado quando o aparelho MIDI não informa nome, fabricante nem produto. -->
     <string name="aparelho_sem_nome">aparelho sem nome</string>
 
-    <!-- Ajuda logo abaixo do status, no Início e em Testar o piano, enquanto o piano não chega
-         (nenhum piano, desconectado ou falha ao abrir). -->
+    <!-- Ajuda completa, logo abaixo do status do Início, enquanto o piano não chega (nenhum
+         piano, desconectado ou falha ao abrir). -->
     <string name="ajuda_titulo">Se o piano não aparecer:</string>
     <string name="ajuda_porta">Use a porta USB do piano marcada “USB to Host”, em geral a quadrada.</string>
     <string name="ajuda_cabo">Use um cabo que transmita dados: os que só carregam o celular não funcionam.</string>
@@ -30,6 +32,9 @@
     <string name="testar_titulo">Testar o piano</string>
     <string name="testar_instrucao">Toque algumas teclas e use os pedais. Cada evento aparece na lista abaixo, o mais recente em cima. C4 é o dó central; o número indica a oitava.</string>
     <string name="testar_nenhum_evento">Nenhum evento chegou ainda.</string>
+    <!-- Dica curta no começo da lista de Testar o piano, enquanto o piano não chega. Uma linha só,
+         para não esconder a lista; as dicas completas ficam no Início. -->
+    <string name="testar_dica">Dica: o cabo deve estar na porta “USB to Host” do piano. Mais dicas no Início.</string>
     <!-- Linhas da lista. %1$s é a nota, como "C4 (dó)"; a força vai de 1 a 127. -->
     <string name="evento_nota_tocada">%1$s tocada, força %2$d de 127</string>
     <string name="evento_nota_solta">%1$s solta</string>
