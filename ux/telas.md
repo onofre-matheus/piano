@@ -24,17 +24,42 @@ Tocar no `.apk`: o celular baixa o arquivo. Abrir o arquivo baixado: o Android m
 próprio sistema para instalar (permitir a fonte, aviso de que o app não vem da Play Store,
 Instalar). Essas telas não são do app.
 
+## Antes do app: página de teste de um pull request (pré-lançamento)
+Só existe enquanto um pull request (PR) está aberto; serve para testar a mudança no celular antes
+do merge. Ela aparece na lista de Releases do GitHub com a etiqueta `Pre-release` e **não** é a
+página de `releases/latest`, que continua sendo a da versão normal.
+
+- Título: `PianoCoach PR #<número do PR> (build-<n>)` (ex.: `PianoCoach PR #3 (build-12)`)
+- Textos, nesta ordem:
+  1. `Versão de teste do PR #<número>, para conferir as mudanças no celular antes de elas entrarem no app. Não é a versão para o dia a dia: essa fica em https://github.com/onofre-matheus/piano/releases/latest` (o começo, até o número, em negrito; o endereço é um link)
+  2. Uma lista com quatro itens:
+     - `Instala ao lado do app normal, com o nome PianoCoach (PR). O PianoCoach normal continua instalado e não muda.` (`PianoCoach (PR)` em negrito)
+     - `Para instalar: baixe o arquivo PianoCoach-PR-<número>-build-<n>.apk logo abaixo, em "Assets", e abra. Para atualizar, instale por cima.` (o nome do arquivo em fonte de código)
+     - `O que testar: veja a descrição do PR #<número>.` (`PR #<número>` é um link para o PR)
+     - `Esta página é trocada a cada atualização do PR e apagada quando o PR é fechado. Depois do merge, a mudança chega no app normal pela página de sempre; o PianoCoach (PR) pode ser desinstalado.`
+  3. `Detalhes técnicos: build-<n>; código do PR no commit <código longo>, testado junto com a main (commit <outro código longo>).`
+- Seção `Assets`: `PianoCoach-PR-<número>-build-<n>.apk`, `Source code (zip)` e `Source code (tar.gz)`.
+
+Instalar o `.apk` desta página cria um segundo app no celular, `PianoCoach (PR)`, com os seus
+próprios dados. As telas dele são as mesmas descritas abaixo, com `PianoCoach (PR)` no lugar de
+`PianoCoach` no título do Início.
+
 ## Ícone do app
 - Nome embaixo do ícone: `PianoCoach`
 - Ícone: o desenho padrão do Android para apps (o app ainda não tem ícone próprio).
 - Tocar no ícone: abre a tela Início.
+- Outras versões, cada uma com o seu ícone (o mesmo desenho), ao lado do app normal:
+  - `PianoCoach (PR)`: a versão de teste de um pull request (página acima).
+  - `PianoCoach (teste)`: a versão de desenvolvimento, com o teclado virtual (não é publicada).
+
+  Nelas, o título do Início também muda para `PianoCoach (PR)` ou `PianoCoach (teste)`.
 
 ## Tela Início
 Fundo liso, claro ou escuro conforme o tema do celular. Só texto e um botão, alinhados à esquerda,
 a partir do topo. Não há menus, imagens, animações nem sons. Se o texto não couber (letra grande),
 a tela rola.
 
-1. Título grande: `PianoCoach`
+1. Título grande: `PianoCoach` (nas outras versões, `PianoCoach (PR)` ou `PianoCoach (teste)`)
 2. Status do piano, em letra um pouco maior que a dos textos seguintes. Quando é um problema
    (piano desconectado, falha ao abrir, celular sem suporte a MIDI), o texto fica na cor de aviso
    do tema (vermelho); nos outros casos, na cor normal do texto. Um destes textos, conforme a

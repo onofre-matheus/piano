@@ -19,8 +19,16 @@ ainda não estão prontos.
 4. Para atualizar, repita com uma versão mais nova: atualizar é instalar por cima, não precisa
    desinstalar. A tela do app mostra `Versão instalada: build-<n>`.
 
-O APK de um pull request fica na aba **Actions**, na execução do PR, como artifact
-`PianoCoach-build-<n>` (um `.zip` com o APK; é preciso estar logado no GitHub).
+### Testar um pull request antes do merge
+Cada PR aberto tem um **pré-lançamento** (*pre-release*) na lista de Releases, com a tag
+`pr-<número>` e o título `PianoCoach PR #<número> (build-<n>)`. O arquivo
+`PianoCoach-PR-<número>-build-<n>.apk` instala um segundo app, **PianoCoach (PR)**, ao lado do
+app normal e com os seus próprios dados. A página é trocada a cada push no PR e apagada quando o
+PR é fechado. Ela não aparece em `releases/latest`, que continua sendo a versão normal
+(ver `docs/decisoes/0003-apk-de-pr-como-pre-lancamento.md`).
+
+O mesmo APK também fica na aba **Actions**, na execução do PR, como artifact
+`PianoCoach-PR-<número>-build-<n>` (um `.zip`; é preciso estar logado no GitHub).
 
 ## Instalar no Brasil (verificação de desenvolvedor)
 Desde 30/09/2026, aparelhos Android certificados no Brasil bloqueiam apps de desenvolvedores não
@@ -42,8 +50,9 @@ Requer JDK 17 ou mais novo. A lógica não precisa de Android SDK:
 ```
 
 Sem Android SDK, o módulo `:app` é ignorado (com um aviso no log). O APK é gerado e assinado no
-CI (`.github/workflows/ci.yml`). O CI também gera o APK debug (versão de teste, com um teclado
-virtual na tela Testar o piano), só para conferir que compila; ele não é publicado.
+CI (`.github/workflows/ci.yml`). O CI também gera o APK debug (versão de teste, **PianoCoach
+(teste)**, com um teclado virtual na tela Testar o piano), só para conferir que compila; ele não é
+publicado. Em PR, o CI passa `-PbuildDePr=true`, e o release sai como **PianoCoach (PR)**.
 
 Documentos: regras em `CLAUDE.md`, plano em `docs/PLANO.md`, backlog em `docs/BACKLOG.md`,
 decisões em `docs/decisoes/` e telas em `ux/telas.md`.

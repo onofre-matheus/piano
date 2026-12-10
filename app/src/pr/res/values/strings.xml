@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Só entra no APK de release quando o CI gera a versão de um pull request (-PbuildDePr=true).
+     Ver app/build.gradle.kts e docs/decisoes/0003-apk-de-pr-como-pre-lancamento.md. -->
+<resources>
+    <string name="app_name">PianoCoach (PR)</string>
+</resources>

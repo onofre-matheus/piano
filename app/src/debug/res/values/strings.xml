@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Textos que só existem na versão de teste (build debug): o teclado virtual. -->
+<!-- Textos que só existem na versão de teste (build debug): o nome do app e o teclado virtual. -->
 <resources>
+    <!-- Sobrepõe o app_name de src/main: a versão de teste fica ao lado do app normal
+         (id terminado em .debug) e com outro nome, no ícone e no título do Início. -->
+    <string name="app_name">PianoCoach (teste)</string>
     <string name="teclado_virtual_titulo">Teclado virtual (só na versão de teste)</string>
     <string name="teclado_virtual_instrucao">Segure um botão para abaixar a tecla e solte para soltá-la. Os eventos entram na mesma lista do piano.</string>
     <string name="teclado_virtual_pedal">Pedal de sustentação</string>
