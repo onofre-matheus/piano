@@ -9,12 +9,15 @@ package io.github.onofrematheus.piano.core.midi
  *
  * O que ele trata:
  * - **running status:** bytes de dados sem status repetem o último status de canal;
- * - **nota ligada com velocidade 0** vira [MidiEvent.NotaDesligada] (com velocidade 0);
+ * - **nota ligada com velocidade 0** vira [MidiEvent.NotaDesligada] com velocidade 0 ("não
+ *   informada");
  * - várias mensagens num mesmo trecho, e mensagens divididas entre dois trechos;
  * - **tempo real** (`0xF8`–`0xFF`, como o *active sensing* `0xFE`, que muitos pianos mandam a
  *   cada 300 ms): ignorados em qualquer posição, inclusive no meio de uma mensagem, sem afetá-la;
- * - **SysEx** (`0xF0` … `0xF7`) e mensagens comuns do sistema (`0xF1`–`0xF6`): ignorados por
- *   inteiro, com os seus bytes de dados; eles cancelam o running status, como manda o padrão;
+ * - **SysEx** (`0xF0` … `0xF7`) e mensagens comuns do sistema (`0xF1`–`0xF7`, inclusive as
+ *   indefinidas `0xF4`/`0xF5` e um `0xF7` solto): ignorados por inteiro, com os seus bytes de
+ *   dados; eles cancelam o running status, como manda o padrão. Um SysEx sem `0xF7` termina no
+ *   próximo status;
  * - byte de dados sem status em vigor: descartado.
  *
  * Mensagens de canal que o app não usa (aftertouch, troca de timbre, pitch bend) são lidas até o

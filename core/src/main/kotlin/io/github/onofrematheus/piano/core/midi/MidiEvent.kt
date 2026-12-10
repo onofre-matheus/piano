@@ -26,8 +26,10 @@ sealed interface MidiEvent {
     }
 
     /**
-     * Tecla solta. [velocidade] é a velocidade de soltura (0 a 127); quando o piano manda
-     * "nota ligada com velocidade 0" para soltar a tecla, ela vale 0.
+     * Tecla solta. [velocidade] é a velocidade de soltura (0 a 127), e **0 quer dizer "não
+     * informada"**: é o que vem quando o piano solta a tecla com "nota ligada com velocidade 0",
+     * o jeito mais comum. Métricas e feedback não devem usar este valor; ele só é guardado
+     * junto com os eventos brutos.
      */
     data class NotaDesligada(
         val nota: Int,

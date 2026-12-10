@@ -183,6 +183,46 @@ class LeitorMidiTest {
     }
 
     @Test
+    fun `mensagens comuns do sistema indefinidas F4 e F5 cancelam o running status`() {
+        ler(1_000, 0x90, 60, 100)
+        ler(2_000, 0xF4)
+        ler(2_100, 62, 100) // descartado
+        ler(3_000, 0x90, 64, 100)
+        ler(4_000, 0xF5)
+        ler(4_100, 65, 100) // descartado
+
+        assertEquals(listOf<MidiEvent>(NotaLigada(60, 100, 0, 1_000), NotaLigada(64, 100, 0, 3_000)), recebidos)
+    }
+
+    @Test
+    fun `F7 solto, sem sysex aberto, cancela o running status`() {
+        ler(1_000, 0x90, 60, 100)
+        ler(2_000, 0xF7)
+        ler(3_000, 62, 100) // descartado
+
+        assertEquals(listOf<MidiEvent>(NotaLigada(60, 100, 0, 1_000)), recebidos)
+    }
+
+    @Test
+    fun `tempo real indefinido F9 e FD nao cancela o running status nem interrompe a mensagem`() {
+        ler(1_000, 0x90, 60, 100)
+        ler(2_000, 0xF9)
+        ler(3_000, 62, 0xFD, 100)
+
+        assertEquals(listOf<MidiEvent>(NotaLigada(60, 100, 0, 1_000), NotaLigada(62, 100, 0, 3_000)), recebidos)
+    }
+
+    @Test
+    fun `sysex sem F7 descarta os dados seguintes ate o proximo status`() {
+        ler(1_000, 0xF0, 1, 2, 3)
+        ler(2_000, 0xFE, 4, 5) // ainda dentro do sysex, com active sensing no meio
+        ler(3_000, 62, 100) // ainda dentro do sysex: descartados
+        ler(4_000, 0x80, 60, 0) // um status encerra o sysex
+
+        assertEquals(listOf<MidiEvent>(NotaDesligada(60, 0, 0, 4_000)), recebidos)
+    }
+
+    @Test
     fun `byte de dados sem status e ignorado`() {
         ler(1_000, 60, 100, 0x7F)
         ler(2_000, 0x90, 60, 100)
