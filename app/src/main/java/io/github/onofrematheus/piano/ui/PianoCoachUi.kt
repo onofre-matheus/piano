@@ -9,14 +9,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.onofrematheus.piano.ExtrasDeTeste
-import io.github.onofrematheus.piano.midi.NoteSource
+import io.github.onofrematheus.piano.midi.FonteComConexao
 import kotlinx.coroutines.flow.merge
 
 private enum class Tela { Inicio, TestarPiano }
 
 /** Raiz da interface: escolhe a tela com um estado simples, sem biblioteca de navegação. */
 @Composable
-fun PianoCoachUi(piano: NoteSource, extrasDeTeste: ExtrasDeTeste, versao: String) {
+fun PianoCoachUi(piano: FonteComConexao, extrasDeTeste: ExtrasDeTeste, versao: String) {
     // rememberSaveable: girar o celular não volta para o Início.
     var tela by rememberSaveable { mutableStateOf(Tela.Inicio) }
     val estado by piano.estado.collectAsStateWithLifecycle()

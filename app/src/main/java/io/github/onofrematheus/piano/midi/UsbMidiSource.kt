@@ -43,7 +43,7 @@ import kotlinx.coroutines.flow.update
  * - Os bytes chegam na thread de recepção do Android, onde só são lidos ([LeitorMidi]) e
  *   publicados em [eventos], sem bloquear.
  */
-class UsbMidiSource(contexto: Context) : NoteSource {
+class UsbMidiSource(contexto: Context) : FonteComConexao {
 
     private val _eventos = MutableSharedFlow<MidiEvent>(
         extraBufferCapacity = CAPACIDADE_DOS_EVENTOS,

@@ -1,7 +1,7 @@
 package io.github.onofrematheus.piano
 
 import android.app.Application
-import io.github.onofrematheus.piano.midi.NoteSource
+import io.github.onofrematheus.piano.midi.FonteComConexao
 import io.github.onofrematheus.piano.midi.UsbMidiSource
 
 /**
@@ -11,7 +11,7 @@ import io.github.onofrematheus.piano.midi.UsbMidiSource
 class PianoCoachApp : Application() {
 
     /** O piano pelo cabo USB. Única instância no processo: só ela abre o aparelho. */
-    lateinit var piano: NoteSource
+    lateinit var piano: FonteComConexao
         private set
 
     /** O que só a versão de teste acrescenta (teclado virtual); na release, nada. */
@@ -21,6 +21,6 @@ class PianoCoachApp : Application() {
     override fun onCreate() {
         super.onCreate()
         piano = UsbMidiSource(this).also { it.iniciar() }
-        extrasDeTeste = criarExtrasDeTeste(this)
+        extrasDeTeste = criarExtrasDeTeste()
     }
 }

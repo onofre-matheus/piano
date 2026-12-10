@@ -8,7 +8,7 @@ import kotlinx.coroutines.flow.Flow
  * O que só a versão de teste (build debug) acrescenta ao app: hoje, o teclado virtual na tela
  * Testar o piano.
  *
- * A instância vem de `criarExtrasDeTeste(contexto)`, que existe em dois arquivos com o mesmo nome:
+ * A instância vem de `criarExtrasDeTeste()`, que existe em dois arquivos com o mesmo nome:
  * `src/debug/.../ExtrasDaVariante.kt` (teclado virtual) e `src/release/.../ExtrasDaVariante.kt`
  * (nada). Assim o APK de release não contém nenhum código de teste; o CI confere isso.
  */
