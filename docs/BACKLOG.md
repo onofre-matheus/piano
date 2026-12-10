@@ -3,11 +3,11 @@
 Legenda: US = história de usuário · T = história técnica · [ ] pendente · [x] feita
 
 ## Iteração 0 — Fundação
-- [ ] T0.1 Projeto Gradle com módulos `:core` (Kotlin/JVM) e `:app` (Android, Compose); gradle wrapper.
-- [ ] T0.2 Teste que falha se o manifest declarar `android.permission.INTERNET`.
-- [ ] T0.3 Workflow do GitHub Actions: testes, APK, Release `build-<n>`, `versionCode` = número do build.
-- [ ] T0.4 Assinatura fixa (keystore) para permitir atualizar o app.
-- [ ] T0.5 `ux/telas.md`, `CHANGELOG.md` e `docs/decisoes/0001-arquitetura.md`.
+- [x] T0.1 Projeto Gradle com módulos `:core` (Kotlin/JVM) e `:app` (Android, Compose); gradle wrapper.
+- [x] T0.2 Teste que falha se o manifest declarar `android.permission.INTERNET`.
+- [x] T0.3 Workflow do GitHub Actions: testes, APK, Release `build-<n>`, `versionCode` = número do build.
+- [x] T0.4 Assinatura fixa (keystore) para permitir atualizar o app.
+- [x] T0.5 `ux/telas.md`, `CHANGELOG.md` e `docs/decisoes/0001-arquitetura.md`.
 **Entrega:** APK “olá” instalável a partir da Release; um segundo build atualiza o primeiro sem desinstalar.
 
 ## Iteração 1 — Ouvir o piano
@@ -49,3 +49,4 @@ Legenda: US = história de usuário · T = história técnica · [ ] pendente ·
 ## Pendências sem iteração definida
 - [ ] Ícone próprio e sóbrio (hoje o app usa o ícone padrão do Android).
 - [ ] Fixar as actions do CI pelo SHA do commit e mantê-las atualizadas com Dependabot (ver ADR 0001).
+- [ ] Evitar que o `google()` seja consultado para grupos do Maven Central (gson, errorprone, guava, protobuf, j2objc) com `excludeGroup`; validar no CI com `--refresh-dependencies`.
