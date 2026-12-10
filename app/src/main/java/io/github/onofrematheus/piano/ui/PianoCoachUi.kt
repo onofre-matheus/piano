@@ -28,7 +28,7 @@ fun PianoCoachUi(piano: FonteComConexao, extrasDeTeste: ExtrasDeTeste, versao: S
     // Na versão de teste, os eventos do teclado virtual entram na mesma lista que os do piano.
     val eventos = remember(piano, extrasDeTeste) { merge(piano.eventos, extrasDeTeste.eventos) }
     // Do escopo da Activity: sobrevive ao giro do celular, com a lista dentro.
-    val testar = viewModel { TestarPianoViewModel() }
+    val testar: TestarPianoViewModel = viewModel { TestarPianoViewModel() }
 
     when (tela) {
         Tela.Inicio -> TelaInicio(
