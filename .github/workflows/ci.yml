@@ -26,6 +26,10 @@ jobs:
     if: github.event.action != 'closed'
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # O nome do APK (e do artifact), sem o .apk, calculado só aqui: o job pre-lancamento o lê
+    # daqui. O job release ainda monta o seu a partir da tag build-<n> (é o mesmo no push na main).
+    outputs:
+      nome_do_apk: ${{ steps.nome_do_apk.outputs.nome }}
     env:
       # Formato build-<n>: o mesmo do versionName (app/build.gradle.kts) e de nomeDaVersao()
       # (core/.../Versao.kt). Mude os três juntos; vale também para a tag e o título da Release.
@@ -136,6 +140,10 @@ jobs:
           path: ${{ env.NOME_DO_APK }}.apk
           if-no-files-found: error
 
+      - name: Informar o nome do APK aos outros jobs
+        id: nome_do_apk
+        run: echo "nome=$NOME_DO_APK" >> "$GITHUB_OUTPUT"
+
   # Em PR do próprio repositório: publica o APK "PianoCoach (PR)" como pré-lançamento (tag
   # pr-<número>), para testar no celular antes do merge. Um push novo no PR substitui o
   # pré-lançamento. Pré-lançamentos não contam para /releases/latest, que continua sendo a última
@@ -152,8 +160,15 @@ jobs:
     permissions:
       contents: write
     env:
-      NOME_DO_APK: PianoCoach-PR-${{ github.event.pull_request.number }}-build-${{ github.run_number }}
+      NOME_DO_APK: ${{ needs.build.outputs.nome_do_apk }}
     steps:
+      - name: Conferir o nome do APK recebido do build
+        run: |
+          if [ -z "$NOME_DO_APK" ]; then
+            echo "::error::O job build não informou o nome do APK (output nome_do_apk vazio)."
+            exit 1
+          fi
+
       - name: Baixar o APK gerado no job de build
         uses: actions/download-artifact@v5
         with:
