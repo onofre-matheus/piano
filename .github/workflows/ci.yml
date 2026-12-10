@@ -107,12 +107,21 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TAG: build-${{ github.run_number }}
         run: |
-          # Reexecutar um workflow que já publicou a sua Release não é erro.
-          if gh release view "$TAG" > /dev/null 2>&1; then
-            echo "::notice::A Release $TAG já existe; nada a fazer."
-            exit 0
+          # Reexecutar um workflow que já publicou a sua Release não é erro. Mas uma Release que
+          # ficou em rascunho ou sem o APK (por exemplo, upload interrompido) não é consertada
+          # aqui: o job falha e pede para apagá-la antes de reexecutar.
+          export APK_NOME="PianoCoach-${TAG}.apk"
+          if estado=$(gh release view "$TAG" --json isDraft,assets \
+              --jq '"\(.isDraft) \(any(.assets[]; .name == env.APK_NOME))"' 2> /dev/null); then
+            read -r rascunho tem_apk <<< "$estado"
+            if [ "$rascunho" = "false" ] && [ "$tem_apk" = "true" ]; then
+              echo "::notice::A Release $TAG já existe, publicada e com o APK; nada a fazer."
+              exit 0
+            fi
+            echo "::error::A Release $TAG já existe, mas está incompleta (rascunho: $rascunho; $APK_NOME anexado: $tem_apk). Confira-a no GitHub, apague-a (com a tag) e reexecute o workflow."
+            exit 1
           fi
-          apk="apk/PianoCoach-${TAG}.apk"
+          apk="apk/$APK_NOME"
           if [ ! -f "$apk" ]; then
             echo "::error::APK não encontrado em $apk. Conteúdo baixado:"
             ls -R . || true

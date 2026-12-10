@@ -95,7 +95,9 @@ fixado por `sourceCompatibility`/`targetCompatibility` e `jvmTarget`. No `:core`
   que usam o formato `build-<n>` têm comentários apontando uns para os outros.
 - Em PR, o APK fica como artifact `PianoCoach-build-<n>`. Em push na `main`, um job separado
   cria a Release `build-<n>` com `PianoCoach-build-<n>.apk` (via `gh release create`). Se a Release
-  já existir (reexecução do workflow), o job só registra um aviso e termina com sucesso.
+  já existir publicada e com o APK (reexecução do workflow), o job só registra um aviso e termina
+  com sucesso; se ela estiver em rascunho ou sem o APK, o job falha pedindo para apagá-la antes de
+  reexecutar (não tenta consertar).
 - Permissões mínimas: `contents: read` no workflow; `contents: write` só no job da Release, que
   não executa o build e só roda em push na `main` (condição repetida no próprio job, como defesa
   em profundidade).
