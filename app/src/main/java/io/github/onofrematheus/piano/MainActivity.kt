@@ -18,12 +18,12 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        val piano = (application as PianoCoachApp).piano
+        val app = application as PianoCoachApp
         val versao = nomeDaVersao(BuildConfig.VERSION_CODE)
         setContent {
             MaterialTheme(colorScheme = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()) {
                 Surface(modifier = Modifier.fillMaxSize()) {
-                    PianoCoachUi(piano = piano, versao = versao)
+                    PianoCoachUi(piano = app.piano, extrasDeTeste = app.extrasDeTeste, versao = versao)
                 }
             }
         }

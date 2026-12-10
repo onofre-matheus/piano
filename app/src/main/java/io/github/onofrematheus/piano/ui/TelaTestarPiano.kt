@@ -30,13 +30,13 @@ import kotlinx.coroutines.flow.Flow
 
 /**
  * Tela Testar o piano: status, instrução e a lista dos últimos eventos, o mais recente em cima.
- * [extras] é o que a versão de teste acrescenta (o teclado virtual); na release, nada.
+ * [conteudoDeTeste] é o que a versão de teste acrescenta (o teclado virtual); na release, nada.
  */
 @Composable
 fun TelaTestarPiano(
     estado: EstadoDoPiano,
     eventos: Flow<MidiEvent>,
-    extras: @Composable () -> Unit = {},
+    conteudoDeTeste: @Composable () -> Unit = {},
 ) {
     var monitor by remember { mutableStateOf(MonitorDeEventos()) }
     val dono = LocalLifecycleOwner.current
@@ -71,7 +71,7 @@ fun TelaTestarPiano(
                 modifier = Modifier.padding(bottom = 16.dp),
             )
         }
-        item { extras() }
+        item { conteudoDeTeste() }
         if (monitor.linhas.isEmpty()) {
             item {
                 Text(

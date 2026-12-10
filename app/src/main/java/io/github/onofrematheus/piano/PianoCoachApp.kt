@@ -14,8 +14,13 @@ class PianoCoachApp : Application() {
     lateinit var piano: NoteSource
         private set
 
+    /** O que só a versão de teste acrescenta (teclado virtual); na release, nada. */
+    lateinit var extrasDeTeste: ExtrasDeTeste
+        private set
+
     override fun onCreate() {
         super.onCreate()
         piano = UsbMidiSource(this).also { it.iniciar() }
+        extrasDeTeste = criarExtrasDeTeste(this)
     }
 }

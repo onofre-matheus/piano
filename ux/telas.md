@@ -69,6 +69,19 @@ esquerda, a partir do topo. A tela inteira rola junto (título, textos e lista).
 1. Título grande: `Testar o piano`
 2. Status do piano: o mesmo texto do Início, para a mesma situação (ex.: `Piano conectado: Roland Digital Piano`).
 3. Texto: `Toque algumas teclas e use o pedal. Cada evento aparece aqui, o mais recente em cima.`
+   - **Só na versão de teste** (o APK "debug", usado no desenvolvimento; o app baixado das
+     Releases **não** tem isto): logo abaixo do texto, o bloco do teclado virtual, para testar sem
+     o piano:
+     - Título pequeno: `Teclado virtual (só na versão de teste)`
+     - Texto: `Segure um botão para abaixar a tecla e solte para soltá-la. Os eventos entram na mesma lista do piano.`
+     - Uma fileira de 8 botões com contorno: `C4` `D4` `E4` `F4` `G4` `A4` `B4` `C5`
+     - Uma fileira de 5 botões com contorno: `C#4` `D#4` `F#4` `G#4` `A#4`
+     - Um botão largo com contorno: `Pedal de sustentação`
+
+     Segurar o botão de uma nota põe na lista `<nota> tocada, força 80 de 127` (a força é sempre
+     80); soltar o botão põe `<nota> solta`. Segurar `Pedal de sustentação` põe
+     `Pedal de sustentação pressionado`; soltar, `Pedal de sustentação solto`. Os eventos do
+     teclado virtual e os do piano aparecem misturados na mesma lista, na ordem em que chegam.
 4. A lista de eventos: uma linha de texto por evento, a mais recente em cima. Mostra os 50 mais
    recentes; os mais antigos vão sumindo do fim.
    - Enquanto nada chegou, a lista tem uma linha só: `Nenhum evento chegou ainda.`

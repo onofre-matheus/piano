@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textos que só existem na versão de teste (build debug): o teclado virtual. -->
+<resources>
+    <string name="teclado_virtual_nome">teclado virtual</string>
+    <string name="teclado_virtual_titulo">Teclado virtual (só na versão de teste)</string>
+    <string name="teclado_virtual_instrucao">Segure um botão para abaixar a tecla e solte para soltá-la. Os eventos entram na mesma lista do piano.</string>
+    <string name="teclado_virtual_pedal">Pedal de sustentação</string>
+</resources>

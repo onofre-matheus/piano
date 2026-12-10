@@ -62,8 +62,9 @@ jobs:
           echo "ASSINATURA_KEYSTORE_ARQUIVO=$arquivo" >> "$GITHUB_ENV"
 
       # As verificações são chamadas pelo nome: se uma delas deixar de existir, o Gradle falha
-      # alto em vez de pular a verificação em silêncio.
-      - name: Verificar a assinatura e que nenhuma variante pede INTERNET; gerar o APK de release
+      # alto em vez de pular a verificação em silêncio. O APK debug (versão de teste, com o
+      # teclado virtual) é gerado só para garantir que compila; só o de release é publicado.
+      - name: Verificar a assinatura e que nenhuma variante pede INTERNET; gerar os APKs de release e debug
         env:
           ASSINATURA_SENHA: ${{ secrets.ASSINATURA_SENHA }}
         run: >-
@@ -72,7 +73,34 @@ jobs:
           :app:verificarSemInternetDebug
           :app:verificarSemInternetRelease
           :app:assembleRelease
+          :app:assembleDebug
           -PversionCode=${{ github.run_number }}
+
+      # O teclado virtual (FakeNoteSource, em app/src/debug) não pode ir para o APK publicado.
+      # Procura o nome da classe nos .dex dos dois APKs: tem de estar no debug (prova de que a
+      # busca funciona) e não pode estar no release (ver docs/decisoes/0002-ouvir-o-piano.md).
+      - name: Conferir que o teclado virtual só existe no APK debug
+        run: |
+          debug=app/build/outputs/apk/debug/app-debug.apk
+          release=app/build/outputs/apk/release/app-release.apk
+          for apk in "$debug" "$release"; do
+            if [ ! -f "$apk" ]; then
+              echo "::error::APK não encontrado: $apk"
+              exit 1
+            fi
+          done
+          contar() { unzip -p "$1" 'classes*.dex' | grep -a -c 'onofrematheus/piano/midi/FakeNoteSource' || true; }
+          no_debug=$(contar "$debug")
+          no_release=$(contar "$release")
+          echo "Ocorrências de FakeNoteSource: debug=$no_debug, release=$no_release"
+          if [ "$no_debug" -eq 0 ]; then
+            echo "::error::FakeNoteSource não foi encontrado no APK debug; a verificação não está enxergando as classes."
+            exit 1
+          fi
+          if [ "$no_release" -ne 0 ]; then
+            echo "::error::O APK de release contém FakeNoteSource (teclado virtual); ele deve ficar só em app/src/debug."
+            exit 1
+          fi
 
       - name: Dar nome legível ao APK
         run: cp app/build/outputs/apk/release/app-release.apk "$APK"
