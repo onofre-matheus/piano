@@ -59,6 +59,13 @@ GitHub não considera pré-lançamentos nem rascunhos para "latest". O job ainda
 ## Consequências
 - Cada app tem os seus próprios dados: um PR pode migrar o banco (T2.4) sem tocar nos do app
   normal.
+- O PianoCoach (PR) tem **a mesma assinatura** do app normal (mesma chave fixa). Por isso:
+  - nada de `sharedUserId`: os dois apps passariam a dividir o mesmo usuário do Linux e os mesmos
+    dados, o que desfaz a separação acima;
+  - nada protegido por permissão de nível `signature` (permissões próprias, *content providers*,
+    serviços ou *receivers* exportados) sem considerar que o app `.pr`, e com ele o código de um
+    PR ainda não aprovado, também passa nessa checagem. Hoje o app não exporta nada além da
+    tela inicial.
 - O `versionCode` vem do `run_number`, compartilhado entre push e PR: cada atualização do PR tem
   número maior e instala por cima do PianoCoach (PR) anterior.
 - O APK do PR é compilado a partir do *merge* do PR com a `main` (o padrão do `pull_request`), e a
