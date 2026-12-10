@@ -85,7 +85,8 @@ esquerda, a partir do topo. A tela inteira rola junto (título, textos e lista).
 
      Segurar o botão de uma nota põe na lista `<nota> tocada, força 80 de 127` (a força é sempre
      80); soltar o botão põe `<nota> solta`. Segurar `Pedal de sustentação` põe
-     `Pedal de sustentação pressionado`; soltar, `Pedal de sustentação solto`. Os eventos do
+     `Pedal de sustentação (o da direita) pressionado`; soltar,
+     `Pedal de sustentação (o da direita) solto`. Os eventos do
      teclado virtual e os do piano aparecem misturados na mesma lista, na ordem em que chegam.
 4. A lista de eventos: uma linha de texto por evento, a mais recente em cima. Mostra os 50 mais
    recentes; os mais antigos vão sumindo do fim.
@@ -94,32 +95,44 @@ esquerda, a partir do topo. A tela inteira rola junto (título, textos e lista).
      A nota aparece com a letra, a oitava e o nome em solfejo: o dó central é `C4 (dó)`, e o fá
      sustenido da oitava de baixo é `F#3 (fá#)`. A força vai de 1 (toque bem leve) a 127 (bem forte).
    - Tecla solta: `<nota> solta` (ex.: `C4 (dó) solta`).
-   - Pedal de sustentação (o pedal da direita): `Pedal de sustentação pressionado` ao pisar e
-     `Pedal de sustentação solto` ao soltar. Em pianos com meio-pedal, aparece uma linha só quando o
-     pedal passa da metade do curso, descendo ou subindo.
-   - Outro controle do piano (como o pedal da esquerda, se houver): `Outro controle (nº <número>): valor <valor>`
-     (ex.: `Outro controle (nº 67): valor 127`).
+   - Pedais, cada um com uma linha ao pisar e outra ao soltar:
+     - `Pedal de sustentação (o da direita) pressionado` / `Pedal de sustentação (o da direita) solto`
+     - `Pedal tonal (o do meio) pressionado` / `Pedal tonal (o do meio) solto` (se o piano tiver três pedais)
+     - `Pedal suave (o da esquerda) pressionado` / `Pedal suave (o da esquerda) solto`
 
-Exemplo da tela depois de tocar e soltar o dó central, pisar no pedal, tocar e soltar o mi e soltar o pedal:
+     O pedal conta como pressionado com qualquer pisada, mesmo bem leve, e como solto só quando
+     sobe de todo. Em pianos com meio-pedal, que mandam vários valores a cada pisada, aparece uma
+     linha só ao pisar e outra só ao soltar de todo.
+   - Outro controle do piano (raro; botões ou alavancas que o piano tenha):
+     `Outro controle (nº <número>): valor <valor>` (ex.: `Outro controle (nº 7): valor 100`).
+   - Marcos de conexão, quando o piano é conectado ou desconectado com a tela aberta:
+     `— Piano desconectado —`, `— Piano conectado de novo —` (quando volta depois de desconectado)
+     e `— Piano conectado —` (quando a tela foi aberta sem piano e ele é conectado depois). Ao abrir
+     a tela, não aparece marco: o status no topo já diz como está.
+
+Exemplo da tela depois de tocar e soltar o dó central, pisar no pedal da direita, tocar e soltar o
+mi e soltar o pedal:
 
 ```
 Testar o piano
 Piano conectado: Roland Digital Piano
 Toque algumas teclas e use o pedal. Cada evento aparece aqui, o mais recente em cima.
-Pedal de sustentação solto
+Pedal de sustentação (o da direita) solto
 E4 (mi) solta
 E4 (mi) tocada, força 71 de 127
-Pedal de sustentação pressionado
+Pedal de sustentação (o da direita) pressionado
 C4 (dó) solta
 C4 (dó) tocada, força 64 de 127
 ```
 
 O que acontece:
 - Tocar no piano: cada tecla abaixada ou solta e cada pisada no pedal vira, na hora, uma linha nova no topo da lista.
-- Desplugar o piano: o status muda para o aviso `Piano desconectado: …`; a lista continua como estava.
-  Plugar de novo: o status volta a `Piano conectado: …` e os eventos voltam a aparecer, sem sair da tela.
+- Desplugar o piano: o status muda para o aviso `Piano desconectado: …` e a lista ganha, no topo,
+  a linha `— Piano desconectado —`; o resto da lista continua como estava. Plugar de novo: o status
+  volta a `Piano conectado: …`, a lista ganha `— Piano conectado de novo —` e os eventos voltam a
+  aparecer, sem sair da tela.
 - Tocar em qualquer texto ou linha da lista: nada.
 - Botão ou gesto de voltar do celular: volta ao Início. Ao abrir `Testar o piano` de novo, a lista começa vazia.
 - Ir para outro app (ou para a tela inicial do celular) e voltar: a lista continua como estava. O que
   for tocado enquanto o app estiver fora de vista não aparece.
-- Girar o celular: a tela continua em Testar o piano, mas a lista recomeça vazia.
+- Girar o celular: a tela continua em Testar o piano, com a lista como estava.

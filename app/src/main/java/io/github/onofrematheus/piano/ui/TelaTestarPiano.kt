@@ -9,45 +9,27 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.repeatOnLifecycle
 import io.github.onofrematheus.piano.R
 import io.github.onofrematheus.piano.core.midi.EstadoDoPiano
 import io.github.onofrematheus.piano.core.midi.LinhaDoMonitor
-import io.github.onofrematheus.piano.core.midi.MidiEvent
 import io.github.onofrematheus.piano.core.midi.MonitorDeEventos
+import io.github.onofrematheus.piano.core.midi.Pedal
 import io.github.onofrematheus.piano.core.midi.nomeDaNota
-import kotlinx.coroutines.flow.Flow
 
 /**
  * Tela Testar o piano: status, instrução e a lista dos últimos eventos, o mais recente em cima.
+ * A lista ([monitor]) vem do [TestarPianoViewModel], para sobreviver ao giro do celular.
  * [conteudoDeTeste] é o que a versão de teste acrescenta (o teclado virtual); na release, nada.
  */
 @Composable
 fun TelaTestarPiano(
     estado: EstadoDoPiano,
-    eventos: Flow<MidiEvent>,
+    monitor: MonitorDeEventos,
     conteudoDeTeste: @Composable () -> Unit = {},
 ) {
-    var monitor by remember { mutableStateOf(MonitorDeEventos()) }
-    val dono = LocalLifecycleOwner.current
-    // Coleta só com a tela à vista: para ao voltar para o Início (a tela sai da composição) e
-    // enquanto o app está em segundo plano. A lista em si fica (é um valor imutável).
-    LaunchedEffect(eventos, dono) {
-        dono.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            eventos.collect { evento -> monitor = monitor.com(evento) }
-        }
-    }
-
     // Uma única lista rolável: com letra grande ou o celular deitado, nada fica escondido.
     // Sem chaves nos itens, de propósito: com a lista no topo, cada evento novo aparece à vista.
     LazyColumn(
@@ -95,7 +77,19 @@ fun TelaTestarPiano(
 private fun textoDaLinha(linha: LinhaDoMonitor): String = when (linha) {
     is LinhaDoMonitor.NotaTocada -> stringResource(R.string.evento_nota_tocada, nomeDaNota(linha.nota), linha.forca)
     is LinhaDoMonitor.NotaSolta -> stringResource(R.string.evento_nota_solta, nomeDaNota(linha.nota))
-    is LinhaDoMonitor.Pedal ->
-        stringResource(if (linha.pressionado) R.string.evento_pedal_pressionado else R.string.evento_pedal_solto)
+    is LinhaDoMonitor.MudancaDePedal -> stringResource(
+        if (linha.pressionado) R.string.evento_pedal_pressionado else R.string.evento_pedal_solto,
+        stringResource(nomeDoPedal(linha.pedal)),
+    )
     is LinhaDoMonitor.OutroControle -> stringResource(R.string.evento_outro_controle, linha.numero, linha.valor)
+    LinhaDoMonitor.PianoConectado -> stringResource(R.string.marco_piano_conectado)
+    LinhaDoMonitor.PianoConectadoDeNovo -> stringResource(R.string.marco_piano_conectado_de_novo)
+    LinhaDoMonitor.PianoDesconectado -> stringResource(R.string.marco_piano_desconectado)
+}
+
+/** Recurso de texto com o nome do [pedal]. */
+private fun nomeDoPedal(pedal: Pedal): Int = when (pedal) {
+    Pedal.SUSTENTACAO -> R.string.pedal_sustentacao
+    Pedal.TONAL -> R.string.pedal_tonal
+    Pedal.SUAVE -> R.string.pedal_suave
 }

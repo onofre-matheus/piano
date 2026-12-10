@@ -25,7 +25,15 @@
     <!-- Linhas da lista. %1$s é a nota, como "C4 (dó)"; a força vai de 1 a 127. -->
     <string name="evento_nota_tocada">%1$s tocada, força %2$d de 127</string>
     <string name="evento_nota_solta">%1$s solta</string>
-    <string name="evento_pedal_pressionado">Pedal de sustentação pressionado</string>
-    <string name="evento_pedal_solto">Pedal de sustentação solto</string>
+    <!-- %1$s é o nome do pedal, um dos três abaixo. Pressionado com qualquer valor acima de 0. -->
+    <string name="evento_pedal_pressionado">%1$s pressionado</string>
+    <string name="evento_pedal_solto">%1$s solto</string>
+    <string name="pedal_sustentacao">Pedal de sustentação (o da direita)</string>
+    <string name="pedal_tonal">Pedal tonal (o do meio)</string>
+    <string name="pedal_suave">Pedal suave (o da esquerda)</string>
     <string name="evento_outro_controle">Outro controle (nº %1$d): valor %2$d</string>
+    <!-- Marcos na lista quando a conexão muda com a tela aberta. -->
+    <string name="marco_piano_conectado">— Piano conectado —</string>
+    <string name="marco_piano_conectado_de_novo">— Piano conectado de novo —</string>
+    <string name="marco_piano_desconectado">— Piano desconectado —</string>
 </resources>
