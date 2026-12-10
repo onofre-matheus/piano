@@ -69,6 +69,15 @@ class AssinaturaFixaTest {
     }
 
     @Test
+    fun `no CI, com o keystore mas sem a senha, falha citando a senha`() {
+        val keystore = gerarKeystore("a.p12")
+        val erro = assertFailsWith<GradleException> {
+            exigirAssinaturaFixa(noCi = true, keystore = keystore, senha = null, alias = "pianocoach", sha256Esperado = "AA")
+        }
+        assertContains(erro.message.orEmpty(), "falta ASSINATURA_SENHA.")
+    }
+
+    @Test
     fun `keystore com o certificado esperado passa, no CI ou fora dele`() {
         val keystore = gerarKeystore("a.p12")
         val esperada = impressaoSha256DoCertificado(keystore, senha, "pianocoach")
