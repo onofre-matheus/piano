@@ -11,6 +11,14 @@
     <!-- Nome mostrado quando o aparelho MIDI não informa nome, fabricante nem produto. -->
     <string name="aparelho_sem_nome">aparelho sem nome</string>
 
+    <!-- Ajuda logo abaixo do status, no Início e em Testar o piano, enquanto o piano não chega
+         (nenhum piano, desconectado ou falha ao abrir). -->
+    <string name="ajuda_titulo">Se o piano não aparecer:</string>
+    <string name="ajuda_porta">Use a porta USB do piano marcada “USB to Host”, em geral a quadrada.</string>
+    <string name="ajuda_cabo">Use um cabo que transmita dados: os que só carregam o celular não funcionam.</string>
+    <string name="ajuda_otg">O celular pode precisar de um adaptador OTG. Em alguns celulares, também é preciso ligar a opção OTG nas configurações.</string>
+    <string name="marcador_de_lista" translatable="false">•</string>
+
     <!-- Início -->
     <string name="inicio_o_que_faz">Por enquanto, o app ouve o seu piano pelo cabo USB e ajuda a testar a conexão. Os exercícios ainda não estão prontos.</string>
     <string name="inicio_testar_piano">Testar o piano</string>
@@ -20,7 +28,7 @@
 
     <!-- Testar o piano -->
     <string name="testar_titulo">Testar o piano</string>
-    <string name="testar_instrucao">Toque algumas teclas e use o pedal. Cada evento aparece aqui, o mais recente em cima.</string>
+    <string name="testar_instrucao">Toque algumas teclas e use os pedais. Cada evento aparece na lista abaixo, o mais recente em cima. C4 é o dó central; o número indica a oitava.</string>
     <string name="testar_nenhum_evento">Nenhum evento chegou ainda.</string>
     <!-- Linhas da lista. %1$s é a nota, como "C4 (dó)"; a força vai de 1 a 127. -->
     <string name="evento_nota_tocada">%1$s tocada, força %2$d de 127</string>

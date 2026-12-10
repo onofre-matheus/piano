@@ -17,7 +17,10 @@ interface ExtrasDeTeste {
     /** Eventos que entram na lista de Testar o piano junto com os do piano. */
     val eventos: Flow<MidiEvent>
 
-    /** Conteúdo extra da tela Testar o piano, entre a instrução e a lista. */
+    /**
+     * Conteúdo extra da tela Testar o piano: no começo da parte que rola, logo antes da lista de
+     * eventos (depois da ajuda do cabo, quando ela aparece).
+     */
     @Composable
     fun Conteudo()
 }

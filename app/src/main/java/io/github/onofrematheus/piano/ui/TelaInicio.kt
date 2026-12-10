@@ -17,10 +17,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.onofrematheus.piano.R
 import io.github.onofrematheus.piano.core.midi.EstadoDoPiano
+import io.github.onofrematheus.piano.core.midi.precisaDeAjudaComOCabo
 
 /**
- * Tela Início: estado do piano, o que o app faz por enquanto, o botão Testar o piano e a versão
- * instalada.
+ * Tela Início: estado do piano (com a ajuda do cabo enquanto ele não chega), o que o app faz por
+ * enquanto, o botão Testar o piano e a versão instalada.
  */
 @Composable
 fun TelaInicio(estado: EstadoDoPiano, versao: String, aoTestarPiano: () -> Unit) {
@@ -37,6 +38,7 @@ fun TelaInicio(estado: EstadoDoPiano, versao: String, aoTestarPiano: () -> Unit)
             style = MaterialTheme.typography.headlineMedium,
         )
         StatusDoPiano(estado)
+        if (estado.precisaDeAjudaComOCabo()) AjudaComOCabo()
         Text(
             text = stringResource(R.string.inicio_o_que_faz),
             style = MaterialTheme.typography.bodyLarge,

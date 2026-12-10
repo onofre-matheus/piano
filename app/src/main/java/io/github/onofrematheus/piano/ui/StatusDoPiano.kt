@@ -4,14 +4,19 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import io.github.onofrematheus.piano.R
 import io.github.onofrematheus.piano.core.midi.EstadoDoPiano
+import io.github.onofrematheus.piano.core.midi.eProblema
 
-/** Uma linha de texto com o estado do piano; aparece no Início e em Testar o piano. */
+/**
+ * Uma linha de texto com o estado do piano; aparece no Início e em Testar o piano. Os problemas
+ * (desconectado, falha ao abrir, sem suporte) ficam na cor de erro do tema; o resto, na cor normal.
+ */
 @Composable
 fun StatusDoPiano(estado: EstadoDoPiano, modifier: Modifier = Modifier) {
     val texto = when (estado) {
@@ -25,6 +30,7 @@ fun StatusDoPiano(estado: EstadoDoPiano, modifier: Modifier = Modifier) {
     Text(
         text = texto,
         style = MaterialTheme.typography.titleMedium,
+        color = if (estado.eProblema()) MaterialTheme.colorScheme.error else Color.Unspecified,
         // O leitor de tela anuncia quando o piano conecta ou desconecta.
         modifier = modifier.semantics { liveRegion = LiveRegionMode.Polite },
     )
