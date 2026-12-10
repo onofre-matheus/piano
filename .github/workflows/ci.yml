@@ -77,10 +77,23 @@ jobs:
           -PversionCode=${{ github.run_number }}
 
       # O teclado virtual (FakeNoteSource, em app/src/debug) não pode ir para o APK publicado.
-      # Procura o nome da classe nos .dex dos dois APKs: tem de estar no debug (prova de que a
-      # busca funciona) e não pode estar no release (ver docs/decisoes/0002-ouvir-o-piano.md).
+      # Primeiro, nas fontes: a classe não pode estar em app/src/main nem em app/src/release.
+      # Depois, nos .dex dos dois APKs: tem de estar no debug (prova de que a busca funciona) e
+      # não pode estar no release (ver docs/decisoes/0002-ouvir-o-piano.md).
+      # Se o R8 for ligado no release (isMinifyEnabled), os nomes das classes mudam no .dex e a
+      # busca no APK de release deixa de valer: aí ela deve usar o mapping.txt do build
+      # (app/build/outputs/mapping/release/mapping.txt).
       - name: Conferir que o teclado virtual só existe no APK debug
         run: |
+          achou=0
+          grep -rqE '(class|object) FakeNoteSource' app/src/main app/src/release || achou=$?
+          if [ "$achou" -eq 0 ]; then
+            echo "::error::FakeNoteSource apareceu em app/src/main ou app/src/release; ele deve ficar só em app/src/debug."
+            exit 1
+          elif [ "$achou" -ne 1 ]; then
+            echo "::error::A busca por FakeNoteSource nas fontes falhou (código $achou)."
+            exit 1
+          fi
           debug=app/build/outputs/apk/debug/app-debug.apk
           release=app/build/outputs/apk/release/app-release.apk
           for apk in "$debug" "$release"; do
