@@ -16,9 +16,6 @@ import kotlinx.coroutines.launch
  * Guarda a lista da tela Testar o piano fora da composição: quando o celular gira, a Activity é
  * recriada, mas o ViewModel (e a lista) continua. As regras da lista estão no
  * [MonitorDeEventos], no `:core`; aqui só se liga a lista aos fluxos do piano.
- *
- * É o modelo para as telas que acompanham uma execução (como a futura tela Tocando): o estado
- * vive no ViewModel, a coleta só roda com a tela à vista.
  */
 class TestarPianoViewModel : ViewModel() {
 
