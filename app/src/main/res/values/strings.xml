@@ -12,7 +12,19 @@
 
     <!-- Início -->
     <string name="inicio_o_que_faz">Por enquanto, o app ouve o seu piano pelo cabo USB e ajuda a testar a conexão. Os exercícios ainda não estão prontos.</string>
+    <string name="inicio_testar_piano">Testar o piano</string>
     <string name="inicio_versao">Versão instalada: %1$s</string>
     <string name="inicio_como_atualizar">Para atualizar, abra no navegador:</string>
     <string name="inicio_endereco_atualizacao" translatable="false">github.com/onofre-matheus/piano/releases/latest</string>
+
+    <!-- Testar o piano -->
+    <string name="testar_titulo">Testar o piano</string>
+    <string name="testar_instrucao">Toque algumas teclas e use o pedal. Cada evento aparece aqui, o mais recente em cima.</string>
+    <string name="testar_nenhum_evento">Nenhum evento chegou ainda.</string>
+    <!-- Linhas da lista. %1$s é a nota, como "C4 (dó)"; a força vai de 1 a 127. -->
+    <string name="evento_nota_tocada">%1$s tocada, força %2$d de 127</string>
+    <string name="evento_nota_solta">%1$s solta</string>
+    <string name="evento_pedal_pressionado">Pedal de sustentação pressionado</string>
+    <string name="evento_pedal_solto">Pedal de sustentação solto</string>
+    <string name="evento_outro_controle">Outro controle (nº %1$d): valor %2$d</string>
 </resources>

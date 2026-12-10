@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -17,9 +18,12 @@ import androidx.compose.ui.unit.dp
 import io.github.onofrematheus.piano.R
 import io.github.onofrematheus.piano.core.midi.EstadoDoPiano
 
-/** Tela Início: estado do piano, o que o app faz por enquanto e a versão instalada. */
+/**
+ * Tela Início: estado do piano, o que o app faz por enquanto, o botão Testar o piano e a versão
+ * instalada.
+ */
 @Composable
-fun TelaInicio(estado: EstadoDoPiano, versao: String) {
+fun TelaInicio(estado: EstadoDoPiano, versao: String, aoTestarPiano: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -37,6 +41,9 @@ fun TelaInicio(estado: EstadoDoPiano, versao: String) {
             text = stringResource(R.string.inicio_o_que_faz),
             style = MaterialTheme.typography.bodyLarge,
         )
+        Button(onClick = aoTestarPiano) {
+            Text(stringResource(R.string.inicio_testar_piano))
+        }
         Text(
             text = stringResource(R.string.inicio_versao, versao),
             style = MaterialTheme.typography.bodyLarge,

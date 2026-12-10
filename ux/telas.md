@@ -30,8 +30,9 @@ Instalar). Essas telas não são do app.
 - Tocar no ícone: abre a tela Início.
 
 ## Tela Início
-Fundo liso, claro ou escuro conforme o tema do celular. Só texto, alinhado à esquerda, a partir do
-topo. Não há menus, imagens, animações nem sons. Se o texto não couber (letra grande), a tela rola.
+Fundo liso, claro ou escuro conforme o tema do celular. Só texto e um botão, alinhados à esquerda,
+a partir do topo. Não há menus, imagens, animações nem sons. Se o texto não couber (letra grande),
+a tela rola.
 
 1. Título grande: `PianoCoach`
 2. Status do piano, em letra um pouco maior que a dos textos seguintes. Um destes textos, conforme
@@ -46,15 +47,61 @@ topo. Não há menus, imagens, animações nem sons. Se o texto não couber (let
      Esse aviso fica na tela até o piano voltar.
    - Celular sem suporte a MIDI (raro): `Este celular não tem suporte a MIDI, então o app não consegue ouvir o piano por ele.`
 3. Texto: `Por enquanto, o app ouve o seu piano pelo cabo USB e ajuda a testar a conexão. Os exercícios ainda não estão prontos.`
-4. Texto, do mesmo tamanho e cor do anterior: `Versão instalada: build-<n>` (ex.: `Versão instalada: build-7`). O número é o mesmo do título da página de download.
-5. Texto, do mesmo tamanho e cor: `Para atualizar, abra no navegador:`
-6. Logo abaixo, colado ao texto anterior, o endereço: `github.com/onofre-matheus/piano/releases/latest`. Não é link: tocar nele não abre nada. Mas dá para copiá-lo: com um toque longo no endereço, uma parte dele fica selecionada e aparece o menu do Android com `Copiar` e `Selecionar tudo`. Para copiar o endereço inteiro, toque em `Selecionar tudo` e depois em `Copiar`; aí é só colar no navegador.
+4. Botão: `Testar o piano`
+5. Texto, do mesmo tamanho e cor do item 3: `Versão instalada: build-<n>` (ex.: `Versão instalada: build-7`). O número é o mesmo do título da página de download.
+6. Texto, do mesmo tamanho e cor: `Para atualizar, abra no navegador:`
+7. Logo abaixo, colado ao texto anterior, o endereço: `github.com/onofre-matheus/piano/releases/latest`. Não é link: tocar nele não abre nada. Mas dá para copiá-lo: com um toque longo no endereço, uma parte dele fica selecionada e aparece o menu do Android com `Copiar` e `Selecionar tudo`. Para copiar o endereço inteiro, toque em `Selecionar tudo` e depois em `Copiar`; aí é só colar no navegador.
 
 O que acontece:
 - Plugar o piano no cabo USB (com o piano ligado): em até 2 segundos, o status muda para
   `Piano conectado: <nome do aparelho>`, sem precisar tocar em nada.
 - Desplugar o cabo ou desligar o piano: o status muda na hora para o aviso `Piano desconectado: …`.
 - Plugar de novo: o status volta a `Piano conectado: …`, sem fechar nem reabrir o app.
+- Tocar em `Testar o piano`: abre a tela Testar o piano.
 - Tocar em qualquer texto: nada.
 - Toque longo no endereço (última linha): seleciona para copiar, como descrito acima. Nas outras linhas, nada.
 - Botão ou gesto de voltar do celular: fecha o app.
+
+## Tela Testar o piano
+Aberta pelo botão `Testar o piano` do Início. Mesmo fundo e estilo do Início: só texto, alinhado à
+esquerda, a partir do topo. A tela inteira rola junto (título, textos e lista).
+
+1. Título grande: `Testar o piano`
+2. Status do piano: o mesmo texto do Início, para a mesma situação (ex.: `Piano conectado: Roland Digital Piano`).
+3. Texto: `Toque algumas teclas e use o pedal. Cada evento aparece aqui, o mais recente em cima.`
+4. A lista de eventos: uma linha de texto por evento, a mais recente em cima. Mostra os 50 mais
+   recentes; os mais antigos vão sumindo do fim.
+   - Enquanto nada chegou, a lista tem uma linha só: `Nenhum evento chegou ainda.`
+   - Tecla abaixada: `<nota> tocada, força <força> de 127` (ex.: `C4 (dó) tocada, força 64 de 127`).
+     A nota aparece com a letra, a oitava e o nome em solfejo: o dó central é `C4 (dó)`, e o fá
+     sustenido da oitava de baixo é `F#3 (fá#)`. A força vai de 1 (toque bem leve) a 127 (bem forte).
+   - Tecla solta: `<nota> solta` (ex.: `C4 (dó) solta`).
+   - Pedal de sustentação (o pedal da direita): `Pedal de sustentação pressionado` ao pisar e
+     `Pedal de sustentação solto` ao soltar. Em pianos com meio-pedal, aparece uma linha só quando o
+     pedal passa da metade do curso, descendo ou subindo.
+   - Outro controle do piano (como o pedal da esquerda, se houver): `Outro controle (nº <número>): valor <valor>`
+     (ex.: `Outro controle (nº 67): valor 127`).
+
+Exemplo da tela depois de tocar e soltar o dó central, pisar no pedal, tocar e soltar o mi e soltar o pedal:
+
+```
+Testar o piano
+Piano conectado: Roland Digital Piano
+Toque algumas teclas e use o pedal. Cada evento aparece aqui, o mais recente em cima.
+Pedal de sustentação solto
+E4 (mi) solta
+E4 (mi) tocada, força 71 de 127
+Pedal de sustentação pressionado
+C4 (dó) solta
+C4 (dó) tocada, força 64 de 127
+```
+
+O que acontece:
+- Tocar no piano: cada tecla abaixada ou solta e cada pisada no pedal vira, na hora, uma linha nova no topo da lista.
+- Desplugar o piano: o status muda para o aviso `Piano desconectado: …`; a lista continua como estava.
+  Plugar de novo: o status volta a `Piano conectado: …` e os eventos voltam a aparecer, sem sair da tela.
+- Tocar em qualquer texto ou linha da lista: nada.
+- Botão ou gesto de voltar do celular: volta ao Início. Ao abrir `Testar o piano` de novo, a lista começa vazia.
+- Ir para outro app (ou para a tela inicial do celular) e voltar: a lista continua como estava. O que
+  for tocado enquanto o app estiver fora de vista não aparece.
+- Girar o celular: a tela continua em Testar o piano, mas a lista recomeça vazia.

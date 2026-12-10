@@ -10,11 +10,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.onofrematheus.piano.core.nomeDaVersao
-import io.github.onofrematheus.piano.ui.TelaInicio
+import io.github.onofrematheus.piano.ui.PianoCoachUi
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -25,8 +23,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme(colorScheme = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()) {
                 Surface(modifier = Modifier.fillMaxSize()) {
-                    val estado by piano.estado.collectAsStateWithLifecycle()
-                    TelaInicio(estado = estado, versao = versao)
+                    PianoCoachUi(piano = piano, versao = versao)
                 }
             }
         }
