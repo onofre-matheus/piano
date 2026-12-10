@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -59,11 +60,20 @@ private fun TelaOla(versao: String) {
                 text = stringResource(R.string.ola_versao, versao),
                 style = MaterialTheme.typography.bodyLarge,
             )
-            // Texto simples, de propósito não clicável: o app não abre links.
-            Text(
-                text = stringResource(R.string.ola_como_atualizar),
-                style = MaterialTheme.typography.bodyLarge,
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = stringResource(R.string.ola_como_atualizar),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                // Só o endereço é copiável (toque longo), para colar no navegador sem o rótulo.
+                // De propósito não é link: o app não abre nada.
+                SelectionContainer {
+                    Text(
+                        text = stringResource(R.string.ola_endereco_atualizacao),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                }
+            }
         }
     }
 }

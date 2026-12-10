@@ -125,11 +125,11 @@ jobs:
 
           Atualizar é instalar por cima: não precisa desinstalar.
 
-          O Android vai avisar que o app não vem da Play Store. Isso é esperado.
+          O Android vai pedir para permitir instalações a partir do navegador e avisar que o app não vem da Play Store. Isso é esperado: permita e toque em Instalar.
 
           A versão mais recente está sempre em ${repositorio}/releases/latest
 
-          O que mudou: [CHANGELOG.md](${repositorio}/blob/${GITHUB_SHA}/CHANGELOG.md)
+          O que mudou: [lista de mudanças](${repositorio}/blob/${GITHUB_SHA}/CHANGELOG.md)
 
           Detalhes técnicos: commit ${GITHUB_SHA}
           NOTAS
