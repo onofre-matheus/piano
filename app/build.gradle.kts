@@ -1,6 +1,8 @@
 import com.android.build.api.artifact.SingleArtifact
+import io.github.onofrematheus.piano.buildlogic.PROPRIEDADE_BUILD_DE_PR
 import io.github.onofrematheus.piano.buildlogic.VerificarSemInternet
 import io.github.onofrematheus.piano.buildlogic.exigirAssinaturaFixa
+import io.github.onofrematheus.piano.buildlogic.lerBuildDePr
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -20,6 +22,12 @@ val numeroDoBuild: Int = providers.gradleProperty("versionCode").orNull.let { va
             )
     }
 }
+
+// O CI passa -PbuildDePr=true só nos builds de pull request: o APK de release sai como um app à
+// parte, "PianoCoach (PR)", com o id terminado em .pr, para ser instalado ao lado do app normal
+// sem substituí-lo (ver docs/decisoes/0003-apk-de-pr-como-pre-lancamento.md). Sem a propriedade,
+// vale false.
+val buildDePr: Boolean = lerBuildDePr(providers.gradleProperty(PROPRIEDADE_BUILD_DE_PR).orNull)
 
 // Assinatura fixa: no CI, o keystore (secret ASSINATURA_KEYSTORE_B64) é decodificado para um
 // arquivo temporário, e o caminho e a senha chegam por variáveis de ambiente.
@@ -69,7 +77,21 @@ android {
             isMinifyEnabled = false
             // Fora do CI e sem as variáveis, o release sai sem assinatura.
             signingConfig = signingConfigs.findByName("release")
+            if (buildDePr) {
+                // Mesmo código e mesma chave do release; só o id e o nome mudam.
+                applicationIdSuffix = ".pr"
+            }
         }
+        getByName("debug") {
+            // A versão de teste (com o teclado virtual) também fica ao lado do app normal, com o
+            // nome "PianoCoach (teste)" (app/src/debug/res/values/strings.xml).
+            applicationIdSuffix = ".debug"
+        }
+    }
+
+    if (buildDePr) {
+        // O nome "PianoCoach (PR)" sobrepõe o app_name de src/main, como um recurso do release.
+        sourceSets.getByName("release").res.directories.add("src/pr/res")
     }
 
     compileOptions {
@@ -126,4 +148,7 @@ dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.kotlinx.coroutines.android)
 }
