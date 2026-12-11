@@ -10,6 +10,7 @@ class RecursosTest {
     @Test
     fun `os dados do core estao no classpath, em UTF-8`() {
         assertTrue("\"titulo\": \"Hanon nº 1\"" in Recursos.lerTexto(Recursos.HANON_01))
+        assertTrue("\"Reconhecimento\"" in Recursos.lerTexto(Recursos.PROGRESSAO))
     }
 
     @Test

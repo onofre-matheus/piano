@@ -1,0 +1,91 @@
+package io.github.onofrematheus.piano.core.progressao
+
+import io.github.onofrematheus.piano.core.model.DadosInvalidosException
+import io.github.onofrematheus.piano.core.model.Fase
+import io.github.onofrematheus.piano.core.model.Maos
+import io.github.onofrematheus.piano.core.model.Metrica
+import io.github.onofrematheus.piano.core.model.Modo
+import io.github.onofrematheus.piano.core.model.RegraDeAprovacao
+import io.github.onofrematheus.piano.core.model.Trecho
+import io.github.onofrematheus.piano.core.model.lerDados
+import io.github.onofrematheus.piano.core.model.noCampo
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+/**
+ * Lê as fases do `progression.json` a partir do texto [json] (PLANO §5).
+ *
+ * Formato de cada fase: `numero`, `nome`, `trecho` (`{"tipo": "primeiro_grupo", "repeticoes": 4}`,
+ * `{"tipo": "subida"}` ou `{"tipo": "completo"}`), `maos` (`direita`, `esquerda` ou `juntas`),
+ * `modo` (por enquanto só `espera`), `avalia` e `informa` (listas de `notas`, `sincronia`,
+ * `igualdade_de_forca`) e `aprovacao` (`execucoes_seguidas` e `acerto_primeira_minimo`, uma fração:
+ * 0.95 = 95%). As fases 4 a 6 vão acrescentar campos (figura, BPM, outra regra de aprovação).
+ *
+ * Qualquer problema lança [DadosInvalidosException], com a fase, o campo e o motivo.
+ */
+fun lerProgressao(json: String): Progressao =
+    lerDados(json, ProgressaoJson.serializer(), "progression.json") { lido ->
+        Progressao(lido.fases.map { fase -> noCampo("fase ${fase.numero}") { fase.paraFase() } })
+    }
+
+@Serializable
+private class ProgressaoJson(val fases: List<FaseJson>)
+
+@Serializable
+private class FaseJson(
+    val numero: Int,
+    val nome: String,
+    val trecho: TrechoJson,
+    val maos: String,
+    val modo: String,
+    val avalia: List<String>,
+    val informa: List<String>,
+    val aprovacao: AprovacaoJson,
+)
+
+@Serializable
+private class TrechoJson(
+    val tipo: String,
+    val repeticoes: Int? = null,
+)
+
+@Serializable
+private class AprovacaoJson(
+    @SerialName("execucoes_seguidas") val execucoesSeguidas: Int,
+    @SerialName("acerto_primeira_minimo") val acertoPrimeiraMinimo: Double,
+)
+
+private val MAOS = mapOf("direita" to Maos.DIREITA, "esquerda" to Maos.ESQUERDA, "juntas" to Maos.JUNTAS)
+private val MODOS = mapOf("espera" to Modo.ESPERA)
+private val METRICAS = mapOf(
+    "notas" to Metrica.NOTAS,
+    "sincronia" to Metrica.SINCRONIA,
+    "igualdade_de_forca" to Metrica.IGUALDADE_DE_FORCA,
+)
+
+private fun FaseJson.paraFase() = Fase(
+    numero = numero,
+    nome = nome,
+    trecho = noCampo("trecho") { trecho.paraTrecho() },
+    maos = noCampo("maos") { escolher(maos, MAOS) },
+    modo = noCampo("modo") { escolher(modo, MODOS) },
+    avalia = noCampo("avalia") { avalia.map { escolher(it, METRICAS) } },
+    informa = noCampo("informa") { informa.map { escolher(it, METRICAS) } },
+    aprovacao = noCampo("aprovacao") { RegraDeAprovacao(aprovacao.execucoesSeguidas, aprovacao.acertoPrimeiraMinimo) },
+)
+
+private fun TrechoJson.paraTrecho(): Trecho = when (tipo) {
+    "primeiro_grupo" -> Trecho.PrimeiroGrupo(
+        requireNotNull(repeticoes) { "o trecho primeiro_grupo precisa de repeticoes" },
+    )
+    "subida", "completo" -> {
+        require(repeticoes == null) { "repeticoes só vale para o trecho primeiro_grupo" }
+        if (tipo == "subida") Trecho.Subida else Trecho.Completo
+    }
+    else -> throw IllegalArgumentException("tipo \"$tipo\" desconhecido; use \"primeiro_grupo\", \"subida\" ou \"completo\"")
+}
+
+private fun <T> escolher(valor: String, opcoes: Map<String, T>): T =
+    opcoes[valor] ?: throw IllegalArgumentException(
+        "\"$valor\" não é um valor aceito; use ${opcoes.keys.joinToString(" ou ") { "\"$it\"" }}",
+    )
