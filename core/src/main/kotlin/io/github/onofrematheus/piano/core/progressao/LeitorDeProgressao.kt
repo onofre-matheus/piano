@@ -1,5 +1,7 @@
 package io.github.onofrematheus.piano.core.progressao
 
+import io.github.onofrematheus.piano.core.dados.lerDados
+import io.github.onofrematheus.piano.core.dados.noCampo
 import io.github.onofrematheus.piano.core.model.DadosInvalidosException
 import io.github.onofrematheus.piano.core.model.Fase
 import io.github.onofrematheus.piano.core.model.Maos
@@ -7,8 +9,6 @@ import io.github.onofrematheus.piano.core.model.Metrica
 import io.github.onofrematheus.piano.core.model.Modo
 import io.github.onofrematheus.piano.core.model.RegraDeAprovacao
 import io.github.onofrematheus.piano.core.model.Trecho
-import io.github.onofrematheus.piano.core.model.lerDados
-import io.github.onofrematheus.piano.core.model.noCampo
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 

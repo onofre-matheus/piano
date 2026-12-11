@@ -1,5 +1,7 @@
 package io.github.onofrematheus.piano.core.exercicios
 
+import io.github.onofrematheus.piano.core.dados.lerDados
+import io.github.onofrematheus.piano.core.dados.noCampo
 import io.github.onofrematheus.piano.core.midi.notaDoNomeCientifico
 import io.github.onofrematheus.piano.core.model.DadosInvalidosException
 import io.github.onofrematheus.piano.core.model.Exercicio
@@ -7,8 +9,6 @@ import io.github.onofrematheus.piano.core.model.Maos
 import io.github.onofrematheus.piano.core.model.NotaFinal
 import io.github.onofrematheus.piano.core.model.Segmento
 import io.github.onofrematheus.piano.core.model.Trecho
-import io.github.onofrematheus.piano.core.model.lerDados
-import io.github.onofrematheus.piano.core.model.noCampo
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
