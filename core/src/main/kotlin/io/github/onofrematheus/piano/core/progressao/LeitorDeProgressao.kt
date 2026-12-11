@@ -4,6 +4,7 @@ import io.github.onofrematheus.piano.core.dados.lerDados
 import io.github.onofrematheus.piano.core.dados.noCampo
 import io.github.onofrematheus.piano.core.model.DadosInvalidosException
 import io.github.onofrematheus.piano.core.model.Fase
+import io.github.onofrematheus.piano.core.model.LimitesDeSincronia
 import io.github.onofrematheus.piano.core.model.Maos
 import io.github.onofrematheus.piano.core.model.Metrica
 import io.github.onofrematheus.piano.core.model.Modo
@@ -20,6 +21,11 @@ import kotlinx.serialization.Serializable
  * `modo` (por enquanto só `espera`), `avalia` e `informa` (listas de `notas`, `sincronia`,
  * `igualdade_de_forca`) e `aprovacao` (`execucoes_seguidas` e `acerto_primeira_minimo`, uma fração:
  * 0.95 = 95%). As fases 4 a 6 vão acrescentar campos (figura, BPM, outra regra de aprovação).
+ *
+ * Só quem informa a sincronia tem `limites_informativos`:
+ * `{"sincronia": {"juntos_ate_ms": 50, "alerta_se_mediana_acima_de_ms": 150}}`. Como o nome diz,
+ * esses limites só descrevem a execução no relatório e **não contam para a aprovação**, que vem
+ * só de `aprovacao` (docs/decisoes/0004-alinhamento-modo-espera.md).
  *
  * Qualquer problema lança [DadosInvalidosException], com a fase, o campo e o motivo.
  */
@@ -41,6 +47,7 @@ private class FaseJson(
     val avalia: List<String>,
     val informa: List<String>,
     val aprovacao: AprovacaoJson,
+    @SerialName("limites_informativos") val limitesInformativos: LimitesInformativosJson? = null,
 )
 
 @Serializable
@@ -53,6 +60,17 @@ private class TrechoJson(
 private class AprovacaoJson(
     @SerialName("execucoes_seguidas") val execucoesSeguidas: Int,
     @SerialName("acerto_primeira_minimo") val acertoPrimeiraMinimo: Double,
+)
+
+@Serializable
+private class LimitesInformativosJson(
+    val sincronia: SincroniaJson? = null,
+)
+
+@Serializable
+private class SincroniaJson(
+    @SerialName("juntos_ate_ms") val juntosAteMs: Int,
+    @SerialName("alerta_se_mediana_acima_de_ms") val alertaSeMedianaAcimaDeMs: Int,
 )
 
 private val MAOS = mapOf("direita" to Maos.DIREITA, "esquerda" to Maos.ESQUERDA, "juntas" to Maos.JUNTAS)
@@ -72,6 +90,11 @@ private fun FaseJson.paraFase() = Fase(
     avalia = noCampo("avalia") { avalia.map { escolher(it, METRICAS) } },
     informa = noCampo("informa") { informa.map { escolher(it, METRICAS) } },
     aprovacao = noCampo("aprovacao") { RegraDeAprovacao(aprovacao.execucoesSeguidas, aprovacao.acertoPrimeiraMinimo) },
+    limitesDeSincronia = limitesInformativos?.sincronia?.let { sincronia ->
+        noCampo("limites_informativos") {
+            noCampo("sincronia") { LimitesDeSincronia(sincronia.juntosAteMs, sincronia.alertaSeMedianaAcimaDeMs) }
+        }
+    },
 )
 
 private fun TrechoJson.paraTrecho(): Trecho = when (tipo) {

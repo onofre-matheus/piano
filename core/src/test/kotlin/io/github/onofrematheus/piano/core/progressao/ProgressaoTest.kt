@@ -2,6 +2,7 @@ package io.github.onofrematheus.piano.core.progressao
 
 import io.github.onofrematheus.piano.core.Recursos
 import io.github.onofrematheus.piano.core.model.DadosInvalidosException
+import io.github.onofrematheus.piano.core.model.LimitesDeSincronia
 import io.github.onofrematheus.piano.core.model.Maos
 import io.github.onofrematheus.piano.core.model.Metrica
 import io.github.onofrematheus.piano.core.model.Modo
@@ -152,6 +153,62 @@ class ProgressaoTest {
         assertTrue("execucoes_seguidas" in erroAoLer(progressaoCom("\"execucoes_seguidas\": 3", "\"execucoes_seguidas\": 0")))
         // 95 em vez de 0.95: a fração é recusada em vez de nunca aprovar ninguém.
         assertTrue("acerto_primeira_minimo" in erroAoLer(progressaoCom("\"acerto_primeira_minimo\": 0.95", "\"acerto_primeira_minimo\": 95")))
+    }
+
+    @Test
+    fun `a fase 3 traz os limites da sincronia, que so informam`() {
+        assertEquals(LimitesDeSincronia(juntosAteMs = 50, alertaSeMedianaAcimaDeMs = 150), progressao.fase(3).limitesDeSincronia)
+        assertNull(progressao.fase(1).limitesDeSincronia)
+        assertNull(progressao.fase(2).limitesDeSincronia)
+    }
+
+    @Test
+    fun `os limites da sincronia nao mudam a aprovacao`() {
+        val fase3 = progressao.fase(3)
+        val outraFase3 = lerProgressao(
+            progressaoCom("\"juntos_ate_ms\": 50, \"alerta_se_mediana_acima_de_ms\": 150", "\"juntos_ate_ms\": 1, \"alerta_se_mediana_acima_de_ms\": 1"),
+        ).fase(3)
+
+        assertEquals(LimitesDeSincronia(1, 1), outraFase3.limitesDeSincronia)
+        assertEquals(fase3.aprovacao, outraFase3.aprovacao)
+        for (acerto in listOf(1.0, 0.95, 0.94, 0.0)) assertEquals(fase3.aprova(acerto), outraFase3.aprova(acerto))
+    }
+
+    @Test
+    fun `limites da sincronia so com sincronia em informa e com as maos juntas`() {
+        val limites = ",\n      \"limites_informativos\": {\n        \"sincronia\": { \"juntos_ate_ms\": 50, \"alerta_se_mediana_acima_de_ms\": 150 }\n      }"
+        assertTrue(limites in textoDaProgressao)
+
+        assertEquals(
+            "progression.json inválido: fase 3: a fase informa a sincronia, mas não tem limites_informativos.sincronia",
+            erroAoLer(progressaoCom(limites, "")),
+        )
+        // Os limites sozinhos, sem "sincronia" em informa, também são recusados.
+        assertEquals(
+            "progression.json inválido: fase 3: limites_informativos.sincronia só vale se \"sincronia\" estiver em informa",
+            erroAoLer(progressaoCom("\"informa\": [\"sincronia\", ", "\"informa\": [")),
+        )
+        assertEquals(
+            "progression.json inválido: fase 1: sincronia só existe com as mãos juntas: DIREITA",
+            erroAoLer(progressaoCom("\"maos\": \"direita\",\n      \"modo\": \"espera\",\n      \"avalia\": [\"notas\"],\n      \"informa\": [", "\"maos\": \"direita\",\n      \"modo\": \"espera\",\n      \"avalia\": [\"notas\"],\n      \"informa\": [\"sincronia\", ")),
+        )
+    }
+
+    @Test
+    fun `limites da sincronia fora do permitido`() {
+        val limites = "\"juntos_ate_ms\": 50, \"alerta_se_mediana_acima_de_ms\": 150"
+
+        assertEquals(
+            "progression.json inválido: fase 3: limites_informativos: sincronia: juntos_ate_ms deve estar entre 1 e 1000 (milissegundos): 0",
+            erroAoLer(progressaoCom(limites, "\"juntos_ate_ms\": 0, \"alerta_se_mediana_acima_de_ms\": 150")),
+        )
+        assertEquals(
+            "progression.json inválido: fase 3: limites_informativos: sincronia: alerta_se_mediana_acima_de_ms deve estar entre juntos_ate_ms (50) e 1000 (milissegundos): 40",
+            erroAoLer(progressaoCom(limites, "\"juntos_ate_ms\": 50, \"alerta_se_mediana_acima_de_ms\": 40")),
+        )
+        // Em segundos (0.05) em vez de milissegundos: não é um número inteiro, o JSON é recusado.
+        assertTrue(erroAoLer(progressaoCom(limites, "\"juntos_ate_ms\": 0.05, \"alerta_se_mediana_acima_de_ms\": 150")).startsWith("progression.json inválido: JSON"))
+        assertTrue("1000" in erroAoLer(progressaoCom(limites, "\"juntos_ate_ms\": 50, \"alerta_se_mediana_acima_de_ms\": 1500")))
     }
 
     @Test

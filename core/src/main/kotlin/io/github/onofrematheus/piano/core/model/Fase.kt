@@ -18,6 +18,11 @@ data class Fase(
     /** O que o relatório mostra só como informação, sem contar para a aprovação. */
     val informa: List<Metrica>,
     val aprovacao: RegraDeAprovacao,
+    /**
+     * Limites da sincronia mostrada no relatório; só existe se [Metrica.SINCRONIA] estiver em
+     * [informa]. Só informam: nunca contam para a aprovação, que é só [aprovacao].
+     */
+    val limitesDeSincronia: LimitesDeSincronia? = null,
 ) {
     init {
         require(numero >= 1) { "numero deve ser pelo menos 1: $numero" }
@@ -30,6 +35,44 @@ data class Fase(
         }
         require(informa.toSet().size == informa.size) { "informa repete métricas: $informa" }
         require(avalia.none { it in informa }) { "a mesma métrica está em avalia e em informa: $avalia, $informa" }
+        if (Metrica.SINCRONIA in informa) {
+            require(maos == Maos.JUNTAS) { "sincronia só existe com as mãos juntas: $maos" }
+            requireNotNull(limitesDeSincronia) {
+                "a fase informa a sincronia, mas não tem limites_informativos.sincronia"
+            }
+        } else {
+            require(limitesDeSincronia == null) {
+                "limites_informativos.sincronia só vale se \"sincronia\" estiver em informa"
+            }
+        }
+    }
+}
+
+/**
+ * Como o relatório descreve a sincronia das mãos (PLANO §7) nas fases de mãos juntas. **Não conta
+ * para a aprovação**: só informa (docs/decisoes/0004-alinhamento-modo-espera.md).
+ *
+ * A diferença de um passo é o tempo entre a tecla da mão direita e a da esquerda, nos passos que
+ * têm as duas. Um passo está "junto" se a diferença for de até [juntosAteMs] milissegundos; o
+ * relatório alerta se a mediana das diferenças passar de [alertaSeMedianaAcimaDeMs].
+ */
+data class LimitesDeSincronia(
+    val juntosAteMs: Int,
+    val alertaSeMedianaAcimaDeMs: Int,
+) {
+    init {
+        require(juntosAteMs in 1..LIMITE_MAXIMO_MS) {
+            "juntos_ate_ms deve estar entre 1 e $LIMITE_MAXIMO_MS (milissegundos): $juntosAteMs"
+        }
+        require(alertaSeMedianaAcimaDeMs in juntosAteMs..LIMITE_MAXIMO_MS) {
+            "alerta_se_mediana_acima_de_ms deve estar entre juntos_ate_ms ($juntosAteMs) e " +
+                "$LIMITE_MAXIMO_MS (milissegundos): $alertaSeMedianaAcimaDeMs"
+        }
+    }
+
+    private companion object {
+        /** Mais de um segundo entre as mãos já não é sincronia; pega um valor escrito em outra unidade. */
+        const val LIMITE_MAXIMO_MS = 1000
     }
 }
 

@@ -28,7 +28,10 @@
       "modo": "espera",
       "avalia": ["notas"],
       "informa": ["sincronia", "igualdade_de_forca"],
-      "aprovacao": { "execucoes_seguidas": 3, "acerto_primeira_minimo": 0.95 }
+      "aprovacao": { "execucoes_seguidas": 3, "acerto_primeira_minimo": 0.95 },
+      "limites_informativos": {
+        "sincronia": { "juntos_ate_ms": 50, "alerta_se_mediana_acima_de_ms": 150 }
+      }
     }
   ]
 }
