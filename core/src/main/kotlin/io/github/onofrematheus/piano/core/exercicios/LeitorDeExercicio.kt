@@ -16,13 +16,15 @@ import kotlinx.serialization.Serializable
  * Lê um exercício no formato do PLANO §6 (como `hanon-01.json`) a partir do texto [json].
  *
  * Além do formato, confere: o mesmo número de graus e de dedos, dedos de 1 a 5, nomes de nota como
- * `C4`, a tonalidade, e que todas as notas do exercício completo, nas duas mãos, existem no MIDI e
- * na escala de Dó maior. Qualquer problema lança [DadosInvalidosException], com o campo e o motivo.
+ * `C4`, a tonalidade, que as notas iniciais da subida e da descida e a nota do `final` são da
+ * escala de Dó maior, e que todas as notas do exercício completo, nas duas mãos, cabem no MIDI.
+ * Qualquer problema lança [DadosInvalidosException], com a metade, o campo e o motivo.
  */
 fun lerExercicio(json: String): Exercicio =
     lerDados(json, ExercicioJson.serializer(), "Exercício") { lido ->
         lido.paraExercicio().also { exercicio ->
-            // Gera tudo uma vez para recusar já na leitura uma nota fora do MIDI ou da escala.
+            // Gera tudo uma vez para recusar já na leitura uma nota fora do MIDI ou da escala
+            // (inclusive a nota final).
             gerarNotas(exercicio, Trecho.Completo, Maos.JUNTAS)
         }
     }

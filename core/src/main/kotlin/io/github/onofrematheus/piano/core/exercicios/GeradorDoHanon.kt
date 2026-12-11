@@ -6,6 +6,7 @@ import io.github.onofrematheus.piano.core.model.Exercicio
 import io.github.onofrematheus.piano.core.model.Mao
 import io.github.onofrematheus.piano.core.model.Maos
 import io.github.onofrematheus.piano.core.model.NotaEsperada
+import io.github.onofrematheus.piano.core.model.NotaFinal
 import io.github.onofrematheus.piano.core.model.Segmento
 import io.github.onofrematheus.piano.core.model.Trecho
 
@@ -30,32 +31,34 @@ private val ESCALA_DE_DO = listOf(0, 2, 4, 5, 7, 9, 11)
  * - Sem figura rítmica, cada nota do padrão vale 1 batida e a nota final vale `duracao_tempos`.
  *   O modo espera só usa a ordem e a simultaneidade.
  *
- * A lista sai em ordem de tempo e, no mesmo tempo, a mão direita antes da esquerda. Lança
- * [IllegalArgumentException] se alguma nota sair do MIDI ou da escala de Dó maior.
+ * A lista sai em ordem de tempo e, no mesmo tempo, a mão direita antes da esquerda.
+ *
+ * Lança [IllegalArgumentException], com a metade (subida, descida, final), o grupo e o campo, se:
+ * a `nota_inicial` de uma metade ou a nota do `final` não for da escala de Dó maior; ou alguma nota
+ * da mão direita, ou da esquerda com a `distancia_maos_semitons`, sair do MIDI (0..127).
  */
 fun gerarNotas(exercicio: Exercicio, trecho: Trecho, maos: Maos): List<NotaEsperada> {
     val subida = grupos(exercicio.subida, SUBINDO, "subida")
-    val blocos: List<List<Posicao>> = when (trecho) {
+    val blocos: List<Bloco> = when (trecho) {
         is Trecho.PrimeiroGrupo -> List(trecho.repeticoes) { subida.first() }
         Trecho.Subida -> subida
-        Trecho.Completo -> {
-            val final = exercicio.notaFinal
-            subida + grupos(exercicio.descida, DESCENDO, "descida") +
-                listOf(listOf(Posicao(final.nota, dedoMd = null, dedoMe = null, final.duracaoTempos)))
-        }
+        Trecho.Completo -> subida + grupos(exercicio.descida, DESCENDO, "descida") + blocoFinal(exercicio.notaFinal)
     }
 
     val notas = mutableListOf<NotaEsperada>()
     var tempo = 0.0
     blocos.forEachIndexed { indice, bloco ->
         val grupo = indice + 1
-        for (posicao in bloco) {
+        for (posicao in bloco.posicoes) {
             if (Mao.DIREITA in maos) {
                 notas += NotaEsperada(tempo, posicao.alturaMd, Mao.DIREITA, posicao.dedoMd, posicao.duracaoBatidas, grupo)
             }
             if (Mao.ESQUERDA in maos) {
                 val alturaMe = posicao.alturaMd - exercicio.distanciaMaosSemitons
-                require(alturaMe in 0..127) { "grupo $grupo: a mão esquerda sai do MIDI (0..127): $alturaMe" }
+                require(alturaMe in 0..127) {
+                    "${bloco.origem}: com distancia_maos_semitons = ${exercicio.distanciaMaosSemitons}, " +
+                        "a mão esquerda sai do MIDI (0..127): $alturaMe"
+                }
                 notas += NotaEsperada(tempo, alturaMe, Mao.ESQUERDA, posicao.dedoMe, posicao.duracaoBatidas, grupo)
             }
             tempo += posicao.duracaoBatidas
@@ -70,17 +73,28 @@ private const val DESCENDO = -1
 /** Uma posição do trecho: a nota da mão direita, os dedos das duas mãos e a duração. */
 private class Posicao(val alturaMd: Int, val dedoMd: Int?, val dedoMe: Int?, val duracaoBatidas: Double)
 
-/** Os grupos de [segmento], cada um começando um grau adiante no [sentido] (+1 ou -1). */
-private fun grupos(segmento: Segmento, sentido: Int, nome: String): List<List<Posicao>> = noCampo(nome) {
-    val primeiroGrau = noCampo("nota_inicial") { grauNaEscalaDeDo(segmento.notaInicial) }
-    List(segmento.grupos) { indice ->
+/** Um grupo do exercício, com a [origem] para as mensagens de erro ("subida, grupo 3", "final"). */
+private class Bloco(val origem: String, val posicoes: List<Posicao>)
+
+/** Os grupos de [segmento] ([nome]: subida ou descida), cada um começando um grau adiante no [sentido] (+1 ou -1). */
+private fun grupos(segmento: Segmento, sentido: Int, nome: String): List<Bloco> {
+    val primeiroGrau = noCampo(nome) { noCampo("nota_inicial") { grauNaEscalaDeDo(segmento.notaInicial) } }
+    return List(segmento.grupos) { indice ->
+        val origem = "$nome, grupo ${indice + 1}"
         val inicio = primeiroGrau + sentido * indice
-        segmento.graus.indices.map { k ->
+        val posicoes = segmento.graus.indices.map { k ->
             val nota = notaDoGrau(inicio + segmento.graus[k])
-            require(nota in 0..127) { "grupo ${indice + 1}: a nota ${k + 1} sai do MIDI (0..127)" }
+            require(nota in 0..127) { "$origem: a nota ${k + 1} sai do MIDI (0..127)" }
             Posicao(nota, segmento.dedosMd[k], segmento.dedosMe[k], BATIDAS_POR_NOTA_SEM_FIGURA)
         }
+        Bloco(origem, posicoes)
     }
+}
+
+/** A nota final, que também tem de ser da escala de Dó maior. */
+private fun blocoFinal(final: NotaFinal): Bloco {
+    noCampo("final") { noCampo("nota") { grauNaEscalaDeDo(final.nota) } }
+    return Bloco("final", listOf(Posicao(final.nota, dedoMd = null, dedoMe = null, final.duracaoTempos)))
 }
 
 /** Posição de [nota] na sequência das teclas brancas: C-1 = 0, D-1 = 1, ..., C4 = 35. */

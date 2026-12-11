@@ -108,14 +108,36 @@ class LeitorDeExercicioTest {
         // C9 E9 F9 G9 e o quinto grau, A9, já passa do 127.
         val mensagem = erroAoLer(hanon1Com("\"nota_inicial\": \"C4\"", "\"nota_inicial\": \"C9\""))
 
-        assertEquals("Exercício inválido: subida: grupo 1: a nota 5 sai do MIDI (0..127)", mensagem)
+        assertEquals("Exercício inválido: subida, grupo 1: a nota 5 sai do MIDI (0..127)", mensagem)
     }
 
     @Test
-    fun `mao esquerda abaixo do MIDI`() {
+    fun `mao esquerda abaixo do MIDI, com o campo e a metade na mensagem`() {
         val mensagem = erroAoLer(hanon1Com("\"distancia_maos_semitons\": 12", "\"distancia_maos_semitons\": 72"))
 
-        assertTrue("a mão esquerda sai do MIDI" in mensagem, mensagem)
+        // C4 - 72 = -12: já no primeiro grupo da subida.
+        assertEquals(
+            "Exercício inválido: subida, grupo 1: com distancia_maos_semitons = 72, a mão esquerda sai do MIDI (0..127): -12",
+            mensagem,
+        )
+    }
+
+    @Test
+    fun `nota que sai do MIDI na descida diz que e na descida`() {
+        // Descida a partir do A1: a MD desce até D-1 (2) e cabe no MIDI; no 9º grupo, o B-1 (11) leva a ME a -1.
+        val mensagem = erroAoLer(hanon1Com("\"nota_inicial\": \"G6\"", "\"nota_inicial\": \"A1\""))
+
+        assertEquals(
+            "Exercício inválido: descida, grupo 9: com distancia_maos_semitons = 12, a mão esquerda sai do MIDI (0..127): -1",
+            mensagem,
+        )
+    }
+
+    @Test
+    fun `nota final fora da escala de Do maior`() {
+        val mensagem = erroAoLer(hanon1Com("\"nota\": \"C4\"", "\"nota\": \"C#4\""))
+
+        assertEquals("Exercício inválido: final: nota: C#4 não é uma nota da escala de Dó maior", mensagem)
     }
 
     @Test
