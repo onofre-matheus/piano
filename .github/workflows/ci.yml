@@ -8,6 +8,8 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+    # closed: apaga o pré-lançamento do PR (job limpar-pre-lancamento).
+    types: [opened, synchronize, reopened, closed]
 
 # Uma execução por ref; em PR, um push novo cancela a execução anterior.
 concurrency:
@@ -20,12 +22,22 @@ permissions:
 jobs:
   build:
     name: Testes e APK
+    # PR fechado não gera APK: só apaga o pré-lançamento (job limpar-pre-lancamento).
+    if: github.event.action != 'closed'
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # O nome do APK (e do artifact), sem o .apk, calculado só aqui: o job pre-lancamento o lê
+    # daqui. O job release ainda monta o seu a partir da tag build-<n> (é o mesmo no push na main).
+    outputs:
+      nome_do_apk: ${{ steps.nome_do_apk.outputs.nome }}
     env:
       # Formato build-<n>: o mesmo do versionName (app/build.gradle.kts) e de nomeDaVersao()
       # (core/.../Versao.kt). Mude os três juntos; vale também para a tag e o título da Release.
-      APK: PianoCoach-build-${{ github.run_number }}.apk
+      # Em PR, o APK é a versão "PianoCoach (PR)" e o nome diz de qual PR ele é.
+      NOME_DO_APK: >-
+        ${{ github.event_name == 'pull_request'
+        && format('PianoCoach-PR-{0}-build-{1}', github.event.pull_request.number, github.run_number)
+        || format('PianoCoach-build-{0}', github.run_number) }}
     steps:
       - name: Baixar o código
         uses: actions/checkout@v5
@@ -62,8 +74,11 @@ jobs:
           echo "ASSINATURA_KEYSTORE_ARQUIVO=$arquivo" >> "$GITHUB_ENV"
 
       # As verificações são chamadas pelo nome: se uma delas deixar de existir, o Gradle falha
-      # alto em vez de pular a verificação em silêncio.
-      - name: Verificar a assinatura e que nenhuma variante pede INTERNET; gerar o APK de release
+      # alto em vez de pular a verificação em silêncio. O APK debug (versão de teste, com o
+      # teclado virtual) é gerado só para garantir que compila; só o de release é publicado.
+      # Em PR, -PbuildDePr=true faz o release sair como "PianoCoach (PR)", com o id terminado em
+      # .pr, para ser instalado ao lado do app normal (docs/decisoes/0003-apk-de-pr-como-pre-lancamento.md).
+      - name: Verificar a assinatura e que nenhuma variante pede INTERNET; gerar os APKs de release e debug
         env:
           ASSINATURA_SENHA: ${{ secrets.ASSINATURA_SENHA }}
         run: >-
@@ -72,17 +87,166 @@ jobs:
           :app:verificarSemInternetDebug
           :app:verificarSemInternetRelease
           :app:assembleRelease
+          :app:assembleDebug
           -PversionCode=${{ github.run_number }}
+          -PbuildDePr=${{ github.event_name == 'pull_request' }}
+
+      # O teclado virtual (FakeNoteSource, em app/src/debug) não pode ir para o APK publicado.
+      # Primeiro, nas fontes: a classe não pode estar em app/src/main nem em app/src/release.
+      # Depois, nos .dex dos dois APKs: tem de estar no debug (prova de que a busca funciona) e
+      # não pode estar no release (ver docs/decisoes/0002-ouvir-o-piano.md).
+      # Se o R8 for ligado no release (isMinifyEnabled), os nomes das classes mudam no .dex e a
+      # busca no APK de release deixa de valer: aí ela deve usar o mapping.txt do build
+      # (app/build/outputs/mapping/release/mapping.txt).
+      - name: Conferir que o teclado virtual só existe no APK debug
+        run: |
+          achou=0
+          grep -rqE '(class|object) FakeNoteSource' app/src/main app/src/release || achou=$?
+          if [ "$achou" -eq 0 ]; then
+            echo "::error::FakeNoteSource apareceu em app/src/main ou app/src/release; ele deve ficar só em app/src/debug."
+            exit 1
+          elif [ "$achou" -ne 1 ]; then
+            echo "::error::A busca por FakeNoteSource nas fontes falhou (código $achou)."
+            exit 1
+          fi
+          debug=app/build/outputs/apk/debug/app-debug.apk
+          release=app/build/outputs/apk/release/app-release.apk
+          for apk in "$debug" "$release"; do
+            if [ ! -f "$apk" ]; then
+              echo "::error::APK não encontrado: $apk"
+              exit 1
+            fi
+          done
+          contar() { unzip -p "$1" 'classes*.dex' | grep -a -c 'onofrematheus/piano/midi/FakeNoteSource' || true; }
+          no_debug=$(contar "$debug")
+          no_release=$(contar "$release")
+          echo "Ocorrências de FakeNoteSource: debug=$no_debug, release=$no_release"
+          if [ "$no_debug" -eq 0 ]; then
+            echo "::error::FakeNoteSource não foi encontrado no APK debug; a verificação não está enxergando as classes."
+            exit 1
+          fi
+          if [ "$no_release" -ne 0 ]; then
+            echo "::error::O APK de release contém FakeNoteSource (teclado virtual); ele deve ficar só em app/src/debug."
+            exit 1
+          fi
 
       - name: Dar nome legível ao APK
-        run: cp app/build/outputs/apk/release/app-release.apk "$APK"
+        run: cp app/build/outputs/apk/release/app-release.apk "$NOME_DO_APK.apk"
 
       - name: Publicar o APK como artifact
         uses: actions/upload-artifact@v5
         with:
-          name: PianoCoach-build-${{ github.run_number }}
-          path: ${{ env.APK }}
+          name: ${{ env.NOME_DO_APK }}
+          path: ${{ env.NOME_DO_APK }}.apk
           if-no-files-found: error
+
+      - name: Informar o nome do APK aos outros jobs
+        id: nome_do_apk
+        run: echo "nome=$NOME_DO_APK" >> "$GITHUB_OUTPUT"
+
+  # Em PR do próprio repositório: publica o APK "PianoCoach (PR)" como pré-lançamento (tag
+  # pr-<número>), para testar no celular antes do merge. Um push novo no PR substitui o
+  # pré-lançamento. Pré-lançamentos não contam para /releases/latest, que continua sendo a última
+  # Release normal da main (docs/decisoes/0003-apk-de-pr-como-pre-lancamento.md).
+  pre-lancamento:
+    name: Pré-lançamento do PR
+    needs: build
+    if: >-
+      github.event_name == 'pull_request'
+      && github.event.action != 'closed'
+      && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      NOME_DO_APK: ${{ needs.build.outputs.nome_do_apk }}
+    steps:
+      - name: Conferir o nome do APK recebido do build
+        run: |
+          if [ -z "$NOME_DO_APK" ]; then
+            echo "::error::O job build não informou o nome do APK (output nome_do_apk vazio)."
+            exit 1
+          fi
+
+      - name: Baixar o APK gerado no job de build
+        uses: actions/download-artifact@v5
+        with:
+          name: ${{ env.NOME_DO_APK }}
+          path: apk
+
+      - name: Publicar o APK do PR como pré-lançamento
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          COMMIT_DO_PR: ${{ github.event.pull_request.head.sha }}
+          COMMIT_TESTADO: ${{ github.sha }}
+          BUILD: build-${{ github.run_number }}
+        run: |
+          tag="pr-$PR"
+          apk="apk/$NOME_DO_APK.apk"
+          if [ ! -f "$apk" ]; then
+            echo "::error::APK não encontrado em $apk. Conteúdo baixado:"
+            ls -R . || true
+            exit 1
+          fi
+          # Um pré-lançamento por PR: o anterior sai, com a tag, e entra o do build atual.
+          if gh release view "$tag" > /dev/null 2>&1; then
+            gh release delete "$tag" --cleanup-tag --yes
+          fi
+          # Tag que tenha sobrado sem Release (por exemplo, Release apagada à mão sem a tag).
+          if gh api "repos/$GH_REPO/git/ref/tags/$tag" > /dev/null 2>&1; then
+            gh api -X DELETE "repos/$GH_REPO/git/refs/tags/$tag"
+          fi
+          notas="$RUNNER_TEMP/notas.md"
+          repositorio="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}"
+          cat > "$notas" <<NOTAS
+          **Versão de teste do PR #${PR}**, para conferir as mudanças no celular antes de elas entrarem no app. Não é a versão para o dia a dia: essa fica em ${repositorio}/releases/latest
+
+          - Instala ao lado do app normal, com o nome **PianoCoach (PR)**. O PianoCoach normal continua instalado e não muda.
+          - Para instalar: baixe o arquivo \`${NOME_DO_APK}.apk\` logo abaixo, em "Assets", e abra. Para atualizar, instale por cima.
+          - O que testar: veja a descrição do [PR #${PR}](${repositorio}/pull/${PR}).
+          - Esta página é trocada a cada atualização do PR e apagada quando o PR é fechado. Depois do merge, a mudança chega no app normal pela página de sempre; o PianoCoach (PR) pode ser desinstalado.
+
+          Detalhes técnicos: ${BUILD}; código do PR no commit ${COMMIT_DO_PR}, testado junto com a main (commit ${COMMIT_TESTADO}).
+          NOTAS
+          gh release create "$tag" "$apk" \
+            --prerelease \
+            --latest=false \
+            --target "$COMMIT_DO_PR" \
+            --title "PianoCoach PR #${PR} (${BUILD})" \
+            --notes-file "$notas"
+
+  # PR fechado (com ou sem merge): apaga o pré-lançamento pr-<número> e a tag, se existirem.
+  limpar-pre-lancamento:
+    name: Apagar o pré-lançamento do PR
+    if: >-
+      github.event_name == 'pull_request'
+      && github.event.action == 'closed'
+      && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Apagar a Release pr-<número> e a tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          tag="pr-$PR"
+          if gh release view "$tag" > /dev/null 2>&1; then
+            gh release delete "$tag" --cleanup-tag --yes
+            echo "::notice::Pré-lançamento $tag apagado."
+          else
+            echo "::notice::Não havia pré-lançamento $tag."
+          fi
+          if gh api "repos/$GH_REPO/git/ref/tags/$tag" > /dev/null 2>&1; then
+            gh api -X DELETE "repos/$GH_REPO/git/refs/tags/$tag"
+            echo "::notice::Tag $tag apagada."
+          fi
 
   # Só em push na main. Job separado para que a permissão de escrita
   # nunca fique disponível enquanto o build (e suas dependências) roda.

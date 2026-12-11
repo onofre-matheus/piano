@@ -123,7 +123,8 @@ Notas 98% · Ritmo bom 81% · Execuções aprovadas neste BPM: 1 de 3
 
 **Módulos**
 - `:core` (Kotlin/JVM puro)
-  - `model` — `MidiEvent`, `NotaEsperada`, `Exercicio`, `Fase`, `Execucao`, `Resultado`
+  - `midi` — `MidiEvent`, `LeitorMidi` (bytes → eventos), nomes das notas, escolha do aparelho, `MaquinaDeConexao` (estado da conexão e ações para o `:app`), `MonitorDeEventos` (lista da tela Testar o piano) (ADR 0002)
+  - `model` — `NotaEsperada`, `Exercicio`, `Fase`, `Execucao`, `Resultado`
   - `exercicios` — gerador do Hanon a partir do JSON
   - `alinhamento` — modo espera e modo metrônomo (casamento guloso por altura dentro de uma janela de tempo, com tolerância a notas extras ou faltando e oitava tolerante)
   - `metricas` — cálculos da seção 7
@@ -131,7 +132,7 @@ Notas 98% · Ritmo bom 81% · Execuções aprovadas neste BPM: 1 de 3
   - `progressao` — máquina de estados de fases, escada de tempo, recuo, nivelamento
   - `teste/PerformanceSynth` — gera performances sintéticas a partir de `NotaEsperada` com perturbações (atraso constante, aceleração, dedo fraco, notas erradas, staccato, mãos desencontradas)
 - `:app` (Android)
-  - `midi` — `NoteSource` (interface com `Flow<MidiEvent>`); `UsbMidiSource` via `MidiManager`; `FakeNoteSource` para debug
+  - `midi` — `NoteSource` (interface com `Flow<MidiEvent>`) e `FonteComConexao` (eventos e estado da conexão); `UsbMidiSource` via `MidiManager`, executando as ações da `MaquinaDeConexao`; `FakeNoteSource` só na build debug
   - `audio` — metrônomo com `AudioTrack` em modo de baixa latência; cliques agendados por frame e mapeados para `System.nanoTime` com `AudioTrack.getTimestamp`; acento no 1º tempo; compasso de contagem
   - `dados` — Room: `Execucao` (com eventos brutos compactados), `ProgressoMundo`, `Config` (latência, dispositivo)
   - `ui` — telas da seção 10
@@ -149,11 +150,11 @@ Notas 98% · Ritmo bom 81% · Execuções aprovadas neste BPM: 1 de 3
 3. **Tocando** — quase vazia: fase e repetição atual; no modo espera, aviso discreto em texto quando a nota está errada; no modo metrônomo, só o compasso atual. Tela sempre ligada.
 4. **Relatório** — aprovada ou não, dica principal, até 2 secundárias, números resumidos, progresso (“1 de 3”), botões **De novo** e **Continuar**; sugestão de consolidar quando aplicável.
 5. **Mundo** — fases, BPM máximo, recordes, histórico de execuções.
-6. **Configurações** — calibrar latência, dispositivo MIDI, exportar/importar dados.
-7. **Debug** (só na build debug) — monitor de eventos MIDI e teclado virtual na tela para testar sem o piano.
+6. **Configurações** — calibrar latência, dispositivo MIDI (escolha manual, inclusive Bluetooth; até lá, o app usa só aparelhos USB: o conectado há mais tempo, entre os que têm porta de saída), exportar/importar dados. Dá acesso também a **Testar o piano**: o monitor de eventos MIDI (notas com a força, pedal, outros controles), que existe em todas as builds, inclusive a de release, e por enquanto é aberto pelo botão do Início (ADR 0002).
+7. **Debug** (só na build debug) — teclado virtual na tela Testar o piano, para testar sem o piano. O monitor de eventos deixou de ser exclusivo da debug e virou a tela Testar o piano (item 6; ADR 0002).
 
 ## 11. Build e entrega (sem computador)
-- GitHub Actions: em todo push na `main`, roda `:core:test`, gera o APK e cria uma **Release** `build-<n>` com o APK anexado. Em PRs, gera o APK como artifact.
+- GitHub Actions: em todo push na `main`, roda `:core:test`, gera o APK e cria uma **Release** `build-<n>` com o APK anexado. Em PRs, gera o APK **PianoCoach (PR)** (id terminado em `.pr`, instalado ao lado do app normal) como artifact e como pré-lançamento `pr-<número>`, trocado a cada push e apagado quando o PR fecha (ADR 0003).
 - `versionCode` = número da execução do CI, para o APK novo atualizar o antigo.
 - **Assinatura fixa:** gerar uma keystore uma única vez e guardá-la como secret do repositório em base64 (ou, num repo privado, versionar `app/ci.keystore`). Sem isso, cada build sai com uma assinatura diferente e o Android recusa a atualização.
 - O Matheus baixa o APK da Release no celular e instala.

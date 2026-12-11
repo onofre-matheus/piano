@@ -1,6 +1,18 @@
 # Changelog
 
 ## [não lançado]
+- Se o Android não deixar abrir o piano, o app mostra `Não foi possível abrir o piano: <nome>. Desconecte e conecte o cabo USB de novo.` e tenta de novo sozinho depois de 1 segundo e a cada vez que o cabo é conectado.
+- O app só reconhece sozinho aparelhos ligados pelo cabo USB; aparelhos virtuais de outros apps e Bluetooth ficam para a escolha manual, no futuro.
+- Avisos de problema (desconectado, falha ao abrir, sem suporte a MIDI) aparecem em vermelho; "Nenhum piano conectado" fica na cor normal e explica que o app percebe o piano sozinho e onde ver as dicas se nada mudar em alguns segundos. Enquanto o piano não chega, o Início mostra a ajuda "Se o piano não aparecer:" (porta USB to Host, cabo de dados, adaptador OTG), e Testar o piano, uma dica curta no começo da lista, que não esconde os eventos.
+- Testar o piano: só a lista rola; o topo fica fixo e, com o celular deitado (na estante do piano), compacto, só com o título e o status, e a instrução passa para a lista; a instrução explica que C4 é o dó central; os três pedais aparecem pelo nome (o da direita, o do meio, o da esquerda), pressionados com qualquer pisada; a lista marca `— Piano desconectado —` e `— Piano conectado de novo —`, continua ao girar o celular, e a tela do celular não apaga enquanto Testar o piano está aberta.
+- Cada PR ganha um pré-lançamento `pr-<número>` com o APK **PianoCoach (PR)**, que instala ao lado do app normal e some quando o PR fecha; `releases/latest` continua sendo a versão normal (decisão `docs/decisoes/0003-apk-de-pr-como-pre-lancamento.md`). A versão de teste passa a se chamar **PianoCoach (teste)** e também fica ao lado do app normal.
+- O app reconhece o piano pelo cabo USB: a tela Início mostra `Piano conectado: <nome>`, avisa quando o piano é desconectado (para conferir o cabo) e reconecta sozinho quando ele volta, sem reiniciar o app.
+- Tela Testar o piano, aberta pelo Início: mostra os últimos 50 eventos que chegam do piano (nota tocada com a força, nota solta, pedal de sustentação e outros controles), o mais recente em cima. Existe também no app baixado das Releases.
+- Na tela Início, a frase "Em breve, ele vai ouvir o seu piano pelo cabo USB." deu lugar a um texto sobre o que o app já faz.
+- Versão de teste (APK debug, não publicado): teclado virtual de uma oitava e pedal na tela Testar o piano, para testar sem o piano. O CI gera esse APK só para conferir que compila e que o teclado virtual não vai para o APK das Releases.
+- Núcleo: leitura dos bytes MIDI (running status, SysEx, mensagens de tempo real como o *active sensing*), nomes das notas (`C4 (dó)`), escolha do aparelho e máquina de estados da conexão, com testes.
+- O app declara que precisa de MIDI (`android.software.midi`); nenhuma permissão nova.
+- Decisão `docs/decisoes/0002-ouvir-o-piano.md`.
 - Plano do produto, backlog e agentes.
 - Projeto Gradle (wrapper 9.9.3) com os módulos `:core` (Kotlin/JVM puro) e `:app` (Android, Compose).
 - Tela “olá”: confirma que o app está instalado e funcionando, mostra a versão instalada (`build-<n>`) e o endereço para buscar atualizações.
