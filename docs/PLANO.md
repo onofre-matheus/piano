@@ -71,7 +71,7 @@ Os exercícios do Hanon 1–20 seguem um padrão de 8 notas que é transposto gr
 
 - **`"conferido": false`** até o Matheus e o agente professor compararem com a partitura (os PDFs do IMSLP que o Matheus vai fornecer). Os valores acima são **provisórios**, em especial `nota_inicial`, `grupos`, `final` e `distancia_maos_semitons`.
 - **Oitava tolerante:** na primeira nota de cada mão em cada execução, o app aceita a mesma classe de altura em qualquer oitava e fixa o deslocamento para o resto da execução. Assim, diferença de oitava entre edições ou teclados não invalida a execução.
-- O gerador produz uma lista de `NotaEsperada(tempo_em_batidas, altura_midi, mao, dedo, duracao_batidas)`. A figura rítmica da fase (semínima, colcheia, semicolcheia) define a duração de cada nota.
+- O gerador produz uma lista de `NotaEsperada(tempo_em_batidas, altura_midi, mao, dedo, duracao_batidas, grupo)`. A figura rítmica da fase (semínima, colcheia, semicolcheia) define a duração de cada nota; sem figura (fases 1–3), cada nota vale 1 batida. O `grupo` (o bloco de 8 notas, ou a repetição) serve ao relatório (“no grupo 3”). O formato não traz o dedo da nota final, que fica sem dedo (ADR 0004).
 - **Futuro:** músicas importadas em MusicXML (exportadas do MuseScore) são convertidas para a mesma lista de `NotaEsperada`.
 
 ## 7. Métricas (valores iniciais; em `progression.json`)
@@ -124,13 +124,14 @@ Notas 98% · Ritmo bom 81% · Execuções aprovadas neste BPM: 1 de 3
 **Módulos**
 - `:core` (Kotlin/JVM puro)
   - `midi` — `MidiEvent`, `LeitorMidi` (bytes → eventos), nomes das notas, escolha do aparelho, `MaquinaDeConexao` (estado da conexão e ações para o `:app`), `MonitorDeEventos` (lista da tela Testar o piano) (ADR 0002)
-  - `model` — `NotaEsperada`, `Exercicio`, `Fase`, `Execucao`, `Resultado`
-  - `exercicios` — gerador do Hanon a partir do JSON
-  - `alinhamento` — modo espera e modo metrônomo (casamento guloso por altura dentro de uma janela de tempo, com tolerância a notas extras ou faltando e oitava tolerante)
+  - `model` — `NotaEsperada`, `Mao`, `Exercicio`, `Trecho`, `Fase` (lidos dos JSON, com erro claro em `DadosInvalidosException`); `Execucao` vem com a persistência (ADR 0004)
+  - `exercicios` — leitura do JSON do exercício e gerador do Hanon
+  - `alinhamento` — modo espera (`AlinhadorModoEspera`: incremental, um evento por vez, oitava tolerante; ADR 0004) e, na Iteração 3, modo metrônomo (casamento guloso por altura dentro de uma janela de tempo, com tolerância a notas extras ou faltando e oitava tolerante)
   - `metricas` — cálculos da seção 7
   - `feedback` — achados → relatório priorizado
-  - `progressao` — máquina de estados de fases, escada de tempo, recuo, nivelamento
-  - `teste/PerformanceSynth` — gera performances sintéticas a partir de `NotaEsperada` com perturbações (atraso constante, aceleração, dedo fraco, notas erradas, staccato, mãos desencontradas)
+  - `progressao` — máquina de estados de fases, escada de tempo, recuo, nivelamento (por enquanto: leitura do `progression.json`, aprovação da execução, aprovadas seguidas e próxima fase)
+  - `teste/PerformanceSynth` (nas fontes de teste) — gera performances sintéticas a partir de `NotaEsperada` com perturbações (por enquanto: notas erradas, notas extras, oitava deslocada, dedo fraco, mãos desencontradas; atraso constante, aceleração e staccato vêm com o metrônomo)
+  - Dados: `hanon-01.json` e `progression.json` em `core/src/main/resources/pianocoach/`, lidos pelo classloader (`Recursos`); a API recebe o texto do JSON
 - `:app` (Android)
   - `midi` — `NoteSource` (interface com `Flow<MidiEvent>`) e `FonteComConexao` (eventos e estado da conexão); `UsbMidiSource` via `MidiManager`, executando as ações da `MaquinaDeConexao`; `FakeNoteSource` só na build debug
   - `audio` — metrônomo com `AudioTrack` em modo de baixa latência; cliques agendados por frame e mapeados para `System.nanoTime` com `AudioTrack.getTimestamp`; acento no 1º tempo; compasso de contagem
