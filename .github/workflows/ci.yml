@@ -130,6 +130,23 @@ jobs:
             exit 1
           fi
 
+      # Os dados do núcleo (exercícios e progression.json) ficam em core/src/main/resources/pianocoach/
+      # e o app os lê pelo classloader (Recursos.lerTexto). Se eles não forem para o APK, o app não
+      # tem o que mostrar: o build falha aqui (docs/decisoes/0004-alinhamento-modo-espera.md).
+      - name: Conferir que os dados do núcleo estão no APK de release
+        run: |
+          release=app/build/outputs/apk/release/app-release.apk
+          # A lista é lida inteira antes da busca: com pipefail, um grep -q no meio de um pipe
+          # pode derrubar o unzip com SIGPIPE e dar falso negativo.
+          conteudo=$(unzip -l "$release" | awk '{print $4}')
+          for dado in pianocoach/hanon-01.json pianocoach/progression.json; do
+            if ! grep -qxF "$dado" <<< "$conteudo"; then
+              echo "::error::$dado não está no APK de release; o app não conseguiria ler os dados do núcleo."
+              exit 1
+            fi
+            echo "$dado está no APK de release."
+          done
+
       - name: Dar nome legível ao APK
         run: cp app/build/outputs/apk/release/app-release.apk "$NOME_DO_APK.apk"
 

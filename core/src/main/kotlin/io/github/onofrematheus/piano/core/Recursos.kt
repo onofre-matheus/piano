@@ -14,7 +14,12 @@ object Recursos {
     /** Fases, critérios de aprovação e limiares (PLANO §5). */
     const val PROGRESSAO = "pianocoach/progression.json"
 
-    /** O texto (UTF-8) do recurso em [caminho]; [IllegalArgumentException] se ele não existir. */
+    /**
+     * O texto (UTF-8) do recurso em [caminho]; [IllegalArgumentException] se ele não existir.
+     *
+     * Faz IO (lê o arquivo de dentro do jar, ou do APK no app): no app, chame fora da main thread,
+     * por exemplo em `Dispatchers.IO`, e guarde o resultado em vez de ler de novo a cada tela.
+     */
     fun lerTexto(caminho: String): String {
         val entrada = Recursos::class.java.classLoader.getResourceAsStream(caminho)
             ?: throw IllegalArgumentException("Recurso não encontrado no :core: $caminho")
