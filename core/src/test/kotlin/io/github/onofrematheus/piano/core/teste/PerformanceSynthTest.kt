@@ -81,6 +81,30 @@ class PerformanceSynthTest {
     }
 
     @Test
+    fun `forca diferente so nas notas escolhidas`() {
+        val eventos = synth.tocar(grupoMd, Perturbacao.ForcaDiferente(setOf(1, 6), forca = 110)).ligadas()
+
+        assertEquals(listOf(80, 110, 80, 80, 80, 80, 110, 80), eventos.map { it.velocidade })
+    }
+
+    @Test
+    fun `maos desencontradas atrasam a segunda mao nos passos escolhidos`() {
+        val eventos = synth.tocar(grupoJuntas, Perturbacao.MaosDesencontradas(atrasoMs = 80, passos = setOf(1, 3))).ligadas()
+        val diferencas = eventos.chunked(2).map { (primeira, segunda) -> segunda.instanteNs - primeira.instanteNs }
+
+        assertEquals(List(8) { if (it == 1 || it == 3) 80_000_000L else ESPACO_ENTRE_AS_MAOS_NS }, diferencas)
+        assertEquals(List(8) { "MD" to "ME" }, eventos.chunked(2).map { (a, b) -> nomeDaMao(a) to nomeDaMao(b) })
+
+        // Sem passos, vale para todos; com EsquerdaAntes, quem atrasa é a direita.
+        val todos = synth.tocar(grupoJuntas, Perturbacao.EsquerdaAntes, Perturbacao.MaosDesencontradas(atrasoMs = 120)).ligadas()
+        assertEquals(List(8) { 120_000_000L }, todos.chunked(2).map { (a, b) -> b.instanteNs - a.instanteNs })
+        assertEquals(nomes("C3 C4 E3 E4"), todos.take(4).nomes())
+    }
+
+    /** No grupo das mãos juntas, a MD está da oitava 4 para cima e a ME abaixo. */
+    private fun nomeDaMao(nota: NotaLigada) = if (nota.nota >= 60) "MD" else "ME"
+
+    @Test
     fun `nota extra logo depois da nota escolhida`() {
         val eventos = synth.tocar(grupoMd, Perturbacao.NotaExtra(depoisDoIndice = 0, tecla = 30)).ligadas()
 

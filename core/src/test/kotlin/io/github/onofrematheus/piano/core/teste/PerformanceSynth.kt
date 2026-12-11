@@ -27,8 +27,18 @@ sealed interface Perturbacao {
     /** O [dedo] da [mao] toca com a força multiplicada por [fator] (0,75 = 25% mais fraco). */
     data class DedoFraco(val mao: Mao, val dedo: Int, val fator: Double) : Perturbacao
 
+    /** As notas de índice [indices] (na lista recebida) com a força [forca] (1 a 127), em vez da padrão. */
+    data class ForcaDiferente(val indices: Set<Int>, val forca: Int) : Perturbacao
+
     /** Nas notas simultâneas, a mão esquerda chega antes da direita. */
     data object EsquerdaAntes : Perturbacao
+
+    /**
+     * Nas notas simultâneas dos passos [passos] (contados a partir de 0, um por tempo distinto;
+     * `null` = todos), a segunda mão chega [atrasoMs] milissegundos depois da primeira, em vez de
+     * [PerformanceSynth.ESPACO_ENTRE_AS_MAOS_NS].
+     */
+    data class MaosDesencontradas(val atrasoMs: Int, val passos: Set<Int>? = null) : Perturbacao
 }
 
 /**
@@ -51,7 +61,10 @@ class PerformanceSynth(
         val dedosFracos = perturbacoes.filterIsInstance<Perturbacao.DedoFraco>()
         val erros = perturbacoes.filterIsInstance<Perturbacao.NotasErradas>()
         val extras = perturbacoes.filterIsInstance<Perturbacao.NotaExtra>()
+        val forcasDiferentes = perturbacoes.filterIsInstance<Perturbacao.ForcaDiferente>()
+        val desencontros = perturbacoes.filterIsInstance<Perturbacao.MaosDesencontradas>()
         val primeiraMao = if (Perturbacao.EsquerdaAntes in perturbacoes) Mao.ESQUERDA else Mao.DIREITA
+        val passoDoTempo = notas.map { it.tempoEmBatidas }.distinct().sorted().withIndex().associate { (passo, tempo) -> tempo to passo }
 
         val eventos = mutableListOf<MidiEvent>()
         fun tecla(nota: Int, velocidade: Int, de: Long, ate: Long) {
@@ -60,12 +73,16 @@ class PerformanceSynth(
         }
 
         notas.forEachIndexed { indice, nota ->
-            val atrasoDaMao = if (nota.mao == primeiraMao) 0L else ESPACO_ENTRE_AS_MAOS_NS
+            val passo = passoDoTempo.getValue(nota.tempoEmBatidas)
+            val desencontro = desencontros.lastOrNull { it.passos == null || passo in it.passos }
+            val espaco = desencontro?.let { it.atrasoMs * UM_MS } ?: ESPACO_ENTRE_AS_MAOS_NS
+            val atrasoDaMao = if (nota.mao == primeiraMao) 0L else espaco
             val inicio = inicioNs + (nota.tempoEmBatidas * nsPorBatida).roundToLong() + atrasoDaMao
             val fim = inicio + (nota.duracaoBatidas * nsPorBatida * FRACAO_SEGURADA).roundToLong()
             val altura = nota.alturaMidi + (deslocamento[nota.mao] ?: 0)
             val fator = dedosFracos.filter { it.mao == nota.mao && it.dedo == nota.dedo }.fold(1.0) { f, d -> f * d.fator }
-            val velocidade = (forca * fator).roundToInt().coerceIn(1, 127)
+            val forcaDaNota = forcasDiferentes.lastOrNull { indice in it.indices }?.forca ?: forca
+            val velocidade = (forcaDaNota * fator).roundToInt().coerceIn(1, 127)
 
             val erro = erros.firstOrNull { indice in it.indices }
             if (erro == null) {
