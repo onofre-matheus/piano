@@ -3,6 +3,11 @@
 ## [não lançado]
 - Núcleo do Hanon nº 1, ainda sem tela: os dados do exercício (`hanon-01.json`, provisórios, ainda não conferidos com a partitura) e das fases 1 a 3 (`progression.json`), o gerador das notas, a avaliação no modo espera (o app espera a nota certa, aceita o exercício em outra oitava e conta os acertos na primeira tentativa e a força de cada dedo) e a regra de aprovação (3 execuções seguidas com pelo menos 95% de acertos na primeira tentativa), com testes e um gerador de execuções sintéticas.
 - Decisão `docs/decisoes/0004-alinhamento-modo-espera.md`.
+
+## build-18 — Texto da página de download (11/12/2026)
+- Notas da Release: o pedido de permissão do Android aparece só na primeira instalação.
+
+## build-15 — Iteração 1, Ouvir o piano (11/12/2026)
 - Se o Android não deixar abrir o piano, o app mostra `Não foi possível abrir o piano: <nome>. Desconecte e conecte o cabo USB de novo.` e tenta de novo sozinho depois de 1 segundo e a cada vez que o cabo é conectado.
 - O app só reconhece sozinho aparelhos ligados pelo cabo USB; aparelhos virtuais de outros apps e Bluetooth ficam para a escolha manual, no futuro.
 - Avisos de problema (desconectado, falha ao abrir, sem suporte a MIDI) aparecem em vermelho; "Nenhum piano conectado" fica na cor normal e explica que o app percebe o piano sozinho e onde ver as dicas se nada mudar em alguns segundos. Enquanto o piano não chega, o Início mostra a ajuda "Se o piano não aparecer:" (porta USB to Host, cabo de dados, adaptador OTG), e Testar o piano, uma dica curta no começo da lista, que não esconde os eventos.
@@ -15,6 +20,8 @@
 - Núcleo: leitura dos bytes MIDI (running status, SysEx, mensagens de tempo real como o *active sensing*), nomes das notas (`C4 (dó)`), escolha do aparelho e máquina de estados da conexão, com testes.
 - O app declara que precisa de MIDI (`android.software.midi`); nenhuma permissão nova.
 - Decisão `docs/decisoes/0002-ouvir-o-piano.md`.
+
+## build-6 — Iteração 0, Fundação (09/12/2026)
 - Plano do produto, backlog e agentes.
 - Projeto Gradle (wrapper 9.9.3) com os módulos `:core` (Kotlin/JVM puro) e `:app` (Android, Compose).
 - Tela “olá”: confirma que o app está instalado e funcionando, mostra a versão instalada (`build-<n>`) e o endereço para buscar atualizações.
