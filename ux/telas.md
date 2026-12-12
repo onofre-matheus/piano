@@ -55,7 +55,7 @@ próprios dados. As telas dele são as mesmas descritas abaixo, com `PianoCoach 
   Nelas, o título do Início também muda para `PianoCoach (PR)` ou `PianoCoach (teste)`.
 
 ## Tela Início
-Fundo liso, claro ou escuro conforme o tema do celular. Só texto e um botão, alinhados à esquerda,
+Fundo liso, claro ou escuro conforme o tema do celular. Só texto e botões, alinhados à esquerda,
 a partir do topo. Não há menus, imagens, animações nem sons. Se o texto não couber (letra grande),
 a tela rola.
 
@@ -87,11 +87,32 @@ a tela rola.
      - `Use a porta USB do piano marcada “USB to Host”, em geral a quadrada.`
      - `Use um cabo que transmita dados: os que só carregam o celular não funcionam.`
      - `O celular pode precisar de um adaptador OTG. Em alguns celulares, também é preciso ligar a opção OTG nas configurações.`
-3. Texto: `Por enquanto, o app ouve o seu piano pelo cabo USB e ajuda a testar a conexão. Os exercícios ainda não estão prontos.`
-4. Botão: `Testar o piano`
-5. Texto, do mesmo tamanho e cor do item 3: `Versão instalada: build-<n>` (ex.: `Versão instalada: build-7`). O número é o mesmo do título da página de download.
-6. Texto, do mesmo tamanho e cor: `Para atualizar, abra no navegador:`
-7. Logo abaixo, colado ao texto anterior, o endereço: `github.com/onofre-matheus/piano/releases/latest`. Não é link: tocar nele não abre nada. Mas dá para copiá-lo: com um toque longo no endereço, uma parte dele fica selecionada e aparece o menu do Android com `Copiar` e `Selecionar tudo`. Para copiar o endereço inteiro, toque em `Selecionar tudo` e depois em `Copiar`; aí é só colar no navegador.
+3. Título médio: `Hoje`
+4. O bloco "Hoje", logo abaixo do título, com o exercício do dia. Ao abrir o app, ele leva uma
+   fração de segundo para aparecer (antes disso, nada embaixo de `Hoje`).
+   - Normalmente, nesta ordem:
+     - `Mundo 1 · Hanon nº 1`
+     - Em letra um pouco maior: a fase em que o aluno está, `Fase <n> · <nome>`. São três fases:
+       `Fase 1 · Reconhecimento`, `Fase 2 · Espelho` e `Fase 3 · Encaixe`. O app começa na fase 1;
+       ao concluir uma fase, a seguinte passa a aparecer aqui.
+     - As mãos da fase: `Mão direita` (fase 1), `Mão esquerda` (fase 2) ou `Mãos juntas` (fase 3).
+     - `Aprovadas seguidas: <x> de 3` (ex.: `Aprovadas seguidas: 0 de 3`): quantas execuções
+       aprovadas seguidas o aluno tem nesta fase. Três seguidas concluem a fase.
+       (Raro: se o número de aprovadas pedido mudar numa versão nova e o aluno já tiver chegado
+       nele sem concluir a fase, aparece `Aprovadas seguidas: <x> de <y>. A próxima aprovada conclui a fase.`)
+     - Botão: `Começar`
+   - Depois de concluir as fases 1, 2 e 3, no lugar da fase, das mãos, das aprovadas e do botão
+     `Começar`:
+     - `Mundo 1 · Hanon nº 1`
+     - `Fases 1 a 3 concluídas. Revise à vontade; as próximas chegam numa versão futura.`
+     - Três botões com contorno, um embaixo do outro: `Fase 1 · Reconhecimento`,
+       `Fase 2 · Espelho` e `Fase 3 · Encaixe`.
+   - Se os exercícios não abrirem (raro, um defeito do app): só o texto
+     `Não foi possível abrir os exercícios. Feche o app e abra de novo.`
+5. Botão com contorno (menos destacado que o `Começar`): `Testar o piano`
+6. Texto, do mesmo tamanho e cor dos textos do bloco "Hoje": `Versão instalada: build-<n>` (ex.: `Versão instalada: build-7`). O número é o mesmo do título da página de download.
+7. Texto, do mesmo tamanho e cor: `Para atualizar, abra no navegador:`
+8. Logo abaixo, colado ao texto anterior, o endereço: `github.com/onofre-matheus/piano/releases/latest`. Não é link: tocar nele não abre nada. Mas dá para copiá-lo: com um toque longo no endereço, uma parte dele fica selecionada e aparece o menu do Android com `Copiar` e `Selecionar tudo`. Para copiar o endereço inteiro, toque em `Selecionar tudo` e depois em `Copiar`; aí é só colar no navegador.
 
 O que acontece:
 - Plugar o piano no cabo USB (com o piano ligado): em até 2 segundos, o status muda para
@@ -100,10 +121,186 @@ O que acontece:
 - Desplugar o cabo ou desligar o piano: o status muda na hora para o aviso `Piano desconectado: …`,
   em vermelho, e a ajuda volta a aparecer.
 - Plugar de novo: o status volta a `Piano conectado: …`, sem fechar nem reabrir o app.
+- Tocar em `Começar`: abre a tela Preparação da fase mostrada.
+- Tocar num botão de fase (`Fase 1 · Reconhecimento` etc., só com as três fases concluídas): abre
+  a tela Preparação daquela fase, para revisar.
 - Tocar em `Testar o piano`: abre a tela Testar o piano.
 - Tocar em qualquer texto: nada.
 - Toque longo no endereço (última linha): seleciona para copiar, como descrito acima. Nas outras linhas, nada.
 - Botão ou gesto de voltar do celular: fecha o app.
+- Voltar ao Início depois de tocar: o bloco "Hoje" já mostra as aprovadas e a fase atualizadas.
+
+## Tela Preparação
+Aberta pelo `Começar` do Início (ou por um botão de fase, para revisar). Mesmo fundo e estilo do
+Início: só texto e botões, alinhados à esquerda; rola se não couber. Exemplo da fase 1:
+
+1. Título: `Fase <n> · <nome>` (ex.: `Fase 1 · Reconhecimento`)
+2. Em letra um pouco menor: as mãos, `Mão direita`, `Mão esquerda` ou `Mãos juntas`
+3. **Só se a fase já foi concluída** (revisão): `Revisão: esta fase já está concluída.`
+4. `No livro: o padrão do primeiro grupo (as 8 primeiras notas), 4 vezes seguidas.`
+5. `Sem metrônomo: o app espera cada nota.`
+6. `Devagar, sem pressa. Dedos perto das teclas, punho e ombros soltos. Depois de tocar, deixe a tecla subir; não precisa apertar o fundo.`
+7. `Comece quando quiser, pelo dó.`
+8. O status do piano, com os mesmos textos e cores do Início (ex.: `Piano conectado: Roland Digital Piano`)
+   e, quando o piano não está chegando, a mesma ajuda `Se o piano não aparecer:` logo abaixo.
+9. Botão: `Começar`. Só funciona com o piano conectado; sem piano, fica apagado (cinza) e tocar
+   nele não faz nada.
+10. Botão com contorno: `Voltar`
+
+**Só quando a tentativa anterior foi encerrada pelo app** (ver Tocando), aparece no topo, antes
+do título, um destes textos:
+- `A execução passou de 10 minutos e foi encerrada. Faça uma pausa e comece de novo quando quiser.`
+- `A execução ficou longa demais e foi encerrada. Faça uma pausa e comece de novo quando quiser.` (raro)
+
+O que acontece:
+- Plugar ou desplugar o piano: o status muda na hora, e o `Começar` acende ou apaga.
+- Tocar em `Começar` (com o piano conectado): abre a tela Tocando.
+- Tocar no piano nesta tela: nada (o app só ouve depois do `Começar`).
+- Tocar em `Voltar`, ou o voltar do celular: volta ao Início.
+
+## Tela Tocando
+Aberta pelo `Começar` da Preparação. Pouca coisa, só texto e um botão, alinhados à esquerda: o
+aluno olha o livro e o piano, não o celular. Não há teclado, partitura, cores, animação nem som.
+**Enquanto ela estiver aberta, a tela do celular não apaga sozinha.**
+
+1. `Fase <n> · <mãos>` (ex.: `Fase 1 · Mão direita`, `Fase 3 · Mãos juntas`)
+2. Em letra maior: `Repetição <r> de 4` (ex.: `Repetição 1 de 4`). Muda para a seguinte assim que
+   a última nota da repetição é tocada.
+3. Uma linha de aviso discreto (com espaço para duas linhas, mesmo vazia: o botão não pula). Um
+   destes textos, ou nada:
+   - Ao abrir, até a primeira nota certa: `Comece quando quiser, pelo dó.`
+   - Tecla errada: `Não é o <tecla tocada>. Confira no livro.` (ex.: `Não é o ré. Confira no livro.`).
+     Diz só a tecla que o aluno tocou, não a certa. As teclas pretas aparecem com ♯ ou ♭:
+     meio tom acima da nota esperada é o sustenido dela, meio tom abaixo é o bemol dela (esperando
+     o mi, o ré sustenido aparece como `Não é o mi♭. Confira no livro.`); as outras pretas são
+     `dó♯`, `mi♭`, `fá♯`, `sol♯` e `si♭`.
+   - Segunda tecla errada na mesma nota: `É o <nota>, dedo <dedo>.` (ex.: `É o mi, dedo 2.`); com
+     as mãos juntas, diz a mão: `Mão <mão>: é o <nota>, dedo <dedo>.` (ex.: `Mão esquerda: é o sol, dedo 2.`)
+   - A próxima nota tocada antes da hora: `Pulou o <nota>.` (ex.: `Pulou o fá.`)
+   - Com as mãos juntas, uma mão foi para a nota seguinte antes de a outra tocar a dela:
+     `A mão <mão> não esperou a <outra>.` (ex.: `A mão direita não esperou a esquerda.`)
+   - A mesma nota da esperada, mas com a mão esquerda acima da direita (raro):
+     `As mãos se cruzaram: a esquerda toca abaixo da direita.`
+   - Nenhum aviso (a linha fica como estava) para teclas antes da primeira nota certa, para a
+     última nota certa tocada de novo e para tocar o exercício em outra oitava.
+   - Qualquer nota certa apaga o aviso.
+4. Botão: `Parar`
+
+Exemplo, no meio da fase 1, logo depois de uma tecla errada:
+
+```
+Fase 1 · Mão direita
+Repetição 2 de 4
+Não é o ré. Confira no livro.
+[Parar]
+```
+
+O que acontece:
+- Tocar as notas certas: nada muda além da repetição e do aviso. Sem som, sem cor, sem contagem.
+- Tocar a última nota da 4ª repetição: aparece por um instante `Salvando…` (abaixo) e depois a
+  tela Relatório.
+- Tocar em `Parar`, ou o voltar do celular: a execução é descartada (não é salva e não conta) e
+  volta a Preparação.
+- Girar o celular, ou ir para outro app e voltar: a execução continua de onde estava; nada se
+  perde nem conta duas vezes.
+- Passar de 10 minutos desde o `Começar`: a execução é encerrada e descartada, como no `Parar`, e
+  a Preparação aparece com o aviso no topo
+  `A execução passou de 10 minutos e foi encerrada. Faça uma pausa e comece de novo quando quiser.`
+  (Raro: se a gravação ficar grande demais antes disso, o aviso é
+  `A execução ficou longa demais e foi encerrada. Faça uma pausa e comece de novo quando quiser.`)
+- Desplugar o piano ou parte do que foi tocado não chegar ao app: a tela muda na hora para
+  "Execução interrompida" (abaixo).
+
+### Tocando: salvando
+Logo depois da última nota, por um instante:
+1. `Fase <n> · <mãos>`
+2. `Salvando…`
+
+Sem botões; o voltar do celular não faz nada. Em seguida, aparece o Relatório.
+
+### Tocando: execução interrompida
+Quando o piano desconecta no meio, ou parte do que foi tocado não chega ao app. A execução não
+conta, nem a favor nem contra (não soma nem zera as aprovadas seguidas).
+
+1. `Fase <n> · <mãos>`
+2. Um destes textos:
+   - Piano desconectado: `O piano desconectou na <r>ª repetição. Esta execução não conta, nem a favor nem contra. Quando ele voltar, comece de novo do início.`
+     (ex.: `O piano desconectou na 2ª repetição. …`)
+   - Parte não chegou: `Parte do que você tocou não chegou ao app (não foi erro seu). Esta execução não conta, nem a favor nem contra: você continua com <x> de 3. Toque de novo quando quiser.`
+     Numa fase já concluída (revisão), sem a contagem: `Parte do que você tocou não chegou ao app (não foi erro seu). Esta execução não conta, nem a favor nem contra. Toque de novo quando quiser.`
+3. **Raro:** `Não foi possível guardar o que você tocou nesta execução.`
+4. O status do piano (ex.: `Piano desconectado: Roland Digital Piano. Confira se ele está ligado e se o cabo USB está bem encaixado.`, em vermelho) e, quando o piano não está chegando, a ajuda `Se o piano não aparecer:`.
+5. Botão: `Começar de novo`. Só funciona com o piano conectado; até ele voltar, fica apagado (cinza).
+6. Botão com contorno: `Voltar ao Início`
+
+O que acontece:
+- Plugar o piano de novo: o status volta a `Piano conectado: …` e o `Começar de novo` acende.
+- Tocar em `Começar de novo`: a tela Tocando da mesma fase, do início (`Repetição 1 de 4`).
+- Tocar em `Voltar ao Início`, ou o voltar do celular: volta ao Início.
+
+### Tocando: não foi possível salvar
+Raro (um defeito do app ou do celular), no lugar do Relatório:
+1. `Fase <n> · <mãos>`
+2. `Não foi possível salvar esta execução, então ela não conta. Toque de novo quando quiser.`
+3. Botão com contorno: `Voltar ao Início` (o voltar do celular faz o mesmo).
+
+## Tela Relatório
+Aberta sozinha depois da última nota. Só texto, alinhado à esquerda, sem cores de vitória, sem
+nota ou pontuação; rola se não couber. De cima para baixo:
+
+1. `Fase <n> · <nome>` (ex.: `Fase 1 · Reconhecimento`)
+2. Em letra maior, o resultado: `Aprovada` ou `Não aprovada`. Quando bastaria uma nota a mais
+   para aprovar: `Não aprovada: faltou uma nota`. Para aprovar, é preciso tocar pelo menos 95% das
+   notas certas de primeira (na fase 1, 31 das 32).
+3. `<x> de <total> notas de primeira.` (ex.: `31 de 32 notas de primeira.`; na fase 3, de 64)
+4. **Só se errou alguma:** `Onde errou: na <r>ª repetição.` (ex.: `Onde errou: na 2ª repetição.`,
+   `Onde errou: na 1ª e na 3ª repetição.`, `Onde errou: na 1ª, na 2ª e na 4ª repetição.`)
+5. **Só se houver dica:** título pequeno `Dica principal` e, embaixo, uma destas, nesta ordem de
+   prioridade:
+   - Só na não aprovada: `Antes de tocar de novo, leia o grupo no livro dizendo o nome de cada nota. Depois toque bem devagar, uma nota de cada vez.`
+   - Só na fase 3, quando as mãos chegam uma depois da outra: `As mãos estão chegando uma depois da outra. Toque as duas juntas, mesmo que fique mais devagar.`
+   - Se o pedal da direita foi usado: `Você usou o pedal. O Hanon é tocado sem pedal: deixe o pé fora dele.`
+6. **Só se houver mais de uma dica:** título pequeno `Também` e as outras, uma por linha.
+7. A força dos dedos, só como referência (não conta para a aprovação), uma linha por mão (na
+   fase 3, primeiro a direita, depois a esquerda):
+   `Força da mão <mão>, em % da média dos dedos: dedo 1 <n>%, dedo 2 <n>%, dedo 3 <n>%, dedo 4 <n>% e dedo 5 <n>%.`
+   (ex.: `Força da mão direita, em % da média dos dedos: dedo 1 105%, dedo 2 105%, dedo 3 105%, dedo 4 79% e dedo 5 105%.`)
+   e, logo abaixo: `Não tente compensar apertando; o som igual vem da mão solta e do peso do braço.`
+8. **Só se alguma nota certa foi tocada de novo:** `Algumas notas foram tocadas de novo depois de certas. Não precisa: siga em frente mesmo que a nota saia fraca.`
+9. O progresso, um destes:
+   - `Aprovadas seguidas: <x> de 3` (ex.: `Aprovadas seguidas: 1 de 3`; uma não aprovada volta a 0)
+   - Na terceira aprovada seguida: `Fase <n> concluída. Próxima: Fase <n+1> · <nome>.` (ex.: `Fase 1 concluída. Próxima: Fase 2 · Espelho.`)
+   - Ao concluir a fase 3: `Fase 3 concluída.` e, embaixo, `Fases 1 a 3 concluídas. Revise à vontade; as próximas chegam numa versão futura.`
+   - Numa fase já concluída (revisão): `Revisão: esta fase já está concluída.`
+10. **Só depois de 3 não aprovadas seguidas** numa fase ainda não concluída (as que não contam
+    ficam de fora): nas fases 1 e 2, `Vamos consolidar: solte a mão, respire e toque uma vez bem devagar.`;
+    na fase 3, `Vamos consolidar: solte as mãos, respire e toque uma vez só a mão <mão>, bem devagar. Depois volte às duas.`
+    (a mão que mais errou; ex.: `… só a mão esquerda, bem devagar. …`)
+11. **Só se o piano não estiver conectado:** o status do piano e, se for o caso, a ajuda `Se o piano não aparecer:`.
+12. Botão com contorno: `De novo` (apagado, cinza, sem o piano conectado)
+13. Botão: `Continuar`
+
+Exemplo, primeira execução da fase 1 com um erro:
+
+```
+Fase 1 · Reconhecimento
+Aprovada
+31 de 32 notas de primeira.
+Onde errou: na 2ª repetição.
+Força da mão direita, em % da média dos dedos: dedo 1 100%, dedo 2 101%, dedo 3 99%, dedo 4 98% e dedo 5 102%.
+Não tente compensar apertando; o som igual vem da mão solta e do peso do braço.
+Aprovadas seguidas: 1 de 3
+[De novo]
+[Continuar]
+```
+
+O que acontece:
+- Tocar em `De novo`: a tela Tocando da mesma fase, direto (sem passar pela Preparação), com
+  `Repetição 1 de 4` e `Comece quando quiser, pelo dó.`
+- Tocar em `Continuar`: a Preparação da fase em que o aluno está agora (a mesma, se ela não foi
+  concluída; a seguinte, se esta execução a concluiu). Com as fases 1 a 3 todas concluídas, volta
+  ao Início.
+- Voltar do celular: volta ao Início.
 
 ## Tela Testar o piano
 Aberta pelo botão `Testar o piano` do Início. Mesmo fundo e estilo do Início: só texto, alinhado à

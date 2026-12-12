@@ -11,6 +11,15 @@
 - Fase concluída fica concluída: a execução que completa as aprovadas seguidas fica marcada, e mudar depois o número de execuções pedido não tira nem dá fases. O veredito de cada execução também não muda depois.
 - Nada muda na tela Testar o piano, nem na conexão com o piano.
 - Decisão `docs/decisoes/0005-execucoes-salvas.md`.
+- As fases 1 a 3 do Hanon nº 1 já podem ser tocadas. O Início mostra o bloco "Hoje", com a fase em que você está, as mãos, as aprovadas seguidas (`Aprovadas seguidas: 0 de 3`) e o botão `Começar`; o texto "Os exercícios ainda não estão prontos" saiu.
+- Preparação: o que tocar no livro (o primeiro grupo, 4 vezes), que não há metrônomo, como tocar sem tensão e por onde começar. O `Começar` só funciona com o piano conectado.
+- Tocando: a fase, a repetição e uma linha de aviso discreto: a tecla errada que você tocou, a nota e o dedo depois do segundo erro na mesma nota, a nota pulada e, com as mãos juntas, a mão que não esperou a outra. Teclas antes de começar, repetir a última nota e mudar de oitava não geram aviso. Sem som, sem cor, sem teclado na tela; a tela não apaga enquanto você toca. `Parar` descarta a execução.
+- Relatório: aprovada ou não, quantas notas de primeira, em que repetição errou, uma dica principal (e até duas outras), a força de cada dedo como referência, o progresso e, depois de três não aprovadas seguidas, a sugestão de consolidar. `De novo` volta direto ao Tocando; `Continuar` vai para a fase em que você está.
+- Três aprovadas seguidas concluem a fase e a seguinte aparece no Início; com as três concluídas, o Início oferece revisar cada uma.
+- Se o piano desconectar, ou parte do que você tocou não chegar ao app, a execução para na hora, não conta, e o app oferece `Começar de novo` quando o piano estiver conectado; o que foi tocado fica guardado. Uma execução que passa de 10 minutos é encerrada.
+- Girar o celular ou sair do app no meio de uma execução não a perde nem conta notas em dobro.
+- Os textos dos avisos e do relatório ficam no `feedback_pt.json`; o `progression.json` ganhou depois de quantas não aprovadas sugerir consolidar, a duração máxima da execução e depois de quantos erros mostrar a nota.
+- Decisão `docs/decisoes/0006-telas-das-fases.md`.
 
 ## build-18 — Texto da página de download (11/12/2026)
 - Notas da Release: o pedido de permissão do Android aparece só na primeira instalação.
