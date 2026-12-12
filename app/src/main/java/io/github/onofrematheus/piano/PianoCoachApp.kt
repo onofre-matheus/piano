@@ -28,7 +28,7 @@ class PianoCoachApp : Application() {
      */
     val execucoes: RepositorioDeExecucoes by lazy { RepositorioRoom(BancoDoPianoCoach.criar(this).execucoes()) }
 
-    /** Os dados do `:core` (`progression.json`), lidos uma vez em `Dispatchers.IO`. */
+    /** Os dados do `:core` (o exercício, o `progression.json` e o `feedback_pt.json`), lidos uma vez em `Dispatchers.IO`. */
     val dadosDoNucleo: DadosDoNucleo by lazy { DadosDoNucleo() }
 
     override fun onCreate() {

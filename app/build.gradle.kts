@@ -106,6 +106,13 @@ android {
         compose = true
         buildConfig = true
     }
+
+    // As telas nos testes do Robolectric precisam dos recursos (strings.xml).
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+        }
+    }
 }
 
 kotlin {
@@ -165,8 +172,13 @@ dependencies {
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
 
-    // O Room de verdade, com banco em memória, na JVM (Robolectric). O Robolectric baixa o
-    // android-all do Maven Central na primeira execução.
+    // O Room de verdade, com banco em memória, na JVM (Robolectric), e as telas. O Robolectric baixa
+    // o android-all do Maven Central na primeira execução.
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
+    testImplementation(libs.kotlinx.coroutines.test)
+    // As telas das fases no Robolectric (Início → Preparação → Tocando → Relatório).
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
 }

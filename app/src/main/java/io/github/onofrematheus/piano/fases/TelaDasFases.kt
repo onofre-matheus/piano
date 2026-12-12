@@ -1,0 +1,39 @@
+package io.github.onofrematheus.piano.fases
+
+import io.github.onofrematheus.piano.core.feedback.Relatorio as RelatorioDoNucleo
+import io.github.onofrematheus.piano.core.feedback.TextoDaPreparacao
+import io.github.onofrematheus.piano.core.feedback.TextoDoInicio
+
+/**
+ * A tela à vista e o que ela mostra. Os textos que dependem da execução vêm prontos do `:core`
+ * (`feedback_pt.json`); as telas só os desenham, com os rótulos e botões do `strings.xml`. O
+ * `ux/telas.md` descreve cada estado.
+ */
+sealed interface TelaDasFases {
+
+    /** Início. [hoje] é `null` enquanto carrega; [falhou] se os exercícios não abriram. */
+    data class Inicio(val hoje: TextoDoInicio?, val falhou: Boolean = false) : TelaDasFases
+
+    data object TestarPiano : TelaDasFases
+
+    /** Preparação da fase [fase]. [aviso] é o motivo de a última tentativa ter sido encerrada, se foi. */
+    data class Preparacao(val fase: Int, val texto: TextoDaPreparacao, val aviso: String? = null) : TelaDasFases
+
+    /** Tocando, em curso: "Fase 1 · Mão direita", "Repetição 1 de 4" e o aviso discreto (ou nada). */
+    data class Tocando(val fase: Int, val titulo: String, val repeticao: String, val aviso: String?) : TelaDasFases
+
+    /** A execução terminou e está sendo salva; logo vem o relatório. */
+    data class Salvando(val fase: Int, val titulo: String) : TelaDasFases
+
+    /**
+     * A execução foi interrompida e não conta ([texto], do professor). [naoGuardou]: os eventos dela
+     * não puderam ser guardados.
+     */
+    data class Interrompida(val fase: Int, val titulo: String, val texto: String, val naoGuardou: Boolean = false) : TelaDasFases
+
+    /** A execução terminou, mas não foi possível salvá-la. */
+    data class NaoSalvou(val fase: Int, val titulo: String) : TelaDasFases
+
+    /** O relatório da execução que acabou de ser salva. */
+    data class Relatorio(val fase: Int, val relatorio: RelatorioDoNucleo) : TelaDasFases
+}

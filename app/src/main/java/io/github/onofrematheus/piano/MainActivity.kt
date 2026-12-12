@@ -23,7 +23,13 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme(colorScheme = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()) {
                 Surface(modifier = Modifier.fillMaxSize()) {
-                    PianoCoachUi(piano = app.piano, extrasDeTeste = app.extrasDeTeste, versao = versao)
+                    PianoCoachUi(
+                        piano = app.piano,
+                        extrasDeTeste = app.extrasDeTeste,
+                        versao = versao,
+                        execucoes = app.execucoes,
+                        carregarMundo = { app.dadosDoNucleo.mundo() },
+                    )
                 }
             }
         }
