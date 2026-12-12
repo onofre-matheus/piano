@@ -123,24 +123,26 @@ Notas 98% · Ritmo bom 81% · Execuções aprovadas neste BPM: 1 de 3
 
 **Módulos**
 - `:core` (Kotlin/JVM puro)
-  - `midi` — `MidiEvent`, `LeitorMidi` (bytes → eventos), nomes das notas, escolha do aparelho, `MaquinaDeConexao` (estado da conexão e ações para o `:app`), `MonitorDeEventos` (lista da tela Testar o piano) (ADR 0002)
-  - `model` — `NotaEsperada`, `Mao`, `Exercicio`, `Trecho`, `Fase` (lidos dos JSON, com erro claro em `DadosInvalidosException`); `Execucao` vem com a persistência (ADR 0004)
+  - `midi` — `MidiEvent`, `LeitorMidi` (bytes → eventos, com o estado entre blocos em `EstadoDoLeitorMidi`), nomes das notas, escolha do aparelho, `MaquinaDeConexao` (estado da conexão e ações para o `:app`), `MonitorDeEventos` (lista da tela Testar o piano) (ADR 0002); blocos brutos: `BlocoMidi`, `ReceptorMidi` (na thread do MIDI: copia o bloco, lê os eventos e devolve o `BlocoRecebido` com a sequência e o estado de antes) e `bytesDoEvento` (ADR 0005)
+  - `model` — `NotaEsperada`, `Mao`, `Exercicio`, `Trecho`, `Fase` (lidos dos JSON, com erro claro em `DadosInvalidosException`) (ADR 0004)
+  - `gravacao` — os eventos brutos de uma execução (regra 5): `GravadorMidi` (grava os blocos de uma fonte, conta as perdas pela sequência e entrega os eventos do próprio leitor: o que se avalia é o que se grava), `FormatoMidiBruto` (binário versionado em gzip) e `reproduzir` (ADR 0005)
+  - `execucao` — `Execucao` (resumo em JSON versionado, eventos brutos e metadados de versão), `execucaoDoModoEspera` (monta a execução a partir do alinhador e da gravação), a interface `RepositorioDeExecucoes` e `progressoDoMundo` (ADR 0005)
   - `dados` — leitura comum dos JSON (interna): erros em pt-BR com o arquivo e o campo; o modelo não conhece a biblioteca de JSON
   - `exercicios` — leitura do JSON do exercício e gerador do Hanon
   - `alinhamento` — modo espera (`AlinhadorModoEspera`: incremental, um evento por vez, oitava tolerante, par das mãos juntas, reposicionar a mão, dona da tecla errada pela altura, repetições ignoradas, sincronia informativa só dos passos limpos; ADR 0004) e, na Iteração 3, modo metrônomo (casamento guloso por altura dentro de uma janela de tempo, com tolerância a notas extras ou faltando e oitava tolerante)
   - `metricas` — cálculos da seção 7
   - `feedback` — achados → relatório priorizado
-  - `progressao` — máquina de estados de fases, escada de tempo, recuo, nivelamento (por enquanto: leitura do `progression.json`, aprovação da execução, aprovadas seguidas e próxima fase)
+  - `progressao` — máquina de estados de fases, escada de tempo, recuo, nivelamento (por enquanto: leitura do `progression.json`, aprovação da execução, aprovadas seguidas, próxima fase e o progresso do mundo, calculado das execuções: a fase atual é a seguinte à maior concluída; ADR 0005)
   - `teste/PerformanceSynth` (nas fontes de teste) — gera performances sintéticas a partir de `NotaEsperada` com perturbações (por enquanto: notas erradas, notas extras, oitava deslocada, dedo fraco, força diferente em notas escolhidas, mãos desencontradas; atraso constante, aceleração e staccato vêm com o metrônomo)
   - Dados: `hanon-01.json` e `progression.json` em `core/src/main/resources/pianocoach/`, lidos pelo classloader (`Recursos`); a API recebe o texto do JSON
 - `:app` (Android)
-  - `midi` — `NoteSource` (interface com `Flow<MidiEvent>`) e `FonteComConexao` (eventos e estado da conexão); `UsbMidiSource` via `MidiManager`, executando as ações da `MaquinaDeConexao`; `FakeNoteSource` só na build debug
+  - `midi` — `NoteSource` (interface com os `eventos` e os `blocos` brutos) e `FonteComConexao` (e o estado da conexão); `UsbMidiSource` via `MidiManager`, executando as ações da `MaquinaDeConexao`; `FakeNoteSource` só na build debug, também com blocos brutos (ADR 0005)
   - `audio` — metrônomo com `AudioTrack` em modo de baixa latência; cliques agendados por frame e mapeados para `System.nanoTime` com `AudioTrack.getTimestamp`; acento no 1º tempo; compasso de contagem
-  - `dados` — Room: `Execucao` (com eventos brutos compactados), `ProgressoMundo`, `Config` (latência, dispositivo)
+  - `dados` — Room (KSP): a tabela `execucao` (com os eventos brutos compactados), esquema exportado e versionado em `app/schemas/`, `RepositorioRoom` e a leitura do `progression.json` em `Dispatchers.IO`. O progresso por mundo é calculado das execuções, sem tabela. `Config` (latência, dispositivo) vem na Iteração 3 (ADR 0005)
   - `ui` — telas da seção 10
   - injeção de dependência manual (sem framework)
 
-**Tempo:** os eventos de `MidiReceiver.onSend` trazem timestamp em nanossegundos no domínio de `System.nanoTime()`. Metrônomo e MIDI usam o mesmo relógio. Nada pesado nas threads de MIDI e de áudio.
+**Tempo:** os eventos de `MidiReceiver.onSend` trazem timestamp em nanossegundos no domínio de `System.nanoTime()`. Metrônomo e MIDI usam o mesmo relógio. Nada pesado nas threads de MIDI e de áudio. A execução gravada guarda os instantes a partir do início dela; o relógio de parede só dá a data no histórico.
 
 **Calibração de latência:** o aluno toca uma tecla junto com 8 cliques; a mediana do desvio vira a latência calibrada (salva em `Config`). Recomendado antes da primeira fase com metrônomo, e sempre que trocar de fone ou caixa de som.
 
