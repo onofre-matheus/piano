@@ -724,4 +724,38 @@ class AlinhadorModoEsperaTest {
         assertEquals(listOf(passou, terminou), alinhador.tocar("C4 E4"))
         assertEquals(notas, alinhador.resultado().notas.map { it.esperada }) // o resultado segue a lista recebida
     }
+
+    @Test
+    fun `pendentes, comecou e o resultado ate agora, so de leitura`() {
+        val juntas = alinhador(Maos.JUNTAS)
+        assertFalse(juntas.comecou)
+        assertNull(juntas.resultadoAteAgora())
+        assertEquals(listOf("C4", "C3"), juntas.pendentes.map { nomeCientificoDe(it) })
+        juntas.tocar("D4") // antes de começar
+        assertFalse(juntas.comecou)
+        assertNull(juntas.resultadoAteAgora())
+
+        juntas.tocar("C4") // a primeira tecla do par: as duas notas continuam pendentes
+        assertTrue(juntas.comecou)
+        assertEquals(listOf("C4", "C3"), juntas.pendentes.map { nomeCientificoDe(it) })
+        assertNull(juntas.resultadoAteAgora())
+        juntas.tocar("C3 E4")
+        assertEquals(listOf("E4", "E3"), juntas.pendentes.map { nomeCientificoDe(it) }) // outro par
+        juntas.tocar("D3") // tecla errada da esquerda: ela perde o acerto do mi
+
+        // O par do mi ainda não se completou: só as notas do dó entram.
+        val parcial = checkNotNull(juntas.resultadoAteAgora())
+        assertEquals(listOf("C4", "C3"), parcial.notas.map { nomeCientificoDe(it.esperada) })
+        assertEquals(1, parcial.notasErradas)
+        assertEquals(1, parcial.teclasAntesDeComecar)
+        assertEquals(1, parcial.diferencasEntreAsMaosNs.size) // só o passo concluído
+
+        juntas.tocar("E3 F4 F3 G4 G3 A4 A3 G4 G3 F4 F3 E4 E3")
+        assertTrue(juntas.terminou)
+        assertTrue(juntas.pendentes.isEmpty())
+        assertEquals(juntas.resultado(), juntas.resultadoAteAgora())
+        assertEquals(listOf(true, true, true, false), juntas.resultado().notas.take(4).map { it.acertouNaPrimeira })
+    }
+
+    private fun nomeCientificoDe(nota: NotaEsperada) = io.github.onofrematheus.piano.core.midi.nomeCientifico(nota.alturaMidi)
 }

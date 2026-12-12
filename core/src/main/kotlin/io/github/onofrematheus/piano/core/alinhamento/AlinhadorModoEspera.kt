@@ -118,7 +118,10 @@ class AlinhadorModoEspera(notas: List<NotaEsperada>) {
     private val estados = EnumMap<Mao, EstadoDaMao>(Mao::class.java).apply { for (mao in Mao.entries) put(mao, EstadoDaMao()) }
 
     private var passoAtual = 0
-    private var comecou = false
+
+    /** A execução começou: já houve uma nota certa (as teclas antes disso não contam). */
+    var comecou = false
+        private set
     private var notasErradas = 0
     private var teclasAntesDeComecar = 0
     private var repeticoesIgnoradas = 0
@@ -138,6 +141,13 @@ class AlinhadorModoEspera(notas: List<NotaEsperada>) {
 
     /** O grupo (no trecho "primeiro grupo × N", a repetição) do passo atual; `null` depois de terminar. */
     val grupoAtual: Int? get() = passos.getOrNull(passoAtual)?.let { notas[it.first()].grupo }
+
+    /**
+     * As notas do passo atual que ainda não foram tocadas, em ordem (vazia depois de terminar). Num par
+     * das mãos juntas, entre a primeira e a segunda tecla, as duas continuam pendentes. Só leitura:
+     * serve ao aviso da tela Tocando.
+     */
+    val pendentes: List<NotaEsperada> get() = passos.getOrNull(passoAtual).orEmpty().filter { toques[it] == null }.map { notas[it] }
 
     /** Recebe o próximo evento do piano e diz, na hora, o que ele foi. */
     fun receber(evento: MidiEvent): RespostaDoAlinhador {
@@ -168,10 +178,21 @@ class AlinhadorModoEspera(notas: List<NotaEsperada>) {
     /** O resultado da execução; só depois que ela [terminou]. */
     fun resultado(): ResultadoModoEspera {
         check(terminou) { "A execução ainda não terminou: faltam ${passos.size - passoAtual} passos" }
-        val avaliadas = notas.indices.map { i ->
+        return checkNotNull(resultadoAteAgora())
+    }
+
+    /**
+     * O resultado das notas tocadas até agora, para guardar uma execução interrompida (o piano
+     * desconectou, blocos se perderam), que não conta: só as notas já tocadas entram em
+     * [ResultadoModoEspera.notas], e a sincronia, só dos passos concluídos. `null` se nenhuma nota foi
+     * tocada. Depois de [terminou], é o mesmo que [resultado].
+     */
+    fun resultadoAteAgora(): ResultadoModoEspera? {
+        val avaliadas = notas.indices.filter { toques[it] != null }.map { i ->
             val toque = checkNotNull(toques[i])
             NotaAvaliada(notas[i], !perdeuAPrimeira[i], toque.tecla, toque.forca, toque.instanteNs, reposicionada[i])
         }
+        if (avaliadas.isEmpty()) return null
         return ResultadoModoEspera(
             notas = avaliadas,
             notasErradas = notasErradas,
