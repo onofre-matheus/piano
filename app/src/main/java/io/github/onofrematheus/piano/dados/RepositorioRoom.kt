@@ -5,14 +5,17 @@ import io.github.onofrematheus.piano.core.execucao.ExecucaoSalva
 import io.github.onofrematheus.piano.core.execucao.MetadadosDaExecucao
 import io.github.onofrematheus.piano.core.execucao.RepositorioDeExecucoes
 import io.github.onofrematheus.piano.core.execucao.lerResumoDoModoEspera
+import io.github.onofrematheus.piano.core.progressao.RegistroDeExecucao
+import io.github.onofrematheus.piano.core.progressao.SituacaoDaExecucao
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
  * O [RepositorioDeExecucoes] do app, sobre o Room. Só converte entre o modelo do `:core` e as linhas
- * da tabela; as regras (aprovação, progresso, resumo) são do `:core`. Tudo roda em [io] (por padrão,
- * `Dispatchers.IO`), inclusive ler e escrever o JSON do resumo: pode ser chamado da main thread.
+ * da tabela; as regras (veredito, conclusão da fase, progresso, resumo) são do `:core`. Tudo roda em
+ * [io] (por padrão, `Dispatchers.IO`), inclusive ler e escrever o JSON do resumo: pode ser chamado da
+ * main thread.
  */
 class RepositorioRoom(
     private val dao: ExecucaoDao,
@@ -25,8 +28,8 @@ class RepositorioRoom(
                 exercicio = execucao.exercicio,
                 fase = execucao.fase,
                 inicioEpochMs = execucao.inicioEpochMs,
-                aprovada = execucao.aprovada,
-                acertoPrimeira = execucao.acertoPrimeira,
+                situacao = execucao.situacao.codigo,
+                concluiuAFase = execucao.concluiuAFase,
                 resumoJson = execucao.resumo.paraJson(),
                 eventosBrutos = execucao.eventosBrutos,
                 versaoDoApp = execucao.metadados.versaoDoApp,
@@ -45,7 +48,8 @@ class RepositorioRoom(
                 exercicio = linha.exercicio,
                 fase = linha.fase,
                 inicioEpochMs = linha.inicioEpochMs,
-                aprovada = linha.aprovada,
+                situacao = SituacaoDaExecucao.doCodigo(linha.situacao),
+                concluiuAFase = linha.concluiuAFase,
                 resumo = lerResumoDoModoEspera(linha.resumoJson),
                 metadados = MetadadosDaExecucao(
                     versaoDoApp = linha.versaoDoApp,
@@ -60,7 +64,10 @@ class RepositorioRoom(
 
     override suspend fun eventosBrutos(id: Long): ByteArray? = withContext(io) { dao.eventosBrutos(id) }
 
-    override suspend fun aprovacoesPorFase(exercicio: String): Map<Int, List<Boolean>> = withContext(io) {
-        dao.aprovacoes(exercicio).groupBy({ it.fase }, { it.aprovada })
+    override suspend fun registrosPorFase(exercicio: String): Map<Int, List<RegistroDeExecucao>> = withContext(io) {
+        dao.registros(exercicio).groupBy(
+            { it.fase },
+            { RegistroDeExecucao(SituacaoDaExecucao.doCodigo(it.situacao), it.concluiuAFase) },
+        )
     }
 }

@@ -17,9 +17,11 @@ class ExecucaoEntidade(
     @ColumnInfo(name = "fase") val fase: Int,
     /** Relógio de parede no início: só para a data no histórico. */
     @ColumnInfo(name = "inicio_epoch_ms") val inicioEpochMs: Long,
-    @ColumnInfo(name = "aprovada") val aprovada: Boolean,
-    @ColumnInfo(name = "acerto_primeira") val acertoPrimeira: Double,
-    /** `ResumoDoModoEspera.paraJson()`: JSON com o campo `versao`. */
+    /** `SituacaoDaExecucao.codigo`: `aprovada`, `reprovada` ou `nao_conta_<motivo>`. */
+    @ColumnInfo(name = "situacao") val situacao: String,
+    /** A execução concluiu a fase pela regra em vigor quando foi salva (permanente). */
+    @ColumnInfo(name = "concluiu_a_fase") val concluiuAFase: Boolean,
+    /** `ResumoDoModoEspera.paraJson()`: JSON com o campo `versao` (o acerto na primeira sai dele). */
     @ColumnInfo(name = "resumo_json") val resumoJson: String,
     /** `FormatoMidiBruto`: os blocos MIDI como chegaram, comprimidos. */
     @ColumnInfo(name = "eventos_brutos", typeAffinity = ColumnInfo.BLOB) val eventosBrutos: ByteArray,
@@ -36,7 +38,8 @@ class ExecucaoSemEventos(
     @ColumnInfo(name = "exercicio") val exercicio: String,
     @ColumnInfo(name = "fase") val fase: Int,
     @ColumnInfo(name = "inicio_epoch_ms") val inicioEpochMs: Long,
-    @ColumnInfo(name = "aprovada") val aprovada: Boolean,
+    @ColumnInfo(name = "situacao") val situacao: String,
+    @ColumnInfo(name = "concluiu_a_fase") val concluiuAFase: Boolean,
     @ColumnInfo(name = "resumo_json") val resumoJson: String,
     @ColumnInfo(name = "versao_do_app") val versaoDoApp: String,
     @ColumnInfo(name = "aparelho_midi") val aparelhoMidi: String?,
@@ -45,8 +48,9 @@ class ExecucaoSemEventos(
     @ColumnInfo(name = "blocos_perdidos") val blocosPerdidos: Long,
 )
 
-/** Fase e aprovação de uma execução: o que a regra de progresso precisa. */
-class AprovacaoDaExecucao(
+/** Fase, situação e marca de fase concluída de uma execução: o que a regra de progresso precisa. */
+class RegistroDaExecucao(
     @ColumnInfo(name = "fase") val fase: Int,
-    @ColumnInfo(name = "aprovada") val aprovada: Boolean,
+    @ColumnInfo(name = "situacao") val situacao: String,
+    @ColumnInfo(name = "concluiu_a_fase") val concluiuAFase: Boolean,
 )
