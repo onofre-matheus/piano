@@ -157,7 +157,10 @@ class ProgressaoTest {
 
     @Test
     fun `a fase 3 traz os limites da sincronia, que so informam`() {
-        assertEquals(LimitesDeSincronia(juntosAteMs = 50, alertaSeMedianaAcimaDeMs = 150), progressao.fase(3).limitesDeSincronia)
+        assertEquals(
+            LimitesDeSincronia(juntosAteMs = 50, alertaSeMedianaAcimaDeMs = 150, minimoDePassos = 16),
+            progressao.fase(3).limitesDeSincronia,
+        )
         assertNull(progressao.fase(1).limitesDeSincronia)
         assertNull(progressao.fase(2).limitesDeSincronia)
     }
@@ -169,14 +172,14 @@ class ProgressaoTest {
             progressaoCom("\"juntos_ate_ms\": 50, \"alerta_se_mediana_acima_de_ms\": 150", "\"juntos_ate_ms\": 1, \"alerta_se_mediana_acima_de_ms\": 1"),
         ).fase(3)
 
-        assertEquals(LimitesDeSincronia(1, 1), outraFase3.limitesDeSincronia)
+        assertEquals(LimitesDeSincronia(1, 1, 16), outraFase3.limitesDeSincronia)
         assertEquals(fase3.aprovacao, outraFase3.aprovacao)
         for (acerto in listOf(1.0, 0.95, 0.94, 0.0)) assertEquals(fase3.aprova(acerto), outraFase3.aprova(acerto))
     }
 
     @Test
     fun `limites da sincronia so com sincronia em informa e com as maos juntas`() {
-        val limites = ",\n      \"limites_informativos\": {\n        \"sincronia\": { \"juntos_ate_ms\": 50, \"alerta_se_mediana_acima_de_ms\": 150 }\n      }"
+        val limites = ",\n      \"limites_informativos\": {\n        \"sincronia\": { \"juntos_ate_ms\": 50, \"alerta_se_mediana_acima_de_ms\": 150, \"minimo_de_passos\": 16 }\n      }"
         assertTrue(limites in textoDaProgressao)
 
         assertEquals(
@@ -209,6 +212,32 @@ class ProgressaoTest {
         // Em segundos (0.05) em vez de milissegundos: não é um número inteiro, o JSON é recusado.
         assertTrue(erroAoLer(progressaoCom(limites, "\"juntos_ate_ms\": 0.05, \"alerta_se_mediana_acima_de_ms\": 150")).startsWith("progression.json inválido: JSON"))
         assertTrue("1000" in erroAoLer(progressaoCom(limites, "\"juntos_ate_ms\": 50, \"alerta_se_mediana_acima_de_ms\": 1500")))
+        assertEquals(
+            "progression.json inválido: fase 3: limites_informativos: sincronia: minimo_de_passos deve ser pelo menos 1: 0",
+            erroAoLer(progressaoCom("\"minimo_de_passos\": 16", "\"minimo_de_passos\": 0")),
+        )
+        // Sem minimo_de_passos, o JSON está fora do formato.
+        assertTrue(erroAoLer(progressaoCom(", \"minimo_de_passos\": 16", "")).startsWith("progression.json inválido: JSON"))
+    }
+
+    @Test
+    fun `limites informativos vazios sao recusados`() {
+        val mensagem = "limites_informativos: vazio; use {\"sincronia\": {...}} ou tire o bloco"
+        // Numa fase sem sincronia.
+        assertEquals(
+            "progression.json inválido: fase 1: $mensagem",
+            erroAoLer(
+                progressaoCom(
+                    "\"informa\": [\"igualdade_de_forca\"],\n      \"aprovacao\": { \"execucoes_seguidas\": 3, \"acerto_primeira_minimo\": 0.95 }\n    },\n    {\n      \"numero\": 2",
+                    "\"informa\": [\"igualdade_de_forca\"],\n      \"aprovacao\": { \"execucoes_seguidas\": 3, \"acerto_primeira_minimo\": 0.95 },\n      \"limites_informativos\": {}\n    },\n    {\n      \"numero\": 2",
+                ),
+            ),
+        )
+        // E na fase 3, no lugar dos limites.
+        assertEquals(
+            "progression.json inválido: fase 3: $mensagem",
+            erroAoLer(progressaoCom("{\n        \"sincronia\": { \"juntos_ate_ms\": 50, \"alerta_se_mediana_acima_de_ms\": 150, \"minimo_de_passos\": 16 }\n      }", "{}")),
+        )
     }
 
     @Test

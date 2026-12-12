@@ -52,13 +52,16 @@ data class Fase(
  * Como o relatório descreve a sincronia das mãos (PLANO §7) nas fases de mãos juntas. **Não conta
  * para a aprovação**: só informa (docs/decisoes/0004-alinhamento-modo-espera.md).
  *
- * A diferença de um passo é o tempo entre a tecla da mão direita e a da esquerda, nos passos que
- * têm as duas. Um passo está "junto" se a diferença for de até [juntosAteMs] milissegundos; o
- * relatório alerta se a mediana das diferenças passar de [alertaSeMedianaAcimaDeMs].
+ * A diferença de um passo é o tempo entre a tecla da mão direita e a da esquerda, nos passos
+ * limpos que têm as duas. Um passo está "junto" se a diferença for de até [juntosAteMs]
+ * milissegundos; o relatório alerta se a mediana das diferenças passar de
+ * [alertaSeMedianaAcimaDeMs], mas só com pelo menos [minimoDePassos] passos medidos (com poucos
+ * passos, a mediana diz pouco).
  */
 data class LimitesDeSincronia(
     val juntosAteMs: Int,
     val alertaSeMedianaAcimaDeMs: Int,
+    val minimoDePassos: Int,
 ) {
     init {
         require(juntosAteMs in 1..LIMITE_MAXIMO_MS) {
@@ -68,6 +71,7 @@ data class LimitesDeSincronia(
             "alerta_se_mediana_acima_de_ms deve estar entre juntos_ate_ms ($juntosAteMs) e " +
                 "$LIMITE_MAXIMO_MS (milissegundos): $alertaSeMedianaAcimaDeMs"
         }
+        require(minimoDePassos >= 1) { "minimo_de_passos deve ser pelo menos 1: $minimoDePassos" }
     }
 
     private companion object {

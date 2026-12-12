@@ -37,7 +37,8 @@ class AlinhadorComSynthTest {
     private fun notasDa(fase: Fase) = gerarNotas(hanon1, fase.trecho, fase.maos)
     private val fase1 = notasDa(progressao.fase(1)) // MD, 32 notas; dedos 1 2 3 4 5 4 3 2 em cada grupo
     private val fase3 = notasDa(progressao.fase(3)) // juntas, 64 notas em 32 passos, MD nos índices pares
-    private val limitesDaFase3 = checkNotNull(progressao.fase(3).limitesDeSincronia) // juntos até 50 ms, alerta acima de 150 ms
+    // Juntos até 50 ms; alerta com a mediana acima de 150 ms e pelo menos 16 passos medidos.
+    private val limitesDaFase3 = checkNotNull(progressao.fase(3).limitesDeSincronia)
 
     /** Passa os [eventos] pelo alinhador um a um e devolve as respostas e o resultado. */
     private fun alinhar(notas: List<NotaEsperada>, eventos: List<MidiEvent>): Pair<List<RespostaDoAlinhador>, ResultadoModoEspera> {
@@ -289,6 +290,19 @@ class AlinhadorComSynthTest {
 
         assertEquals(31, resultado.diferencasEntreAsMaosNs.size)
         assertEquals(ResumoDaSincronia(31, medianaMs = 3.0, fracaoJuntos = 1.0, alerta = false), resultado.sincronia(limitesDaFase3))
+    }
+
+    @Test
+    fun `sem o minimo de passos medidos, a sincronia nao da alerta`() {
+        val passo = gerarNotas(hanon1, Trecho.PrimeiroGrupo(1), Maos.JUNTAS).first()
+        fun resumo(passos: Int) = ResultadoModoEspera(
+            notas = listOf(NotaAvaliada(passo, true, passo.alturaMidi, 80, 0L)),
+            notasErradas = 0,
+            diferencasEntreAsMaosNs = List(passos) { 200_000_000L },
+        ).sincronia(limitesDaFase3)
+
+        assertEquals(ResumoDaSincronia(15, medianaMs = 200.0, fracaoJuntos = 0.0, alerta = false), resumo(15))
+        assertEquals(ResumoDaSincronia(16, medianaMs = 200.0, fracaoJuntos = 0.0, alerta = true), resumo(16))
     }
 
     @Test

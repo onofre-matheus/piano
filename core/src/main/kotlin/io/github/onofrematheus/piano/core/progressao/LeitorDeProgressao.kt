@@ -23,7 +23,8 @@ import kotlinx.serialization.Serializable
  * 0.95 = 95%). As fases 4 a 6 vão acrescentar campos (figura, BPM, outra regra de aprovação).
  *
  * Só quem informa a sincronia tem `limites_informativos`:
- * `{"sincronia": {"juntos_ate_ms": 50, "alerta_se_mediana_acima_de_ms": 150}}`. Como o nome diz,
+ * `{"sincronia": {"juntos_ate_ms": 50, "alerta_se_mediana_acima_de_ms": 150, "minimo_de_passos": 16}}`.
+ * O bloco vazio é recusado. Como o nome diz,
  * esses limites só descrevem a execução no relatório e **não contam para a aprovação**, que vem
  * só de `aprovacao` (docs/decisoes/0004-alinhamento-modo-espera.md).
  *
@@ -71,6 +72,7 @@ private class LimitesInformativosJson(
 private class SincroniaJson(
     @SerialName("juntos_ate_ms") val juntosAteMs: Int,
     @SerialName("alerta_se_mediana_acima_de_ms") val alertaSeMedianaAcimaDeMs: Int,
+    @SerialName("minimo_de_passos") val minimoDePassos: Int,
 )
 
 private val MAOS = mapOf("direita" to Maos.DIREITA, "esquerda" to Maos.ESQUERDA, "juntas" to Maos.JUNTAS)
@@ -90,9 +92,12 @@ private fun FaseJson.paraFase() = Fase(
     avalia = noCampo("avalia") { avalia.map { escolher(it, METRICAS) } },
     informa = noCampo("informa") { informa.map { escolher(it, METRICAS) } },
     aprovacao = noCampo("aprovacao") { RegraDeAprovacao(aprovacao.execucoesSeguidas, aprovacao.acertoPrimeiraMinimo) },
-    limitesDeSincronia = limitesInformativos?.sincronia?.let { sincronia ->
+    limitesDeSincronia = limitesInformativos?.let { limites ->
         noCampo("limites_informativos") {
-            noCampo("sincronia") { LimitesDeSincronia(sincronia.juntosAteMs, sincronia.alertaSeMedianaAcimaDeMs) }
+            val sincronia = requireNotNull(limites.sincronia) { "vazio; use {\"sincronia\": {...}} ou tire o bloco" }
+            noCampo("sincronia") {
+                LimitesDeSincronia(sincronia.juntosAteMs, sincronia.alertaSeMedianaAcimaDeMs, sincronia.minimoDePassos)
+            }
         }
     },
 )

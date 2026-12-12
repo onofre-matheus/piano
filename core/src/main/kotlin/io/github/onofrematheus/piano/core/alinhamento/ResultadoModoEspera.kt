@@ -44,7 +44,8 @@ data class MudancaDeOitava(val mao: Mao, val grupo: Int, val oitavas: Int) {
  * - [passosMedidos]: os passos com as duas mãos e sem tecla errada entre os dois toques.
  * - [medianaMs]: a mediana da diferença entre as mãos nesses passos, em milissegundos.
  * - [fracaoJuntos]: a fração (0 a 1) desses passos com diferença de até `juntosAteMs`.
- * - [alerta]: a mediana passou de `alertaSeMedianaAcimaDeMs`.
+ * - [alerta]: a mediana passou de `alertaSeMedianaAcimaDeMs`, com pelo menos `minimoDePassos`
+ *   passos medidos.
  */
 data class ResumoDaSincronia(
     val passosMedidos: Int,
@@ -138,7 +139,7 @@ data class ResultadoModoEspera(
             passosMedidos = ordenadas.size,
             medianaMs = medianaMs,
             fracaoJuntos = juntos.toDouble() / ordenadas.size,
-            alerta = medianaMs > limites.alertaSeMedianaAcimaDeMs,
+            alerta = ordenadas.size >= limites.minimoDePassos && medianaMs > limites.alertaSeMedianaAcimaDeMs,
         )
     }
 
