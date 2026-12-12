@@ -43,8 +43,11 @@ Legenda: US = história de usuário · T = história técnica · [ ] pendente ·
   - Consolidar no modo espera depois de 3 reprovadas seguidas, sugerindo sem impor: “Vamos consolidar: solte as mãos, respire e toque uma vez só a mão {mao}, bem devagar. Depois volte às duas.”
 - [x] T2.0 APKs de PR com `applicationIdSuffix` `.pr`, instalando ao lado do app real (fazer **antes** da T2.4: uma migração de banco de um PR ainda aberto não pode tocar nos dados reais).
   - Antecipada na Iteração 1: cada PR publica o pré-lançamento “PianoCoach (PR)” (ADR 0003).
-- [ ] T2.4 Room: execuções com eventos brutos e progresso por mundo.
-  - Antes, um ADR sobre o que é “evento bruto” (regra 5): hoje o `LeitorMidi` descarta pitch bend, aftertouch e SysEx. Decidir se guardamos os bytes MIDI originais com o instante, ou só os eventos já lidos.
+- [x] T2.4 Room: execuções com eventos brutos e progresso por mundo (PR #5, ADR 0005).
+  - Evento bruto = os bytes MIDI originais de cada bloco, com o instante, em formato próprio comprimido. A execução guarda o veredito, a marca de fase concluída e o resumo; a fase atual sai das execuções salvas.
+  - Execução com blocos perdidos ou com o piano desconectado “não conta” (nem aprova, nem reprova); os eventos ficam guardados.
+  - Teto de 1,5 MiB descomprimido por gravação (cerca de 11 minutos no pior caso medido): a parte C limita a execução a 10 minutos.
+  - O app salva só por `salvarDoModoEspera`; montar ou salvar à mão exige opt-in.
 **Entrega:** fases 1–3 do Hanon nº 1 jogáveis, com progresso salvo.
 
 ## Iteração 3 — Metrônomo e o chefão
@@ -83,4 +86,5 @@ Legenda: US = história de usuário · T = história técnica · [ ] pendente ·
 - [ ] Nome do piano mais curto no status: o Android informa nomes como “Yamaha Corporation Digital Piano#127 MIDI 1.0”; mostrar algo como “Yamaha Digital Piano” (teste do Matheus na Iteração 1).
 - [ ] Alinhador: fuzz com semente fixa no teste de invariante (cerca de 500 sementes, várias perturbações juntas); `eRepeticao` não deve mudar estado escondido; conferir `minimo_de_passos` contra o número de passos da fase (sugestões do senior no PR #4).
 - [ ] Para o professor reavaliar com execuções reais: as mudanças de oitava falsas ao refazer o par (`C4 C3 C2`); se reposicionar a qualquer momento deixa os esbarrões de graça; o erro no último passo que não custa acerto.
+- [ ] Conferir uma vez, numa branch descartável, que o passo do esquema no CI falha quando a entidade do Room muda sem subir a versão do banco (sugestão do senior no PR #5).
 - [ ] `.claude/agents/professor.md` manda ler `exercises/*.json`, mas os dados ficam em `core/src/main/resources/pianocoach/` (precisa da autorização do Matheus para mudar o arquivo do agente).
