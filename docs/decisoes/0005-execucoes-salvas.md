@@ -91,16 +91,24 @@ Tudo em gzip; por dentro:
   bytes faltando ou sobrando.
 - Tamanho: uma execução sintética da fase 3 (64 notas, *active sensing*) ocupa cerca de 250 bytes; o
   Hanon completo, cerca de 700. Execuções reais (forças e tempos irregulares) devem ficar em poucos KB.
-- **Tetos.** A gravação descomprimida tem no máximo 8 MiB (`MAXIMO_DE_BYTES_DESCOMPRIMIDOS`): a
-  leitura para de descomprimir ali e recusa (um gzip corrompido não esgota a memória), e a escrita
-  recusa o que não conseguiria ler de volta. Cada bloco custa uns 9 bytes descomprimidos; 10 minutos a
-  300 blocos por segundo dão cerca de 1,6 MiB.
-- **BLOB e `CursorWindow`.** O Android lê cada linha numa `CursorWindow` de cerca de 2 MB; um BLOB
-  maior não volta do banco (`SQLiteBlobTooBigException`). O histórico não lê o BLOB; só
-  `eventosBrutos(id)` lê, um por vez. Comprimido, um bloco real deve custar uns 4 a 6 bytes: o
-  limite fica longe de execuções de poucos minutos. A parte C põe um teto na duração de uma execução
-  (por exemplo, 10 minutos, o que dá cerca de 1 MB comprimido no pior caso de 300 blocos por segundo)
-  e a encerra ao atingi-lo, antes de salvar.
+- **Teto: toda gravação aceita tem de voltar do banco.** O Android lê cada linha numa `CursorWindow` de
+  cerca de 2 MB; um BLOB maior é salvo, mas não volta (`SQLiteBlobTooBigException`), e a gravação se
+  perderia sem aviso. Por isso:
+  - a gravação descomprimida tem no máximo **1,5 MiB** (`MAXIMO_DE_BYTES_DESCOMPRIMIDOS`): `codificar`
+    recusa o que passar disso, e `decodificar` para de descomprimir ali (um gzip corrompido não esgota
+    a memória). Comprimida, mesmo incomprimível, ela fica abaixo de 1,8 MB (testado com bytes
+    aleatórios);
+  - `RepositorioRoom.salvar` recusa, com o motivo, eventos brutos acima de **1,8 MB**
+    (`MAXIMO_DE_BYTES_DOS_EVENTOS_BRUTOS`): a segunda barreira, no lugar em que o limite existe. Um
+    teste com o Room salva e lê de volta um BLOB de exatamente 1,8 MB.
+- **Quanto cabe, no pior caso medido:** 300 blocos por segundo com intervalos irregulares, quase todos
+  de meio-pedal com valores aleatórios, mais notas e *active sensing*: cerca de 138 KB por minuto
+  descomprimido (99 KB comprimido). **Cabem cerca de 11 minutos:** 10 minutos ocupam cerca de 1,4 MB
+  dos 1,57 MB, e 12 não cabem (os dois testados). Com 100 blocos por segundo, cabem cerca de 30
+  minutos.
+- **A parte C põe um teto de duração de 10 minutos** numa execução (acima do Hanon completo no modo
+  espera) e a encerra ao atingi-lo, antes de salvar. O histórico nunca lê o BLOB; só
+  `eventosBrutos(id)` lê, um por vez.
 - Versão nova do formato = número novo; o app continua lendo as antigas.
 
 ### 5. Metadados de cada execução
@@ -167,6 +175,11 @@ quais execuções recalcular.
   extensões no `:core` sobre a interface, que a implementação não pode sobrescrever:
   `progressoDoMundo(exercicio, progressao)` e `salvarDoModoEspera(...)`, que lê o histórico da fase,
   monta a execução (veredito e marca) e salva. Supõe uma execução salva por vez.
+- **O app salva só por `salvarDoModoEspera`.** `execucaoDoModoEspera` (que recebe o histórico da fase
+  à mão) e `RepositorioDeExecucoes.salvar` (que aceita uma execução já montada) exigem
+  `@OptIn(MontagemManualDaExecucao::class)`, um `@RequiresOptIn` de nível ERROR: com um histórico
+  errado, a marca de fase concluída sairia errada sem aviso, e ela é permanente. Só os testes, os
+  repositórios e o próprio `salvarDoModoEspera` fazem o opt-in.
 - Testes do `:core` com um repositório em memória; as funções `suspend` rodam sem a biblioteca de
   corrotinas (um `rodar { }` de teste).
 - No `:app`: Room 2.8.5, uma tabela `execucao` (colunas com nome fixo; índice em `exercicio, fase`;
@@ -215,11 +228,13 @@ quais execuções recalcular.
   blocos seguidos podem voltar (o instante 0 do `onSend` vira o `System.nanoTime()` da hora).
 - **Depois das revisões (professor e senior):** a situação "não conta" no lugar do booleano
   `aprovada`; a conclusão da fase congelada na execução que a concluiu; sem a coluna
-  `acerto_primeira`; tetos de tamanho; o plugin do Room; o Robolectric configurado por arquivo.
+  `acerto_primeira`; tetos de tamanho que garantem que toda gravação aceita volte do banco; o opt-in
+  que deixa o app salvar só por `salvarDoModoEspera`; o plugin do Room; o Robolectric configurado por
+  arquivo.
 
 ## Consequências
 - A parte C grava assim: no início, `GravadorMidi(System.nanoTime())` e coleta de `blocos`; cada bloco
-  vai ao gravador, e os eventos que ele devolve vão ao alinhador; no fim (ou no teto de duração),
+  vai ao gravador, e os eventos que ele devolve vão ao alinhador; no fim (ou no teto de 10 minutos),
   `repositorio.salvarDoModoEspera(...)` fora da main thread (comprime), dizendo se o piano desconectou
   no meio. O relatório mostra a situação devolvida; a que não conta precisa de um texto próprio no
   `feedback_pt.json`.
@@ -248,5 +263,6 @@ quais execuções recalcular.
 - **Esquema exportado:** um esquema mudado sem subir a versão do banco quebraria a abertura do banco
   instalado; o passo do CI pega a diferença, mas a migração e o teste dela continuam sendo trabalho de
   quem mudar a entidade.
-- **Tamanho do BLOB:** sem o teto de duração da parte C, uma execução esquecida aberta por horas
-  poderia passar dos 2 MB da `CursorWindow` (ou dos 8 MiB do formato, e não ser salva).
+- **Tamanho do BLOB:** sem o teto de duração da parte C, uma execução esquecida aberta por muito tempo
+  passaria de 1,5 MiB e não seria salva (`codificar` recusa). Nunca é salva uma gravação que não volte
+  do banco, mas ela se perde: o teto de 10 minutos e um aviso ao aluno são da parte C.

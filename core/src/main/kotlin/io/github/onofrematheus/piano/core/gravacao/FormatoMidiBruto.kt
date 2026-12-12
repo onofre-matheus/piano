@@ -49,7 +49,7 @@ object FormatoMidiBruto {
      * abaixo de 1,8 MB (o gzip nunca aumenta mais que alguns bytes a cada 64 KiB), e o Android só
      * devolve linhas de até cerca de 2 MB (a `CursorWindow`). No pior caso medido (300 blocos por
      * segundo, irregulares: meio-pedal contínuo e notas), cada minuto ocupa cerca de 138 KB
-     * descomprimido, então cabem cerca de 11 minutos; 10 minutos cabem com folga
+     * descomprimido, então cabem cerca de 11 minutos: a parte C limita a execução a 10
      * (docs/decisoes/0005-execucoes-salvas.md).
      */
     const val MAXIMO_DE_BYTES_DESCOMPRIMIDOS = 1_536 * 1_024
