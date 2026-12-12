@@ -10,6 +10,7 @@ import io.github.onofrematheus.piano.core.midi.BlocoMidi
 import io.github.onofrematheus.piano.core.midi.BlocoRecebido
 import io.github.onofrematheus.piano.core.midi.EstadoDoLeitorMidi
 import io.github.onofrematheus.piano.core.midi.MidiEvent
+import io.github.onofrematheus.piano.core.midi.ReceptorMidi
 import io.github.onofrematheus.piano.core.model.Mao
 import io.github.onofrematheus.piano.core.progressao.lerProgressao
 import io.github.onofrematheus.piano.core.teste.PerformanceSynth
@@ -116,6 +117,50 @@ class GravadorMidiTest {
         val gravacao = idaEVolta(gravador.concluir())
         assertEquals(4, gravacao.blocosPerdidos)
         assertEquals(listOf(10_000L, 11_000, 15_000, 14_000, 16_000, 18_000), gravacao.blocos.map { it.instanteNs })
+    }
+
+    @Test
+    fun `piano desconectado no meio de uma mensagem e conectado de novo`() {
+        // Como a fonte do app: cada conexão tem o seu ReceptorMidi (o leitor recomeça do zero), e a
+        // sequência dos blocos continua de uma conexão para a outra.
+        var sequencia = 1L
+        val daPorta = mutableListOf<MidiEvent>()
+        fun receptor() = ReceptorMidi { daPorta += it }
+        fun ReceptorMidi.bloco(instanteNs: Long, vararg bytes: Int): BlocoRecebido {
+            val trecho = ByteArray(bytes.size) { bytes[it].toByte() }
+            return receber(trecho, 0, trecho.size, instanteNs, sequencia++)
+        }
+
+        val primeiraConexao = receptor()
+        primeiraConexao.bloco(1_000, 0x90, 60, 100) // antes de a gravação começar
+        val recebidos = listOf(
+            primeiraConexao.bloco(2_000, 62, 90), // running status, da conexão antiga
+            primeiraConexao.bloco(3_000, 64), // a nota começa... e o cabo sai
+        ).let { daPrimeira ->
+            val segundaConexao = receptor()
+            daPrimeira + listOf(
+                segundaConexao.bloco(9_000, 0x90, 65, 80), // a conexão nova manda o status completo
+                segundaConexao.bloco(10_000, 65, 0),
+                segundaConexao.bloco(10_300, 0xFE),
+            )
+        }
+        assertEquals(EstadoDoLeitorMidi.INICIAL, recebidos[2].estadoAntes, "o leitor da conexão nova começa do zero")
+
+        val gravador = GravadorMidi(inicioNs = 1_500)
+        val aoVivo = recebidos.flatMap { gravador.receber(it) }
+        val esperados = listOf(
+            MidiEvent.NotaLigada(62, 90, 0, 2_000),
+            MidiEvent.NotaLigada(65, 80, 0, 9_000),
+            MidiEvent.NotaDesligada(65, 0, 0, 10_000),
+        )
+        // A nota 64, cortada pela desconexão, é abandonada; o resto chega igual ao que a porta leu.
+        assertEquals(esperados, aoVivo)
+        assertEquals(daPorta.drop(1), aoVivo)
+        assertEquals(0, gravador.blocosPerdidos, "a sequência continuou: nada se perdeu")
+
+        val gravacao = idaEVolta(gravador.concluir())
+        assertEquals(EstadoDoLeitorMidi(statusEmVigor = 0x90), gravacao.estadoInicial, "o da conexão antiga")
+        assertEquals(esperados, reproduzir(gravacao, inicioNs = 1_500))
     }
 
     @Test
