@@ -55,10 +55,9 @@ class LeitorMidi(
      * não aloca nada.
      */
     fun estado(): EstadoDoLeitorMidi {
-        val statusEmVigor = if (status == NENHUM) null else status
-        if (!mensagemComecou && dadosADescartar == 0 && !dentroDeSysEx) return EstadoDoLeitorMidi.soStatus(statusEmVigor)
+        if (!mensagemComecou && dadosADescartar == 0 && !dentroDeSysEx) return EstadoDoLeitorMidi.soStatus(status)
         return EstadoDoLeitorMidi(
-            statusEmVigor = statusEmVigor,
+            statusEmVigor = if (status == NENHUM) null else status,
             inicioDaMensagemNs = if (mensagemComecou) instanteDaMensagem else null,
             primeiroDado = if (primeiroDado == NENHUM) null else primeiroDado,
             dadosADescartar = dadosADescartar,
@@ -151,7 +150,7 @@ class LeitorMidi(
     }
 
     private companion object {
-        const val NENHUM = -1
+        const val NENHUM = EstadoDoLeitorMidi.NENHUM
         const val NOTA_DESLIGADA = 0x80
         const val NOTA_LIGADA = 0x90
         const val CONTROLE = 0xB0

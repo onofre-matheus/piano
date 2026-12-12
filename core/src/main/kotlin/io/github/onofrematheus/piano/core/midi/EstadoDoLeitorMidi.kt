@@ -60,8 +60,14 @@ data class EstadoDoLeitorMidi(
         private val SO_STATUS: Array<EstadoDoLeitorMidi> =
             Array(0xF0 - 0x80) { EstadoDoLeitorMidi(statusEmVigor = 0x80 + it) }
 
-        /** O estado só com o [status] em vigor (ou nenhum), sem nada em andamento. */
-        internal fun soStatus(status: Int?): EstadoDoLeitorMidi =
-            if (status == null) INICIAL else SO_STATUS[status - 0x80]
+        /** Sem status em vigor, no [soStatus] e dentro do [LeitorMidi]. */
+        internal const val NENHUM = -1
+
+        /**
+         * O estado só com o [status] em vigor (`0x80`–`0xEF`, ou [NENHUM]), sem nada em andamento.
+         * Recebe um `Int` e não um `Int?`: o `Int?` encaixotaria os status acima de 127.
+         */
+        internal fun soStatus(status: Int): EstadoDoLeitorMidi =
+            if (status == NENHUM) INICIAL else SO_STATUS[status - 0x80]
     }
 }

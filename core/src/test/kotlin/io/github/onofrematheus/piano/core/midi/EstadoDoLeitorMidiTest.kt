@@ -4,10 +4,12 @@ import io.github.onofrematheus.piano.core.midi.MidiEvent.Controle
 import io.github.onofrematheus.piano.core.midi.MidiEvent.NotaDesligada
 import io.github.onofrematheus.piano.core.midi.MidiEvent.NotaLigada
 import io.github.onofrematheus.piano.core.teste.blocosDoPiano
+import java.lang.management.ManagementFactory
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
 
 /** O estado do [LeitorMidi] entre dois trechos, e um leitor que começa no meio do fluxo com ele. */
 class EstadoDoLeitorMidiTest {
@@ -32,6 +34,22 @@ class EstadoDoLeitorMidiTest {
         ler(leitor, 1_000, 0x90, 60, 100)
         assertEquals(EstadoDoLeitorMidi(statusEmVigor = 0x90), leitor.estado())
         assertSame(leitor.estado(), leitor.estado())
+    }
+
+    @Test
+    fun `estado so com running status nao aloca, nem com status acima de 127`() {
+        // Um Int? no caminho encaixotaria o 0xB0 (176) a cada chamada: o cache do Integer vai até 127.
+        val memoria = ManagementFactory.getThreadMXBean() as? com.sun.management.ThreadMXBean
+        if (memoria == null || !memoria.isThreadAllocatedMemorySupported || !memoria.isThreadAllocatedMemoryEnabled) return
+        ler(leitor, 1_000, 0xB0, 64, 127)
+        val estado = leitor.estado()
+        val thread = Thread.currentThread().id
+        val antes = memoria.getThreadAllocatedBytes(thread)
+        var iguais = 0
+        for (i in 1..100_000) if (leitor.estado() === estado) iguais++
+        val alocados = memoria.getThreadAllocatedBytes(thread) - antes
+        assertEquals(100_000, iguais)
+        assertTrue(alocados < 100_000, "estado() alocou $alocados bytes em 100 mil chamadas")
     }
 
     @Test
