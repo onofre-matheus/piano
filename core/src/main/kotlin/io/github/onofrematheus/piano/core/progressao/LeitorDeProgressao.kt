@@ -16,6 +16,14 @@ import kotlinx.serialization.Serializable
 /**
  * Lê as fases do `progression.json` a partir do texto [json] (PLANO §5).
  *
+ * Antes das fases, três números que valem para todas:
+ * - `consolidar_apos_reprovadas_seguidas`: depois de quantas reprovadas seguidas o relatório sugere
+ *   consolidar (PLANO §5, "recuo sem punição");
+ * - `duracao_maxima_da_execucao_min`: a execução que passa disso é encerrada e descartada (de 1 a 10:
+ *   o banco só garante a volta de gravações de até cerca de 11 minutos);
+ * - `mostrar_a_nota_apos_erradas`: no modo espera, depois de quantas teclas erradas na mesma nota a
+ *   tela Tocando diz qual é a nota e o dedo.
+ *
  * Formato de cada fase: `numero`, `nome`, `trecho` (`{"tipo": "primeiro_grupo", "repeticoes": 4}`,
  * `{"tipo": "subida"}` ou `{"tipo": "completo"}`), `maos` (`direita`, `esquerda` ou `juntas`),
  * `modo` (por enquanto só `espera`), `avalia` e `informa` (listas de `notas`, `sincronia`,
@@ -32,11 +40,33 @@ import kotlinx.serialization.Serializable
  */
 fun lerProgressao(json: String): Progressao =
     lerDados(json, ProgressaoJson.serializer(), "progression.json") { lido ->
-        Progressao(lido.fases.map { fase -> noCampo("fase ${fase.numero}") { fase.paraFase() } })
+        Progressao(
+            fases = lido.fases.map { fase -> noCampo("fase ${fase.numero}") { fase.paraFase() } },
+            consolidarAposReprovadasSeguidas = noCampo("consolidar_apos_reprovadas_seguidas") {
+                require(lido.consolidarAposReprovadasSeguidas >= 1) { "deve ser pelo menos 1: ${lido.consolidarAposReprovadasSeguidas}" }
+                lido.consolidarAposReprovadasSeguidas
+            },
+            duracaoMaximaDaExecucaoMin = noCampo("duracao_maxima_da_execucao_min") {
+                require(lido.duracaoMaximaDaExecucaoMin in 1..Progressao.DURACAO_MAXIMA_QUE_O_BANCO_GARANTE_MIN) {
+                    "deve estar entre 1 e ${Progressao.DURACAO_MAXIMA_QUE_O_BANCO_GARANTE_MIN} (minutos; acima disso a gravação " +
+                        "pode não voltar do banco, docs/decisoes/0005-execucoes-salvas.md): ${lido.duracaoMaximaDaExecucaoMin}"
+                }
+                lido.duracaoMaximaDaExecucaoMin
+            },
+            mostrarANotaAposErradas = noCampo("mostrar_a_nota_apos_erradas") {
+                require(lido.mostrarANotaAposErradas >= 1) { "deve ser pelo menos 1: ${lido.mostrarANotaAposErradas}" }
+                lido.mostrarANotaAposErradas
+            },
+        )
     }
 
 @Serializable
-private class ProgressaoJson(val fases: List<FaseJson>)
+private class ProgressaoJson(
+    @SerialName("consolidar_apos_reprovadas_seguidas") val consolidarAposReprovadasSeguidas: Int,
+    @SerialName("duracao_maxima_da_execucao_min") val duracaoMaximaDaExecucaoMin: Int,
+    @SerialName("mostrar_a_nota_apos_erradas") val mostrarANotaAposErradas: Int,
+    val fases: List<FaseJson>,
+)
 
 @Serializable
 private class FaseJson(

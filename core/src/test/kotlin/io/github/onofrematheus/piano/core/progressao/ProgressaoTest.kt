@@ -330,6 +330,35 @@ class ProgressaoTest {
         val mensagem = erroAoLer(progressaoCom("\"numero\": 2,", "\"numero\": 4,"))
 
         assertTrue("numeradas 1, 2, 3" in mensagem, mensagem)
-        assertTrue("nenhuma fase" in erroAoLer("{ \"fases\": [] }"))
+        assertTrue(
+            "nenhuma fase" in erroAoLer(
+                "{ \"consolidar_apos_reprovadas_seguidas\": 3, \"duracao_maxima_da_execucao_min\": 10, " +
+                    "\"mostrar_a_nota_apos_erradas\": 2, \"fases\": [] }",
+            ),
+        )
+    }
+
+    @Test
+    fun `os numeros que valem para todas as fases vem do progression json`() {
+        assertEquals(3, progressao.consolidarAposReprovadasSeguidas)
+        assertEquals(10, progressao.duracaoMaximaDaExecucaoMin)
+        assertEquals(600_000_000_000L, progressao.duracaoMaximaDaExecucaoNs)
+        assertEquals(2, progressao.mostrarANotaAposErradas)
+        assertFalse(progressao.sugereConsolidar(situacao(aprovadas = 0, reprovadas = 2)))
+        assertTrue(progressao.sugereConsolidar(situacao(aprovadas = 0, reprovadas = 3)))
+        assertTrue(progressao.sugereConsolidar(situacao(aprovadas = 0, reprovadas = 5)))
+    }
+
+    @Test
+    fun `os numeros gerais fora do permitido sao recusados`() {
+        assertEquals(
+            "progression.json inválido: consolidar_apos_reprovadas_seguidas: deve ser pelo menos 1: 0",
+            erroAoLer(progressaoCom("\"consolidar_apos_reprovadas_seguidas\": 3", "\"consolidar_apos_reprovadas_seguidas\": 0")),
+        )
+        // Acima de 10 minutos, a gravação pode não voltar do banco.
+        val longa = erroAoLer(progressaoCom("\"duracao_maxima_da_execucao_min\": 10", "\"duracao_maxima_da_execucao_min\": 12"))
+        assertTrue(longa.startsWith("progression.json inválido: duracao_maxima_da_execucao_min: deve estar entre 1 e 10"), longa)
+        assertTrue("mostrar_a_nota_apos_erradas" in erroAoLer(progressaoCom("\"mostrar_a_nota_apos_erradas\": 2", "\"mostrar_a_nota_apos_erradas\": 0")))
+        assertTrue("duracao_maxima_da_execucao_min" in erroAoLer(progressaoCom("\"duracao_maxima_da_execucao_min\": 10,", "")))
     }
 }

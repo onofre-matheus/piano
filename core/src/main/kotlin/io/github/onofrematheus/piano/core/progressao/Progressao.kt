@@ -12,12 +12,42 @@ import io.github.onofrematheus.piano.core.model.Fase
  * **Os números das fases são permanentes:** as execuções salvas guardam o número. Fases novas só
  * entram no fim; nunca se renumera nem se tira uma fase do meio.
  */
-data class Progressao(val fases: List<Fase>) {
+data class Progressao(
+    val fases: List<Fase>,
+    /** Depois de quantas reprovadas seguidas (as que não contam ficam de fora) o relatório sugere consolidar. */
+    val consolidarAposReprovadasSeguidas: Int,
+    /** A execução que passa desta duração é encerrada e descartada (ADR 0005: o teto do banco). */
+    val duracaoMaximaDaExecucaoMin: Int,
+    /** No modo espera, depois de quantas teclas erradas na mesma nota a tela Tocando diz a nota e o dedo. */
+    val mostrarANotaAposErradas: Int,
+) {
     init {
         require(fases.isNotEmpty()) { "nenhuma fase" }
         require(fases.map { it.numero } == (1..fases.size).toList()) {
             "as fases devem vir numeradas 1, 2, 3… em ordem: ${fases.map { it.numero }}"
         }
+        require(consolidarAposReprovadasSeguidas >= 1) { "consolidar_apos_reprovadas_seguidas deve ser pelo menos 1" }
+        require(duracaoMaximaDaExecucaoMin in 1..DURACAO_MAXIMA_QUE_O_BANCO_GARANTE_MIN) {
+            "duracao_maxima_da_execucao_min deve estar entre 1 e $DURACAO_MAXIMA_QUE_O_BANCO_GARANTE_MIN"
+        }
+        require(mostrarANotaAposErradas >= 1) { "mostrar_a_nota_apos_erradas deve ser pelo menos 1" }
+    }
+
+    /** [duracaoMaximaDaExecucaoMin] em nanossegundos (o domínio de `System.nanoTime()`). */
+    val duracaoMaximaDaExecucaoNs: Long get() = duracaoMaximaDaExecucaoMin * NS_POR_MINUTO
+
+    /** A sugestão de consolidar cabe com esta [situacao] da fase. */
+    fun sugereConsolidar(situacao: SituacaoDaFase): Boolean = situacao.reprovadasSeguidas >= consolidarAposReprovadasSeguidas
+
+    companion object {
+        /**
+         * No pior caso medido, a gravação de cerca de 11 minutos ainda volta do banco; 10 deixa folga
+         * (docs/decisoes/0005-execucoes-salvas.md). Não é um limiar pedagógico: é o teto técnico do
+         * que o `progression.json` pode pedir.
+         */
+        const val DURACAO_MAXIMA_QUE_O_BANCO_GARANTE_MIN = 10
+
+        private const val NS_POR_MINUTO = 60_000_000_000L
     }
 
     /** A fase de número [numero]. */

@@ -1,4 +1,7 @@
 {
+  "consolidar_apos_reprovadas_seguidas": 3,
+  "duracao_maxima_da_execucao_min": 10,
+  "mostrar_a_nota_apos_erradas": 2,
   "fases": [
     {
       "numero": 1,
