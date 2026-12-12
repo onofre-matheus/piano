@@ -11,16 +11,20 @@ import kotlin.math.abs
 sealed interface RespostaDoAlinhador {
 
     /**
-     * O evento não conta: nota solta, pedal ou outro controle; a última tecla aceita de uma mão
-     * tocada de novo (repetição); tecla errada antes da primeira nota certa; ou qualquer evento
-     * depois de a execução terminar.
+     * O evento não conta como nota: nota solta, pedal ou outro controle; a última tecla aceita de
+     * uma mão tocada de novo (repetição); a mão que se reposiciona (a nota que ela acabou de tocar,
+     * em outra oitava); tecla errada antes da primeira nota certa; ou qualquer evento depois de a
+     * execução terminar.
      */
     data object Ignorado : RespostaDoAlinhador
 
     /**
      * Nota certa. Com [passoConcluido], todas as notas do passo foram tocadas e o alinhador passou
-     * ao seguinte; com [terminou], aquele era o último passo. Com [mudouDeOitava], a mão passou a
+     * ao seguinte; com [terminou], aquele era o último passo. Com [mudouDeOitava], uma mão passou a
      * tocar em outra oitava: não é erro, só informação.
+     *
+     * Num passo das duas mãos com a mesma nota (em oitavas diferentes), a primeira tecla espera a
+     * segunda: a resposta a ela é só "certa", e a mudança de oitava, se houver, vem na segunda.
      */
     data class NotaCerta(
         val passoConcluido: Boolean,
@@ -32,8 +36,8 @@ sealed interface RespostaDoAlinhador {
      * A tecla [nota] está errada e foi atribuída à [mao]. Com [adiantada], ela é a próxima nota
      * dessa mão, tocada antes da hora; continua sendo erro.
      *
-     * No primeiro passo das mãos juntas, entre a primeira e a segunda tecla, ainda não se sabe de
-     * que mão é a primeira: [mao] e [adiantada] são um palpite, e o resultado usa a mão decidida
+     * Num passo das duas mãos com a mesma nota, entre a primeira e a segunda tecla, ainda não se sabe
+     * de que mão é a primeira: [mao] e [adiantada] são um palpite, e o resultado usa a mão decidida
      * quando a segunda tecla chega.
      */
     data class NotaErrada(val nota: Int, val mao: Mao, val adiantada: Boolean) : RespostaDoAlinhador
@@ -44,33 +48,26 @@ sealed interface RespostaDoAlinhador {
  * seguir. As regras e o porquê de cada uma estão em docs/decisoes/0004-alinhamento-modo-espera.md.
  *
  * É incremental: [receber] recebe um [MidiEvent] por vez e responde na hora. Quando [terminou],
- * [resultado] entrega a avaliação da execução.
+ * [resultado] entrega a avaliação da execução. Só [MidiEvent.NotaLigada] conta.
  *
- * - **Passos:** as notas esperadas com o mesmo `tempoEmBatidas` formam um passo (com as mãos
- *   juntas, a nota da mão direita e a da esquerda). O passo termina quando todas as notas dele
- *   foram tocadas, em qualquer ordem; então começa o seguinte. Só [MidiEvent.NotaLigada] conta.
- * - **Começo:** a execução começa na primeira nota certa. Teclas erradas antes dela não custam
- *   nada: são ignoradas e contadas à parte ([ResultadoModoEspera.teclasAntesDeComecar]).
- * - **Oitava:** a primeira nota de cada mão vale em qualquer oitava e diz onde a mão está (o
- *   deslocamento da mão, um múltiplo de 12). No primeiro passo das mãos juntas, a mesma nota serve
- *   às duas mãos; a decisão espera a segunda tecla, que tem de ser outra: a mais grave fica com a
- *   mão esquerda.
- * - **Nota certa:** a tecla da nota pendente da mão, na oitava em que a mão está.
- * - **Repetição (regra C):** a última tecla aceita de uma mão, tocada de novo antes de essa mão
- *   tocar a nota seguinte, é ignorada e contada à parte. Se a nota pendente da mão for a mesma
- *   tecla (nota repetida na partitura), ela conta como essa nota.
- * - **Dona da tecla errada (regra A):** a mão cuja nota esperada no passo atual (já tocada ou
- *   pendente, na oitava em que a mão está) fica mais perto em altura; com uma mão no passo, é
- *   dela. Empate (regra D): fica com a mão cuja última tecla está mais perto; persistindo, a
- *   direita. Se a dona ainda deve a nota do passo, essa nota perde o acerto na primeira
- *   tentativa; se já tocou, a próxima nota dela perde. Uma tecla nunca tira o acerto de mais de
- *   uma nota. Se a tecla é a próxima nota da dona, a resposta diz que foi adiantada.
- * - **Mudança de oitava (regra B):** a tecla da dona com a mesma classe de altura da nota pendente
- *   dela, em outra oitava, é aceita como certa, e a mão passa a estar nessa oitava. Não é erro: o
- *   resultado registra a mudança ([ResultadoModoEspera.mudancasDeOitava]). Com as duas mãos no
- *   exercício, só vale se a esquerda continuar abaixo da direita; senão é nota errada.
- * - **Sincronia:** nos passos com as duas mãos e sem tecla errada entre os dois toques, guarda a
- *   diferença entre os instantes das mãos ([ResultadoModoEspera.diferencasEntreAsMaosNs]).
+ * As notas com o mesmo `tempoEmBatidas` formam um passo (com as mãos juntas, a da direita e a da
+ * esquerda, a da esquerda mais grave); o passo termina quando todas foram tocadas. Cada tecla é
+ * conferida nesta ordem:
+ * 1. **Par:** num passo das duas mãos com a mesma classe de altura nas duas notas pendentes, uma
+ *    tecla dessa classe espera a segunda, que tem de ser outra; com as duas, a mais grave é da
+ *    esquerda e a mais aguda da direita, em qualquer oitava.
+ * 2. **Nota certa:** a tecla da nota pendente de uma mão, na oitava em que a mão está.
+ * 3. **Mudança de oitava (B):** se uma só nota pendente tem a classe da tecla, e a esquerda continua
+ *    abaixo da direita, a tecla é dela, e a mão passa a estar nessa oitava. Vale também para a
+ *    primeira nota de cada mão e para a nota repetida na partitura.
+ * 4. **Repetição (C):** a última tecla aceita de uma mão é ignorada.
+ * 5. **Reposicionar:** a nota que a mão acabou de tocar, em outra oitava, é ignorada e muda a
+ *    oitava da mão; a nota anterior passa a ter essa tecla. Depois de um par, uma tecla da classe
+ *    dele refaz o par com as duas últimas teclas distintas dessa classe.
+ * 6. **Antes de começar:** até a primeira nota certa, as outras teclas não custam nada.
+ * 7. **Tecla errada (A e D):** é da mão cuja nota do passo (tocada ou pendente, na oitava da mão)
+ *    está mais perto; empate pela última tecla de cada mão, depois a direita. Se a mão ainda deve a
+ *    nota do passo, ela perde o acerto na primeira tentativa; senão, a próxima nota dela perde.
  *
  * Por enquanto, cada passo tem no máximo uma nota de cada mão (acordes numa mão ficam para as
  * músicas). Não há relógio: o instante de cada nota é o `instanteNs` do evento.
@@ -85,15 +82,27 @@ class AlinhadorModoEspera(notas: List<NotaEsperada>) {
     private val passos: List<List<Int>> =
         this.notas.indices.groupBy { this.notas[it].tempoEmBatidas }.toSortedMap().values.toList()
 
+    /** O passo (índice em [passos]) de cada nota. */
+    private val passoDaNota = IntArray(this.notas.size).also { passoDe ->
+        passos.forEachIndexed { passo, indices -> indices.forEach { passoDe[it] = passo } }
+    }
+
     private val maosDoExercicio: Set<Mao> = this.notas.mapTo(EnumSet.noneOf(Mao::class.java)) { it.mao }
 
     init {
         require(this.notas.isNotEmpty()) { "Execução sem notas esperadas" }
         for (passo in passos) {
+            val tempo = this.notas[passo.first()].tempoEmBatidas
             val maos = passo.map { this.notas[it].mao }
             require(maos.toSet().size == maos.size) {
-                "Mais de uma nota da mesma mão no tempo ${this.notas[passo.first()].tempoEmBatidas}: " +
-                    "o modo espera ainda não aceita acordes numa mão"
+                "Mais de uma nota da mesma mão no tempo $tempo: o modo espera ainda não aceita acordes numa mão"
+            }
+            if (passo.size == 2) {
+                val (esquerda, direita) = passo.map { this.notas[it] }.sortedBy { it.mao != Mao.ESQUERDA }
+                require(esquerda.alturaMidi < direita.alturaMidi) {
+                    "No tempo $tempo, a nota da mão esquerda (${esquerda.alturaMidi}) tem de estar abaixo da " +
+                        "nota da direita (${direita.alturaMidi})"
+                }
             }
         }
     }
@@ -101,16 +110,12 @@ class AlinhadorModoEspera(notas: List<NotaEsperada>) {
     /** A tecla aceita para cada nota esperada; `null` enquanto ela não foi tocada. */
     private val toques = arrayOfNulls<Toque>(this.notas.size)
     private val perdeuAPrimeira = BooleanArray(this.notas.size)
+    private val reposicionada = BooleanArray(this.notas.size)
 
-    /** Onde cada mão está: tecla tocada menos nota escrita (múltiplo de 12). Sem valor até a primeira nota da mão. */
-    private val deslocamento = EnumMap<Mao, Int>(Mao::class.java)
-    private val ultimaTeclaAceita = EnumMap<Mao, Int>(Mao::class.java)
+    /** A diferença entre as mãos de cada passo limpo das duas mãos; `null` nos outros. */
+    private val diferencaDoPasso = arrayOfNulls<Long>(passos.size)
 
-    /** A última tecla atribuída a cada mão, certa ou errada: onde a mão está, para o desempate. */
-    private val ultimaTeclaTocada = EnumMap<Mao, Int>(Mao::class.java)
-
-    /** Mãos que erraram depois de tocar a nota do passo: a próxima nota delas perde o acerto na primeira. */
-    private val perdeAProxima = EnumSet.noneOf(Mao::class.java)
+    private val estados = EnumMap<Mao, EstadoDaMao>(Mao::class.java).apply { for (mao in Mao.entries) put(mao, EstadoDaMao()) }
 
     private var passoAtual = 0
     private var comecou = false
@@ -118,16 +123,15 @@ class AlinhadorModoEspera(notas: List<NotaEsperada>) {
     private var teclasAntesDeComecar = 0
     private var repeticoesIgnoradas = 0
     private val mudancasDeOitava = mutableListOf<MudancaDeOitava>()
-    private val diferencasEntreAsMaosNs = mutableListOf<Long>()
 
-    /** Se houve tecla errada no passo atual depois do primeiro toque dele: o passo fica fora da sincronia. */
-    private var errouNoPasso = false
+    /** Houve tecla errada ou reposicionamento desde o fim do passo anterior: o passo atual fica fora da sincronia. */
+    private var passoSujo = false
 
-    /** Tecla que serve às duas mãos, esperando a segunda tecla para saber de qual mão é. */
-    private var toqueSemMao: Toque? = null
+    /** A primeira tecla de um par, esperando a segunda. */
+    private var espera: Espera? = null
 
-    /** Teclas erradas depois do [toqueSemMao]: a dona de cada uma só é decidida com a segunda tecla. */
-    private val errosSemMao = mutableListOf<Int>()
+    /** O último par concluído, que ainda pode ser refeito até o passo seguinte receber uma tecla certa. */
+    private var parConcluido: ParConcluido? = null
 
     /** Se o último passo já foi concluído. */
     val terminou: Boolean get() = passoAtual == passos.size
@@ -142,37 +146,23 @@ class AlinhadorModoEspera(notas: List<NotaEsperada>) {
         val tecla = toque.tecla
         val pendentes = passos[passoAtual].filter { toques[it] == null }
 
-        // A tecla da nota pendente, na oitava em que a mão está. Vem antes da repetição: uma nota
-        // repetida na partitura conta como a nota seguinte.
-        val certa = pendentes.firstOrNull { teclaNaOitavaDaMao(it) == tecla }
-        if (certa != null) return aceitar(certa, toque)
+        if (pendentes.size == 2 && pendentes.all { mesmaClasse(tecla, notas[it].alturaMidi) }) return tocarNoPar(pendentes, toque)
 
-        if (tecla in ultimaTeclaAceita.values || tecla == toqueSemMao?.tecla) {
+        val certa = pendentes.firstOrNull { teclaNaOitavaDaMao(it) == tecla }
+            ?: pendentes.singleOrNull { mesmaClasse(tecla, notas[it].alturaMidi) }?.takeIf { respeitaAsMaos(notas[it].mao, tecla) }
+        if (certa != null) return concluirSePuder(registrar(certa, toque))
+
+        if (eRepeticao(tecla)) {
             repeticoesIgnoradas++
             return RespostaDoAlinhador.Ignorado
         }
-
-        // Primeira nota de uma mão: a classe de altura, em qualquer oitava.
-        val primeiras = pendentes.filter {
-            notas[it].mao !in deslocamento && mesmaClasse(tecla, notas[it].alturaMidi) && respeitaAsMaos(notas[it].mao, tecla)
-        }
-        when (primeiras.size) {
-            1 -> return aceitar(primeiras.single(), toque)
-            2 -> return esperarOuDecidirAsMaos(primeiras, toque)
-        }
-
+        if (reposicionar(tecla)) return RespostaDoAlinhador.Ignorado
         if (!comecou) {
             teclasAntesDeComecar++
             return RespostaDoAlinhador.Ignorado
         }
-        if (toqueSemMao != null) return erroAntesDeDecidirAsMaos(tecla, pendentes)
-
-        val dona = donaDaTecla(tecla)
-        val pendenteDaDona = pendentes.firstOrNull { notas[it].mao == dona }
-        if (pendenteDaDona != null && mesmaClasse(tecla, notas[pendenteDaDona].alturaMidi) && respeitaAsMaos(dona, tecla)) {
-            return aceitar(pendenteDaDona, toque) // a mão mudou de oitava
-        }
-        return notaErrada(tecla, dona, pendenteDaDona)
+        val primeira = espera
+        return if (primeira != null) erroNaEspera(tecla, pendentes, primeira) else notaErrada(tecla, pendentes)
     }
 
     /** O resultado da execução; só depois que ela [terminou]. */
@@ -180,7 +170,7 @@ class AlinhadorModoEspera(notas: List<NotaEsperada>) {
         check(terminou) { "A execução ainda não terminou: faltam ${passos.size - passoAtual} passos" }
         val avaliadas = notas.indices.map { i ->
             val toque = checkNotNull(toques[i])
-            NotaAvaliada(notas[i], !perdeuAPrimeira[i], toque.tecla, toque.forca, toque.instanteNs)
+            NotaAvaliada(notas[i], !perdeuAPrimeira[i], toque.tecla, toque.forca, toque.instanteNs, reposicionada[i])
         }
         return ResultadoModoEspera(
             notas = avaliadas,
@@ -188,87 +178,158 @@ class AlinhadorModoEspera(notas: List<NotaEsperada>) {
             teclasAntesDeComecar = teclasAntesDeComecar,
             repeticoesIgnoradas = repeticoesIgnoradas,
             mudancasDeOitava = mudancasDeOitava.toList(),
-            diferencasEntreAsMaosNs = diferencasEntreAsMaosNs.toList(),
+            diferencasEntreAsMaosNs = diferencaDoPasso.filterNotNull(),
         )
     }
 
-    private fun aceitar(nota: Int, toque: Toque): RespostaDoAlinhador.NotaCerta = concluirSePuder(registrar(nota, toque))
+    /**
+     * Uma tecla da classe das duas notas [pendentes] de um par. A primeira espera; com a segunda, a
+     * mais grave vai para a nota mais grave (a da esquerda), e só então se sabe de que mão eram as
+     * teclas erradas entre as duas.
+     */
+    private fun tocarNoPar(pendentes: List<Int>, toque: Toque): RespostaDoAlinhador {
+        val primeira = espera
+        if (primeira == null) {
+            espera = Espera(toque)
+            comecou = true
+            parConcluido = null
+            return RespostaDoAlinhador.NotaCerta(passoConcluido = false, terminou = false)
+        }
+        if (toque.tecla == primeira.toque.tecla) {
+            repeticoesIgnoradas++
+            return RespostaDoAlinhador.Ignorado
+        }
+        espera = null
+        val (grave, aguda) = pendentes.sortedBy { notas[it].alturaMidi }
+        val (toqueGrave, toqueAgudo) = listOf(primeira.toque, toque).sortedBy { it.tecla }
+        val mudouAGrave = registrar(grave, toqueGrave)
+        val mudouAAguda = registrar(aguda, toqueAgudo)
+
+        val maoDaPrimeira = notas[if (primeira.toque === toqueGrave) grave else aguda].mao
+        val notaDaSegunda = if (toque === toqueGrave) grave else aguda
+        for (erro in primeira.erros) {
+            // A mão da primeira tecla já tinha tocado quando errou; a da segunda ainda devia a nota.
+            val dona = donaDaTecla(erro)
+            val estado = estados.getValue(dona)
+            if (dona == maoDaPrimeira) {
+                estado.perdeAProxima = true
+                estado.ultimaTeclaTocada = erro
+            } else {
+                perdeuAPrimeira[notaDaSegunda] = true
+            }
+        }
+        val passo = passoAtual
+        val resposta = concluirSePuder(mudouAGrave || mudouAAguda)
+        parConcluido = ParConcluido(passo, ultimaTecla = toque.tecla)
+        return resposta
+    }
 
     /** Guarda o [toque] como o da [nota] e devolve se a mão mudou de oitava. */
     private fun registrar(nota: Int, toque: Toque): Boolean {
-        val esperada = notas[nota]
-        val mao = esperada.mao
+        val estado = estados.getValue(notas[nota].mao)
         toques[nota] = toque
-        if (perdeAProxima.remove(mao)) perdeuAPrimeira[nota] = true
-        ultimaTeclaAceita[mao] = toque.tecla
-        ultimaTeclaTocada[mao] = toque.tecla
+        if (estado.perdeAProxima) {
+            perdeuAPrimeira[nota] = true
+            estado.perdeAProxima = false
+        }
+        estado.ultimaNota = nota
+        estado.ultimaTeclaAceita = toque.tecla
+        estado.ultimaTeclaTocada = toque.tecla
         comecou = true
-        val novo = toque.tecla - esperada.alturaMidi
-        val antigo = deslocamento.put(mao, novo)
+        parConcluido = null
+        return mudarDeslocamento(nota, toque.tecla)
+    }
+
+    /** A mão da [nota] passa a estar na oitava da [tecla]; devolve se a oitava mudou (e registra a mudança). */
+    private fun mudarDeslocamento(nota: Int, tecla: Int): Boolean {
+        val esperada = notas[nota]
+        val estado = estados.getValue(esperada.mao)
+        val novo = tecla - esperada.alturaMidi
+        val antigo = estado.deslocamento
+        estado.deslocamento = novo
         if (antigo == null || antigo == novo) return false
-        mudancasDeOitava += MudancaDeOitava(mao, esperada.grupo, (novo - antigo) / 12)
+        mudancasDeOitava += MudancaDeOitava(esperada.mao, esperada.grupo, (novo - antigo) / 12)
+        return true
+    }
+
+    /** Regra C: a última tecla aceita de uma mão. Depois de um par, também lembra a última tecla da classe dele. */
+    private fun eRepeticao(tecla: Int): Boolean {
+        if (estados.values.none { it.ultimaTeclaAceita == tecla }) return false
+        parConcluido?.let { par -> if (mesmaClasse(tecla, classeDoPasso(par.passo))) par.ultimaTecla = tecla }
         return true
     }
 
     /**
-     * As [candidatas] (uma nota de cada mão, as duas sem oitava conhecida e com a mesma classe de
-     * altura) servem à tecla. A primeira tecla espera; com a segunda, a mais grave vai para a nota
-     * esperada mais grave, e só então se sabe de que mão eram as teclas erradas entre as duas.
+     * A mão se reposiciona: depois de um par, uma tecla da classe dele refaz o par com a última tecla
+     * dessa classe (a mais grave fica com a esquerda); senão, a tecla é a última nota aceita de uma
+     * mão em outra oitava, e a esquerda continua abaixo da direita. Devolve se reposicionou.
      */
-    private fun esperarOuDecidirAsMaos(candidatas: List<Int>, toque: Toque): RespostaDoAlinhador.NotaCerta {
-        val primeiro = toqueSemMao
-        if (primeiro == null) {
-            toqueSemMao = toque
-            comecou = true
-            return RespostaDoAlinhador.NotaCerta(passoConcluido = false, terminou = false)
+    private fun reposicionar(tecla: Int): Boolean {
+        val par = parConcluido
+        if (par != null && mesmaClasse(tecla, classeDoPasso(par.passo))) {
+            val (grave, aguda) = passos[par.passo].sortedBy { notas[it].alturaMidi }
+            val (teclaGrave, teclaAguda) = listOf(tecla, par.ultimaTecla).sorted()
+            trocarTecla(grave, teclaGrave)
+            trocarTecla(aguda, teclaAguda)
+            par.ultimaTecla = tecla
+            return true
         }
-        val (esperadaGrave, esperadaAguda) = candidatas.sortedBy { notas[it].alturaMidi }
-        val (toqueGrave, toqueAgudo) = listOf(primeiro, toque).sortedBy { it.tecla }
-        toqueSemMao = null
-        registrar(esperadaGrave, toqueGrave)
-        registrar(esperadaAguda, toqueAgudo)
-
-        val maoDoPrimeiro = notas[if (primeiro === toqueGrave) esperadaGrave else esperadaAguda].mao
-        val notaDoSegundo = if (toque === toqueGrave) esperadaGrave else esperadaAguda
-        for (erro in errosSemMao) {
-            // A mão da primeira tecla já tinha tocado quando errou; a da segunda ainda devia a nota.
-            val dona = donaDaTecla(erro)
-            if (dona == maoDoPrimeiro) {
-                perdeAProxima += dona
-                ultimaTeclaTocada[dona] = erro
-            } else {
-                perdeuAPrimeira[notaDoSegundo] = true
-            }
+        val candidatas = estados.filterValues { estado -> estado.ultimaTeclaAceita?.let { mesmaClasse(tecla, it) } == true }
+        val mao = when (candidatas.size) {
+            0 -> return false
+            1 -> candidatas.keys.single()
+            else -> maisPerto(tecla, candidatas.mapValues { checkNotNull(it.value.ultimaTeclaAceita) })
         }
-        if (errosSemMao.isNotEmpty()) errouNoPasso = true
-        errosSemMao.clear()
-        return concluirSePuder(mudouDeOitava = false)
+        if (!respeitaAsMaos(mao, tecla)) return false
+        trocarTecla(checkNotNull(estados.getValue(mao).ultimaNota), tecla)
+        return true
     }
 
     /**
-     * Tecla errada entre a primeira e a segunda tecla do primeiro passo das mãos juntas. Conta já
-     * no total, mas quem perde o acerto só se decide com a segunda tecla. A resposta leva um
-     * palpite: a primeira tecla é da mão cuja nota escrita está mais perto, e a outra mão está no
-     * mesmo deslocamento.
+     * A [nota], já tocada, passa a ter a [tecla] (a força e o instante continuam os do toque): sai da
+     * força e o passo dela sai da sincronia, assim como o passo atual.
      */
-    private fun erroAntesDeDecidirAsMaos(tecla: Int, pendentes: List<Int>): RespostaDoAlinhador.NotaErrada {
-        notasErradas++
-        errosSemMao += tecla
-        val primeiro = checkNotNull(toqueSemMao)
-        val notaDoPrimeiro = maisPerto(primeiro.tecla, pendentes.associate { notas[it].mao to notas[it].alturaMidi })
-            .let { mao -> pendentes.first { notas[it].mao == mao } }
-        val palpite = primeiro.tecla - notas[notaDoPrimeiro].alturaMidi
-        val referencias = pendentes.associate { notas[it].mao to if (it == notaDoPrimeiro) primeiro.tecla else notas[it].alturaMidi + palpite }
-        val dona = maisPerto(tecla, referencias)
-        return RespostaDoAlinhador.NotaErrada(tecla, dona, eAProximaNota(dona, tecla, palpite))
+    private fun trocarTecla(nota: Int, tecla: Int) {
+        val antigo = checkNotNull(toques[nota])
+        if (antigo.tecla == tecla) return
+        toques[nota] = Toque(tecla, antigo.forca, antigo.instanteNs)
+        reposicionada[nota] = true
+        diferencaDoPasso[passoDaNota[nota]] = null
+        passoSujo = true
+        val estado = estados.getValue(notas[nota].mao)
+        estado.ultimaTeclaAceita = tecla
+        estado.ultimaTeclaTocada = tecla
+        mudarDeslocamento(nota, tecla)
     }
 
-    private fun notaErrada(tecla: Int, dona: Mao, pendenteDaDona: Int?): RespostaDoAlinhador.NotaErrada {
+    /**
+     * Tecla errada entre a primeira e a segunda tecla de um par. Conta já no total, mas quem perde o
+     * acerto só se decide com a segunda tecla. A resposta leva um palpite: a primeira tecla é da mão
+     * cuja nota está mais perto dela, e a mão sem oitava conhecida está no mesmo deslocamento.
+     */
+    private fun erroNaEspera(tecla: Int, pendentes: List<Int>, primeira: Espera): RespostaDoAlinhador.NotaErrada {
         notasErradas++
-        if (passos[passoAtual].any { toques[it] != null }) errouNoPasso = true
-        val adiantada = eAProximaNota(dona, tecla, deslocamento[dona])
-        if (pendenteDaDona != null) perdeuAPrimeira[pendenteDaDona] = true else perdeAProxima += dona
-        ultimaTeclaTocada[dona] = tecla
+        passoSujo = true
+        primeira.erros += tecla
+        val maoDaPrimeira = maisPerto(primeira.toque.tecla, pendentes.associate { notas[it].mao to referenciaPendente(it) })
+        val notaDaPrimeira = pendentes.first { notas[it].mao == maoDaPrimeira }
+        val palpite = primeira.toque.tecla - notas[notaDaPrimeira].alturaMidi
+        fun deslocamentoDe(nota: Int): Int =
+            if (nota == notaDaPrimeira) palpite else estados.getValue(notas[nota].mao).deslocamento ?: palpite
+        val dona = maisPerto(tecla, pendentes.associate { notas[it].mao to notas[it].alturaMidi + deslocamentoDe(it) })
+        val notaDaDona = pendentes.first { notas[it].mao == dona }
+        return RespostaDoAlinhador.NotaErrada(tecla, dona, eAProximaNota(dona, tecla, deslocamentoDe(notaDaDona)))
+    }
+
+    private fun notaErrada(tecla: Int, pendentes: List<Int>): RespostaDoAlinhador.NotaErrada {
+        notasErradas++
+        passoSujo = true
+        val dona = donaDaTecla(tecla)
+        val estado = estados.getValue(dona)
+        val adiantada = eAProximaNota(dona, tecla, estado.deslocamento)
+        val pendenteDaDona = pendentes.firstOrNull { notas[it].mao == dona }
+        if (pendenteDaDona != null) perdeuAPrimeira[pendenteDaDona] = true else estado.perdeAProxima = true
+        estado.ultimaTeclaTocada = tecla
         return RespostaDoAlinhador.NotaErrada(tecla, dona, adiantada)
     }
 
@@ -280,15 +341,17 @@ class AlinhadorModoEspera(notas: List<NotaEsperada>) {
     private fun maisPerto(tecla: Int, referencias: Map<Mao, Int>): Mao = referencias.keys.minWith(
         compareBy<Mao>(
             { abs(tecla - referencias.getValue(it)) },
-            { mao -> ultimaTeclaTocada[mao]?.let { abs(tecla - it) } ?: Int.MAX_VALUE },
+            { mao -> estados.getValue(mao).ultimaTeclaTocada?.let { abs(tecla - it) } ?: Int.MAX_VALUE },
             { if (it == Mao.DIREITA) 0 else 1 },
         ),
     )
 
     /** A tecla esperada para a [nota] pendente: na oitava da mão, ou na escrita se a mão ainda não tocou. */
-    private fun referenciaPendente(nota: Int): Int = notas[nota].alturaMidi + (deslocamento[notas[nota].mao] ?: 0)
+    private fun referenciaPendente(nota: Int): Int = notas[nota].alturaMidi + (estados.getValue(notas[nota].mao).deslocamento ?: 0)
 
-    private fun teclaNaOitavaDaMao(nota: Int): Int? = deslocamento[notas[nota].mao]?.let { notas[nota].alturaMidi + it }
+    private fun teclaNaOitavaDaMao(nota: Int): Int? = estados.getValue(notas[nota].mao).deslocamento?.let { notas[nota].alturaMidi + it }
+
+    private fun classeDoPasso(passo: Int): Int = notas[passos[passo].first()].alturaMidi
 
     /**
      * Se a [tecla] é a próxima nota da [mao] depois do passo atual: com o [deslocamento] da mão,
@@ -313,21 +376,22 @@ class AlinhadorModoEspera(notas: List<NotaEsperada>) {
         if (outra !in maosDoExercicio) return true
         val notaDaOutra = passos[passoAtual].firstOrNull { notas[it].mao == outra }
         val referencia = notaDaOutra?.let { toques[it]?.tecla ?: teclaNaOitavaDaMao(it) }
-            ?: ultimaTeclaAceita[outra]
+            ?: estados.getValue(outra).ultimaTeclaAceita
             ?: return true
         return if (mao == Mao.ESQUERDA) tecla < referencia else tecla > referencia
     }
 
+    /** Conclui o passo se todas as notas dele foram tocadas; o passo limpo das duas mãos entra na sincronia. */
     private fun concluirSePuder(mudouDeOitava: Boolean): RespostaDoAlinhador.NotaCerta {
         val passo = passos[passoAtual]
         if (passo.any { toques[it] == null }) {
             return RespostaDoAlinhador.NotaCerta(passoConcluido = false, terminou = false, mudouDeOitava = mudouDeOitava)
         }
-        if (passo.size == 2 && !errouNoPasso) {
+        if (passo.size == 2 && !passoSujo && passo.none { perdeuAPrimeira[it] }) {
             val (a, b) = passo.map { checkNotNull(toques[it]).instanteNs }
-            diferencasEntreAsMaosNs += abs(a - b)
+            diferencaDoPasso[passoAtual] = abs(a - b)
         }
-        errouNoPasso = false
+        passoSujo = false
         passoAtual++
         return RespostaDoAlinhador.NotaCerta(passoConcluido = true, terminou = terminou, mudouDeOitava = mudouDeOitava)
     }
@@ -336,4 +400,28 @@ class AlinhadorModoEspera(notas: List<NotaEsperada>) {
 
     /** Uma tecla abaixada: a nota MIDI, a força (velocidade) e o instante. */
     private class Toque(val tecla: Int, val forca: Int, val instanteNs: Long)
+
+    /** O que o alinhador sabe de uma mão. */
+    private class EstadoDaMao {
+        /** Onde a mão está: tecla tocada menos nota escrita (múltiplo de 12); `null` até a primeira nota dela. */
+        var deslocamento: Int? = null
+
+        /** A última nota aceita da mão (índice em [notas]) e a tecla dela. */
+        var ultimaNota: Int? = null
+        var ultimaTeclaAceita: Int? = null
+
+        /** A última tecla atribuída à mão, certa ou errada: onde ela está, para o desempate (regra D). */
+        var ultimaTeclaTocada: Int? = null
+
+        /** A mão errou depois de tocar a nota do passo: a próxima nota dela perde o acerto na primeira. */
+        var perdeAProxima = false
+    }
+
+    /** A primeira tecla de um par, esperando a segunda, e as teclas erradas que vieram entre as duas. */
+    private class Espera(val toque: Toque) {
+        val erros = mutableListOf<Int>()
+    }
+
+    /** Um par concluído no [passo], que ainda pode ser refeito, e a última tecla da classe dele tocada desde então. */
+    private class ParConcluido(val passo: Int, var ultimaTecla: Int)
 }

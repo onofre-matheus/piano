@@ -320,33 +320,148 @@ class AlinhadorModoEsperaTest {
         assertEquals(listOf("C4", "E4", "F5", "G5", "A5", "G4", "F4", "E4").map(::notaDoNomeCientifico), resultado.notas.take(8).map { it.teclaTocada })
     }
 
+    // Reposicionar a mão (cenários do professor)
+
     @Test
-    fun `do de teste em C1 e depois comeca em C4, a execucao nao trava`() {
+    fun `cenario 1 - do de teste em C1 e depois comeca em C4, sem erro`() {
         val alinhador = alinhador(Maos.DIREITA)
 
-        // O C1 é a primeira nota certa (a oitava tolerante a aceita) e põe a mão na oitava 1. O C4
-        // logo depois é uma tecla errada (o E pendente perde o acerto); o E4 é aceito, com a mão de
-        // volta na oitava 4.
-        assertEquals(
-            listOf(passou, errada("C4", Mao.DIREITA), passouEmOutraOitava, passou),
-            alinhador.tocar("C1 C4 E4 F4"),
-        )
+        // O C1 é a primeira nota certa (em qualquer oitava). O C4 logo depois é a mesma nota em
+        // outra oitava: a mão se reposiciona, sem erro, e a primeira nota passa a ter o C4.
+        assertEquals(listOf(passou, Ignorado, passou, passou), alinhador.tocar("C1 C4 E4 F4"))
         alinhador.tocar("G4 A4 G4 F4 E4")
 
         val resultado = alinhador.resultado()
-        assertEquals(1, resultado.notasErradas)
-        assertEquals(perdeu(1), resultado.primeiraTentativa(Mao.DIREITA))
+        assertEquals(0, resultado.notasErradas)
+        assertEquals(1.0, resultado.acertoPrimeira)
         assertEquals(listOf(MudancaDeOitava(Mao.DIREITA, 1, 3)), resultado.mudancasDeOitava)
-        assertEquals(notaDoNomeCientifico("C1"), resultado.notas.first().teclaTocada)
+        val primeira = resultado.notas.first()
+        assertEquals(notaDoNomeCientifico("C4"), primeira.teclaTocada)
+        assertTrue(primeira.reposicionada)
+        // Fora da força: o 1º dedo só toca a primeira nota do grupo.
+        assertEquals(listOf(2, 3, 4, 5), resultado.forcaMediaPorDedo.getValue(Mao.DIREITA).keys.toList())
     }
+
+    @Test
+    fun `cenario 2 - sobe uma oitava no F e se reposiciona de volta, sem erro`() {
+        val alinhador = alinhador(Maos.DIREITA)
+
+        assertEquals(
+            listOf(passou, passou, passouEmOutraOitava, Ignorado, passou),
+            alinhador.tocar("C4 E4 F5 F4 G4"),
+        )
+        alinhador.tocar("A4 G4 F4 E4")
+
+        val resultado = alinhador.resultado()
+        assertEquals(0, resultado.notasErradas)
+        assertEquals(1.0, resultado.acertoPrimeira)
+        assertEquals(listOf(MudancaDeOitava(Mao.DIREITA, 1, 1), MudancaDeOitava(Mao.DIREITA, 1, -1)), resultado.mudancasDeOitava)
+        assertEquals(notaDoNomeCientifico("F4"), resultado.notas[2].teclaTocada) // o F passou a ter a tecla do reposicionamento
+    }
+
+    @Test
+    fun `cenario 3 - nota repetida na partitura em outra oitava e a nota, nao reposicionamento`() {
+        val alinhador = AlinhadorModoEspera(listOf(nota(0.0, "C4", Mao.DIREITA), nota(1.0, "C4", Mao.DIREITA), nota(2.0, "D4", Mao.DIREITA)))
+
+        assertEquals(listOf(passou, passouEmOutraOitava, terminou), alinhador.tocar("C4 C5 D5"))
+
+        val resultado = alinhador.resultado()
+        assertEquals(listOf("C4", "C5", "D5").map(::notaDoNomeCientifico), resultado.notas.map { it.teclaTocada })
+        assertEquals(listOf(false, false, false), resultado.notas.map { it.reposicionada })
+        assertEquals(listOf(MudancaDeOitava(Mao.DIREITA, 1, 1)), resultado.mudancasDeOitava)
+    }
+
+    @Test
+    fun `cenario 4 - do de teste com as maos juntas, o par e refeito sem erro`() {
+        // C6 e C4 formam o primeiro par (ME no C4, MD no C6); o C3 refaz o par com o C4, a última
+        // tecla da classe: ME no C3, MD no C4.
+        val acima = alinhador(Maos.JUNTAS)
+        assertEquals(listOf(certa, passou, Ignorado, certa, passou), acima.tocar("C6 C4 C3 E4 E3"))
+        acima.tocar(restoJuntas)
+        var resultado = acima.resultado()
+        assertEquals(0, resultado.notasErradas)
+        assertEquals(1.0, resultado.acertoPrimeira)
+        assertTrue(resultado.notas.all { it.teclaTocada == it.esperada.alturaMidi }) // MD na oitava 4, ME na 3
+        assertEquals(listOf(MudancaDeOitava(Mao.ESQUERDA, 1, -1), MudancaDeOitava(Mao.DIREITA, 1, -2)), resultado.mudancasDeOitava)
+
+        // C1 e C4 formam o par (ME no C1); o C3 refaz o par com o C4: só a ME muda.
+        val abaixo = alinhador(Maos.JUNTAS)
+        assertEquals(listOf(certa, passou, Ignorado, certa, passou), abaixo.tocar("C1 C4 C3 E4 E3"))
+        abaixo.tocar(restoJuntas)
+        resultado = abaixo.resultado()
+        assertEquals(0, resultado.notasErradas)
+        assertEquals(1.0, resultado.acertoPrimeira)
+        assertTrue(resultado.notas.all { it.teclaTocada == it.esperada.alturaMidi })
+        assertEquals(listOf(MudancaDeOitava(Mao.ESQUERDA, 1, 2)), resultado.mudancasDeOitava)
+        assertEquals(listOf(false, true), resultado.notas.take(2).map { it.reposicionada }) // MD, ME
+    }
+
+    @Test
+    fun `cenario 5 - reposicionamento que poria a esquerda acima da direita e nota errada`() {
+        // Um passo só da ME no meio de um exercício de mãos juntas.
+        val notas = listOf(
+            nota(0.0, "C4", Mao.DIREITA), nota(0.0, "C3", Mao.ESQUERDA),
+            nota(1.0, "D3", Mao.ESQUERDA),
+            nota(2.0, "E4", Mao.DIREITA), nota(2.0, "E3", Mao.ESQUERDA),
+        )
+
+        // Depois do D3, o D5 seria a ME se reposicionando acima da MD (que espera o E4): é uma tecla
+        // errada comum, e a regra A a dá à MD, cuja nota pendente (E4) está mais perto.
+        val recusado = AlinhadorModoEspera(notas)
+        assertEquals(listOf(certa, passou, passou, errada("D5", Mao.DIREITA)), recusado.tocar("C4 C3 D3 D5"))
+        recusado.tocar("E4 E3")
+        assertEquals(1, recusado.resultado().notasErradas)
+        assertEquals(emptyList(), recusado.resultado().mudancasDeOitava)
+        assertEquals(listOf(true, true, true, false, true), recusado.resultado().notas.map { it.acertouNaPrimeira })
+
+        // O D2 continua abaixo da MD: a ME se reposiciona, sem erro.
+        val aceito = AlinhadorModoEspera(notas)
+        assertEquals(listOf(certa, passou, passou, Ignorado, certa, terminou), aceito.tocar("C4 C3 D3 D2 E4 E2"))
+        assertEquals(0, aceito.resultado().notasErradas)
+        assertEquals(listOf(MudancaDeOitava(Mao.ESQUERDA, 1, -1)), aceito.resultado().mudancasDeOitava)
+    }
+
+    // Travas que o senior encontrou com as mãos juntas: todas têm de terminar, sem erro
+
+    /** Toca [teclas] nas mãos juntas e confere que a execução terminou sem erro, com as mãos na oitava escrita no fim. */
+    private fun terminaSemErro(teclas: String) {
+        val alinhador = alinhador(Maos.JUNTAS)
+        alinhador.tocar(teclas)
+
+        assertTrue(alinhador.terminou, "não terminou: $teclas")
+        val resultado = alinhador.resultado()
+        assertEquals(0, resultado.notasErradas, teclas)
+        assertEquals(1.0, resultado.acertoPrimeira, teclas)
+        assertTrue(resultado.notas.takeLast(2).all { it.teclaTocada == it.esperada.alturaMidi }, teclas)
+    }
+
+    @Test
+    fun `trava 1 - do de teste C1, a direita primeiro`() = terminaSemErro("C1 C4 C3 E4 E3 E3 E3 $restoJuntas")
+
+    @Test
+    fun `trava 2 - do de teste C2, a esquerda e a direita uma oitava abaixo`() = terminaSemErro("C2 C3 C4 E4 E3 E3 $restoJuntas")
+
+    @Test
+    fun `trava 3 - do de teste C6, a esquerda primeiro`() = terminaSemErro("C6 C3 C4 E3 E4 E4 $restoJuntas")
+
+    @Test
+    fun `trava 4 - do de teste C1, a esquerda primeiro no segundo passo`() = terminaSemErro("C1 C4 C3 E3 E4 E3 E3 $restoJuntas")
+
+    @Test
+    fun `trava 5 - as duas maos uma oitava acima, descendo, a direita primeiro`() = terminaSemErro("C5 C4 E4 E3 E3 $restoJuntas")
+
+    @Test
+    fun `trava 6 - esbarrao da esquerda aceito e depois o F3`() =
+        terminaSemErro("C4 C3 E4 E1 F4 F3 F3 G4 G3 A4 A3 G4 G3 F4 F3 E4 E3")
 
     @Test
     fun `mudanca de oitava com as maos juntas`() {
         val alinhador = alinhador(Maos.JUNTAS)
 
-        // A ME começa duas oitavas abaixo (C1) e, no F, sobe uma oitava (F2): ainda abaixo da MD.
+        // A ME começa duas oitavas abaixo (C1) e, no F, sobe uma oitava (F2): ainda abaixo da MD. A
+        // mudança vem na segunda tecla do par.
         assertEquals(listOf(certa, passou, certa, passou), alinhador.tocar("C4 C1 E1 E4"))
-        assertEquals(listOf(NotaCerta(passoConcluido = false, terminou = false, mudouDeOitava = true), passou), alinhador.tocar("F2 F4"))
+        assertEquals(listOf(certa, passouEmOutraOitava), alinhador.tocar("F2 F4"))
         alinhador.tocar("G4 G2 A4 A2 G4 G2 F4 F2 E4 E2")
 
         val resultado = alinhador.resultado()
@@ -457,17 +572,76 @@ class AlinhadorModoEsperaTest {
     // Sincronia
 
     @Test
-    fun `sincronia so nos passos sem tecla errada entre os dois toques`() {
+    fun `sincronia so dos passos limpos`() {
         val alinhador = alinhador(Maos.JUNTAS)
 
-        alinhador.tocar("C4 C3") // 1 ms entre as mãos
-        alinhador.tocar("D4 E4 E3") // o D4 vem antes do primeiro toque do passo: o passo conta
-        alinhador.tocar("F4 F#4 F3") // o F#4 vem entre os dois toques: o passo fica de fora
+        alinhador.tocar("C4 C3") // limpo: 1 ms entre as mãos
+        alinhador.tocar("D4 E4 E3") // o D4 erra antes do primeiro toque: fora
+        alinhador.tocar("F4 F#3 F3") // o F#3 vem entre os dois toques: fora
         alinhador.tocar("G4 G3 A4 A3 G4 G3 F4 F3 E4 E3")
 
         val resultado = alinhador.resultado()
-        assertEquals(List(7) { 1_000_000L }, resultado.diferencasEntreAsMaosNs)
+        assertEquals(List(6) { 1_000_000L }, resultado.diferencasEntreAsMaosNs)
         assertEquals(2, resultado.notasErradas)
+    }
+
+    @Test
+    fun `passo cuja nota perdeu o acerto por tecla adiantada no passo anterior fica fora da sincronia`() {
+        val alinhador = alinhador(Maos.JUNTAS)
+
+        // O F4 adiantado suja o 2º passo e tira o acerto do F4 do 3º: os dois ficam fora.
+        alinhador.tocar("C4 C3 E4 F4 E3 F4 F3 G4 G3 A4 A3 G4 G3 F4 F3 E4 E3")
+
+        assertEquals(6, alinhador.resultado().diferencasEntreAsMaosNs.size)
+    }
+
+    @Test
+    fun `tecla errada da mao que ja tocou tira do calculo o passo em que veio, fora de um par`() {
+        // Uma nota de classe diferente em cada mão: não há par, e nenhuma nota deste passo perde o
+        // acerto com o G4 (ele é da MD, que já tocou o D4). O passo sai da sincronia mesmo assim, e
+        // o seguinte sai porque o E4 perdeu o acerto.
+        val notas = listOf(
+            nota(0.0, "C4", Mao.DIREITA), nota(0.0, "E3", Mao.ESQUERDA),
+            nota(1.0, "D4", Mao.DIREITA), nota(1.0, "F3", Mao.ESQUERDA),
+            nota(2.0, "E4", Mao.DIREITA), nota(2.0, "G3", Mao.ESQUERDA),
+            nota(3.0, "F4", Mao.DIREITA), nota(3.0, "A3", Mao.ESQUERDA),
+        )
+        val alinhador = AlinhadorModoEspera(notas)
+
+        assertEquals(listOf(certa, errada("G4", Mao.DIREITA), passou), alinhador.tocar("C4 E3 D4 G4 F3").drop(2))
+        alinhador.tocar("E4 G3 F4 A3")
+
+        val resultado = alinhador.resultado()
+        assertEquals(List(2) { 1_000_000L }, resultado.diferencasEntreAsMaosNs) // o 1º e o 4º passos
+        assertEquals(listOf(true, true, true, true, false, true, true, true), resultado.notas.map { it.acertouNaPrimeira })
+    }
+
+    @Test
+    fun `teclas antes de comecar e repeticoes nao tiram o passo da sincronia, reposicionar tira`() {
+        val semSujeira = alinhador(Maos.JUNTAS)
+        semSujeira.tocar("D4 C4 C3 C3 E4 E4 E3 $restoJuntas")
+        assertEquals(8, semSujeira.resultado().diferencasEntreAsMaosNs.size)
+
+        // O C2 refaz o par do 1º passo: o 1º passo e o 2º (em que ele veio) ficam fora.
+        val reposicionado = alinhador(Maos.JUNTAS)
+        reposicionado.tocar("C3 C4 C2 E4 E3 $restoJuntas")
+        val resultado = reposicionado.resultado()
+        assertEquals(6, resultado.diferencasEntreAsMaosNs.size)
+        assertEquals(0, resultado.notasErradas)
+        assertEquals(listOf(MudancaDeOitava(Mao.ESQUERDA, 1, -1), MudancaDeOitava(Mao.ESQUERDA, 1, 1)), resultado.mudancasDeOitava)
+    }
+
+    @Test
+    fun `erro no ultimo passo depois de a mao tocar nao custa acerto`() {
+        // Decisão consciente (ADR 0004): a nota que perderia o acerto seria a próxima da mão, e ela
+        // não existe. O erro conta no total.
+        val alinhador = alinhador(Maos.JUNTAS)
+        alinhador.tocar("C4 C3 E4 E3 F4 F3 G4 G3 A4 A3 G4 G3 F4 F3")
+
+        assertEquals(listOf(certa, errada("D#4", Mao.DIREITA), terminou), alinhador.tocar("E4 D#4 E3"))
+        val resultado = alinhador.resultado()
+        assertEquals(1, resultado.notasErradas)
+        assertEquals(1.0, resultado.acertoPrimeira)
     }
 
     // Força e instante
