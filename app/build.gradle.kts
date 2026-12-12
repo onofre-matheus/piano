@@ -6,8 +6,9 @@ import io.github.onofrematheus.piano.buildlogic.lerBuildDePr
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
-    // Sem versão: o AGP já está no classpath da raiz (ver build.gradle.kts da raiz).
+    // Sem versão: o AGP e o KSP já estão no classpath da raiz (ver build.gradle.kts da raiz).
     id("com.android.application")
+    id("com.google.devtools.ksp")
     alias(libs.plugins.kotlin.compose)
 }
 
@@ -111,6 +112,13 @@ kotlin {
     }
 }
 
+// Room: o esquema de cada versão do banco é exportado para app/schemas/ e versionado no git. É a base
+// das migrações futuras; o CI falha se o esquema gerado não for o versionado
+// (docs/decisoes/0005-execucoes-salvas.md).
+ksp {
+    arg("room.schemaLocation", layout.projectDirectory.dir("schemas").asFile.path)
+}
+
 // Local-first: cada variante verifica o manifest mesclado (com o das dependências) e falha se
 // aparecer android.permission.INTERNET. A verificação é uma transformação do manifest mesclado:
 // tudo o que o consome (recursos, empacotamento, install, bundle) depende dela, então nenhum APK
@@ -151,4 +159,12 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.androidx.room.runtime)
+    implementation(libs.androidx.room.ktx)
+    ksp(libs.androidx.room.compiler)
+
+    // O Room de verdade, com banco em memória, na JVM (Robolectric). O Robolectric baixa o
+    // android-all do Maven Central na primeira execução.
+    testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
 }

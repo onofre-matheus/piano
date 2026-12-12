@@ -16,6 +16,9 @@ buildscript {
         }
         dependencies {
             classpath(libs.android.gradle.plugin)
+            // O KSP (que gera o código do Room) usa as classes do AGP e do Kotlin: fica no mesmo
+            // classpath, e o :app o aplica sem versão, como o AGP.
+            classpath(libs.ksp.gradle.plugin)
         }
     }
 }
