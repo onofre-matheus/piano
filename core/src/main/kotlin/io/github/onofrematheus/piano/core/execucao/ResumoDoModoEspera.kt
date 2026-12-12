@@ -21,7 +21,10 @@ import kotlinx.serialization.json.Json
  * Guardado como JSON versionado ([paraJson] e [lerResumoDoModoEspera]). As frações vão de 0 a 1.
  */
 data class ResumoDoModoEspera(
-    /** Notas esperadas na execução. */
+    /**
+     * Notas avaliadas: as esperadas na execução; numa execução interrompida (que não conta), só as
+     * tocadas até a interrupção.
+     */
     val notas: Int,
     /** Notas tocadas na primeira tentativa (o "31 de 32"). */
     val acertadasNaPrimeira: Int,

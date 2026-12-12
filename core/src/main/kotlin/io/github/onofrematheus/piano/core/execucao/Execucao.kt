@@ -141,13 +141,54 @@ fun execucaoDoModoEspera(
     pianoDesconectou: Boolean,
     historicoDaFase: List<RegistroDeExecucao>,
 ): Execucao {
-    require(fase.modo == Modo.ESPERA) { "A fase ${fase.numero} não é do modo espera" }
     val motivoParaNaoContar = when {
         pianoDesconectou -> MotivoDeNaoContar.PIANO_DESCONECTADO
         gravacao.blocosPerdidos > 0 -> MotivoDeNaoContar.EVENTOS_PERDIDOS
         else -> null
     }
-    val situacao = fase.situacaoDaExecucao(resultado.acertoPrimeira, motivoParaNaoContar)
+    return montar(
+        exercicio, fase, inicioEpochMs, resultado, gravacao, versaoDoApp, aparelhoMidi, historicoDaFase,
+        situacao = fase.situacaoDaExecucao(resultado.acertoPrimeira, motivoParaNaoContar),
+    )
+}
+
+/**
+ * Monta a [Execucao] de uma tentativa da [fase] **interrompida** no meio pelo [motivo] (o piano
+ * desconectou, ou blocos se perderam): ela não conta, nem a favor nem contra, e os eventos brutos
+ * ficam guardados (regra 5). O [resultadoAteAgora] é o das notas tocadas até a interrupção
+ * ([AlinhadorModoEspera.resultadoAteAgora]), e é ele que vai no resumo. Se a gravação também perdeu
+ * blocos e o piano desconectou, o motivo guardado é a desconexão (ADR 0005).
+ *
+ * **No app, não chame esta função:** use [salvarInterrompidaDoModoEspera] ([MontagemManualDaExecucao]).
+ */
+@MontagemManualDaExecucao
+fun execucaoInterrompidaDoModoEspera(
+    exercicio: String,
+    fase: Fase,
+    inicioEpochMs: Long,
+    resultadoAteAgora: ResultadoModoEspera,
+    gravacao: GravacaoMidi,
+    versaoDoApp: String,
+    aparelhoMidi: String?,
+    motivo: MotivoDeNaoContar,
+    historicoDaFase: List<RegistroDeExecucao>,
+): Execucao = montar(
+    exercicio, fase, inicioEpochMs, resultadoAteAgora, gravacao, versaoDoApp, aparelhoMidi, historicoDaFase,
+    situacao = SituacaoDaExecucao.NaoConta(motivo),
+)
+
+private fun montar(
+    exercicio: String,
+    fase: Fase,
+    inicioEpochMs: Long,
+    resultado: ResultadoModoEspera,
+    gravacao: GravacaoMidi,
+    versaoDoApp: String,
+    aparelhoMidi: String?,
+    historicoDaFase: List<RegistroDeExecucao>,
+    situacao: SituacaoDaExecucao,
+): Execucao {
+    require(fase.modo == Modo.ESPERA) { "A fase ${fase.numero} não é do modo espera" }
     return Execucao(
         exercicio = exercicio,
         fase = fase.numero,

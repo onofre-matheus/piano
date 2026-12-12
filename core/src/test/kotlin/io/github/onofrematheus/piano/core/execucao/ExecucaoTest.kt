@@ -169,6 +169,47 @@ class ExecucaoTest {
     }
 
     @Test
+    fun `a execucao interrompida no meio nao conta, resume so o que foi tocado e guarda os eventos`() = rodar {
+        val fase3 = progressao.fase(3)
+        val notas = gerarNotas(hanon1, fase3.trecho, fase3.maos)
+        val (recebidos, _) = receberComoOApp(blocosDoPiano(PerformanceSynth().tocar(notas, NotasErradas(setOf(4)))))
+        val gravador = GravadorMidi(inicioNs = 4_000_000_000)
+        val alinhador = AlinhadorModoEspera(notas)
+        // O piano desconecta no meio da 2ª repetição.
+        for (recebido in recebidos.take(recebidos.size / 3)) gravador.receber(recebido).forEach { alinhador.receber(it) }
+        assertFalse(alinhador.terminou)
+        val ateAgora = checkNotNull(alinhador.resultadoAteAgora())
+
+        val aprovada = tocarESalvar(fase3)
+        val salva = repositorio.salvarInterrompidaDoModoEspera(
+            exercicio = hanon1.id,
+            fase = fase3,
+            inicioEpochMs = 1_765_500_000_000,
+            resultadoAteAgora = ateAgora,
+            gravacao = gravador.concluir(),
+            versaoDoApp = "build-42",
+            aparelhoMidi = "Digital Piano",
+            motivo = MotivoDeNaoContar.PIANO_DESCONECTADO,
+        )
+        assertEquals(NaoConta(MotivoDeNaoContar.PIANO_DESCONECTADO), salva.situacao)
+        assertFalse(salva.concluiuAFase)
+        assertEquals(ateAgora.notas.size, salva.resumo.notas)
+        assertTrue(salva.resumo.notas in 9 until notas.size, "só as notas tocadas: ${salva.resumo.notas}")
+        assertEquals(setOf(1, 2), salva.resumo.acertoPrimeiraPorGrupo.keys)
+        assertEquals(1, salva.resumo.notasErradas)
+
+        // Os eventos brutos guardados reproduzem o mesmo resumo parcial.
+        val reproduzido = AlinhadorModoEspera(notas)
+        reproduzir(FormatoMidiBruto.decodificar(checkNotNull(repositorio.eventosBrutos(salva.id)))).forEach { reproduzido.receber(it) }
+        assertEquals(salva.resumo, resumir(checkNotNull(reproduzido.resultadoAteAgora()), fase3))
+
+        // Não conta: a aprovada de antes continua sendo a 1 de 3.
+        val situacao = repositorio.progressoDoMundo("hanon-01", progressao).situacoes.getValue(3)
+        assertEquals(1, situacao.aprovadasSeguidas)
+        assertEquals(listOf(aprovada.situacao, salva.situacao), repositorio.historico("hanon-01", 3).map { it.situacao })
+    }
+
+    @Test
     fun `salvar, historico da fase e eventos brutos`() = rodar {
         val fase1 = progressao.fase(1)
         val primeira = tocar(fase1, inicioEpochMs = 1_000)
