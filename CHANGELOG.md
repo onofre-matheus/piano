@@ -1,6 +1,13 @@
 # Changelog
 
 ## [não lançado]
+- Núcleo do Hanon nº 1, ainda sem tela: os dados do exercício (`hanon-01.json`, provisórios, ainda não conferidos com a partitura) e das fases 1 a 3 (`progression.json`), o gerador das notas, a avaliação no modo espera e a regra de aprovação (3 execuções seguidas com pelo menos 95% de acertos na primeira tentativa), com testes e um gerador de execuções sintéticas.
+- Avaliação no modo espera: o app espera a nota certa e conta os acertos na primeira tentativa. Teclas erradas antes da primeira nota certa não contam; repetir a última nota certa de uma mão não é erro; a nota errada conta para a mão que está mais perto dela (se essa mão já tinha tocado, conta na próxima nota dela, e uma nota adiantada é marcada como tal); o exercício vale em qualquer oitava, também trocando de oitava no meio, desde que a mão esquerda fique abaixo da direita.
+- Informações que não contam para a aprovação: a força de cada dedo e a igualdade de força da mão (só com as notas acertadas na primeira tentativa) e, na fase 3, a sincronia das mãos (mediana da diferença e quantos passos saíram juntos, até 50 ms; alerta acima de 150 ms, limites no `progression.json`).
+- CI: o build e a Release do merge na `main` não são mais cancelados pelo fechamento do PR, e o APK de release é conferido para ter os dados do exercício e das fases.
+- Decisão `docs/decisoes/0004-alinhamento-modo-espera.md`.
+
+## build-18 — Texto da página de download (11/12/2026)
 - Notas da Release: o pedido de permissão do Android aparece só na primeira instalação.
 
 ## build-15 — Iteração 1, Ouvir o piano (11/12/2026)

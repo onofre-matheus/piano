@@ -62,3 +62,4 @@ Legenda: US = história de usuário · T = história técnica · [ ] pendente ·
 - [ ] Ajuda do cabo: dizer qual cabo serve (ponta quadrada USB-B no piano, ponta do celular do outro lado, ou um adaptador OTG) e explicar o que é OTG; o agente usuario travou aí na Iteração 1.
 - [ ] Dica curta de Testar o piano fala da porta mesmo quando o cabo só soltou; e seguir “Mais dicas no Início” faz perder a lista do teste.
 - [ ] `StatusDoPiano`: anotar `textoSemPiano` com `@StringRes`; e um teste da `MaquinaDeConexao` pelo caminho real que gera abertura dupla (sugestões do senior na Iteração 1).
+- [ ] Nome do piano mais curto no status: o Android informa nomes como “Yamaha Corporation Digital Piano#127 MIDI 1.0”; mostrar algo como “Yamaha Digital Piano” (teste do Matheus na Iteração 1).

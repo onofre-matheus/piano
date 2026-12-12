@@ -1,0 +1,14 @@
+{
+  "id": "hanon-01",
+  "titulo": "Hanon nº 1",
+  "fonte": "C.-L. Hanon, Le Pianiste virtuose (1873) — domínio público",
+  "compasso": "2/4",
+  "tonalidade": "C",
+  "subida":  { "graus": [0,2,3,4,5,4,3,2], "dedos_md": [1,2,3,4,5,4,3,2], "dedos_me": [5,4,3,2,1,2,3,4],
+               "nota_inicial": "C4", "grupos": 14 },
+  "descida": { "graus": [0,-2,-3,-4,-5,-4,-3,-2], "dedos_md": [5,4,3,2,1,2,3,4], "dedos_me": [1,2,3,4,5,4,3,2],
+               "nota_inicial": "G6", "grupos": 14 },
+  "final":   { "nota": "C4", "duracao_tempos": 2 },
+  "distancia_maos_semitons": 12,
+  "conferido": false
+}

@@ -11,9 +11,17 @@ on:
     # closed: apaga o pré-lançamento do PR (job limpar-pre-lancamento).
     types: [opened, synchronize, reopened, closed]
 
-# Uma execução por ref; em PR, um push novo cancela a execução anterior.
+# Grupo por PR (pelo número) e, fora de PR, por ref. Em PR, um evento novo cancela a execução
+# anterior do mesmo PR: um push novo substitui o build antigo, e o closed cancela um
+# pré-lançamento ainda em andamento antes de apagá-lo. O push na main nunca cancela nada
+# (cancel-in-progress é falso) e nunca é cancelado por um PR, porque os grupos não se cruzam.
+# Não volte a usar só github.ref: no closed de um PR com merge, o github.ref é refs/heads/main
+# (a ref refs/pull/<n>/merge já não existe), e o closed caía no grupo da main e cancelava o
+# build e a Release do próprio merge (aconteceu na execução 18, cancelada pela 19).
+# Limite que continua: com três pushes seguidos na main, o do meio, ainda pendente, é trocado
+# pelo mais novo (o GitHub guarda só um pendente por grupo); o em andamento nunca é cancelado.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
@@ -129,6 +137,24 @@ jobs:
             echo "::error::O APK de release contém FakeNoteSource (teclado virtual); ele deve ficar só em app/src/debug."
             exit 1
           fi
+
+      # Os dados do núcleo (exercícios e progression.json) ficam em core/src/main/resources/pianocoach/
+      # e o app os lê pelo classloader (Recursos.lerTexto). Se eles não forem para o APK, o app não
+      # tem o que mostrar: o build falha aqui (docs/decisoes/0004-alinhamento-modo-espera.md).
+      - name: Conferir que os dados do núcleo estão no APK de release
+        run: |
+          release=app/build/outputs/apk/release/app-release.apk
+          # A lista é lida uma vez e cada dado é buscado nela. O shell deste passo é o padrão do
+          # Actions, bash -e, sem pipefail: se o unzip falhar, a lista fica vazia e o passo falha
+          # do mesmo jeito, na mensagem abaixo.
+          conteudo=$(unzip -l "$release" | awk '{print $4}')
+          for dado in pianocoach/hanon-01.json pianocoach/progression.json; do
+            if ! grep -qxF "$dado" <<< "$conteudo"; then
+              echo "::error::$dado não está no APK de release; o app não conseguiria ler os dados do núcleo."
+              exit 1
+            fi
+            echo "$dado está no APK de release."
+          done
 
       - name: Dar nome legível ao APK
         run: cp app/build/outputs/apk/release/app-release.apk "$NOME_DO_APK.apk"
