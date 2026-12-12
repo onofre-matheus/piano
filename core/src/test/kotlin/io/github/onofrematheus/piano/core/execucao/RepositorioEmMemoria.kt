@@ -10,6 +10,7 @@ class RepositorioEmMemoria : RepositorioDeExecucoes {
 
     private val salvas = mutableListOf<Pair<Long, Execucao>>()
 
+    @MontagemManualDaExecucao
     override suspend fun salvar(execucao: Execucao): Long {
         val id = salvas.size + 1L
         salvas += id to execucao

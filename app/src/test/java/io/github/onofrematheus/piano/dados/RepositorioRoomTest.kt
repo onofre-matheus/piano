@@ -1,3 +1,5 @@
+@file:OptIn(MontagemManualDaExecucao::class)
+
 package io.github.onofrematheus.piano.dados
 
 import androidx.room.Room
@@ -8,6 +10,7 @@ import io.github.onofrematheus.piano.core.exercicios.gerarNotas
 import io.github.onofrematheus.piano.core.exercicios.lerExercicio
 import io.github.onofrematheus.piano.core.execucao.Execucao
 import io.github.onofrematheus.piano.core.execucao.ExecucaoSalva
+import io.github.onofrematheus.piano.core.execucao.MontagemManualDaExecucao
 import io.github.onofrematheus.piano.core.execucao.execucaoDoModoEspera
 import io.github.onofrematheus.piano.core.execucao.progressoDoMundo
 import io.github.onofrematheus.piano.core.execucao.salvarDoModoEspera

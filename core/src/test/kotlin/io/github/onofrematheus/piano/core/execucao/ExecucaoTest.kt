@@ -1,3 +1,5 @@
+@file:OptIn(MontagemManualDaExecucao::class)
+
 package io.github.onofrematheus.piano.core.execucao
 
 import io.github.onofrematheus.piano.core.Recursos

@@ -120,12 +120,16 @@ data class ExecucaoSalva(
  *   antiga para a mais recente), ela conclui a fase pela regra de agora ([concluiCom]).
  *
  * Também resume o [resultado], codifica a [gravacao] no [FormatoMidiBruto] e preenche as versões.
- * Comprime os eventos: no app, chame fora da main thread. Para não esquecer o histórico, prefira
- * [RepositorioDeExecucoes.salvarDoModoEspera], que o lê do repositório.
+ * Comprime os eventos: chame fora da main thread.
+ *
+ * **No app, não chame esta função:** use [salvarDoModoEspera], que lê o histórico do repositório. Com
+ * um histórico errado (uma lista vazia, por exemplo), a marca de fase concluída sai errada sem aviso;
+ * por isso ela exige `@OptIn(MontagemManualDaExecucao::class)` ([MontagemManualDaExecucao]).
  *
  * O `:app` só informa o que é dele: a [versaoDoApp] (`BuildConfig.VERSION_NAME`), o nome do
  * [aparelhoMidi], o relógio de parede no início ([inicioEpochMs]) e se o piano desconectou.
  */
+@MontagemManualDaExecucao
 fun execucaoDoModoEspera(
     exercicio: String,
     fase: Fase,

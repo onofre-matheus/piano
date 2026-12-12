@@ -3,6 +3,7 @@ package io.github.onofrematheus.piano.dados
 import io.github.onofrematheus.piano.core.execucao.Execucao
 import io.github.onofrematheus.piano.core.execucao.ExecucaoSalva
 import io.github.onofrematheus.piano.core.execucao.MetadadosDaExecucao
+import io.github.onofrematheus.piano.core.execucao.MontagemManualDaExecucao
 import io.github.onofrematheus.piano.core.execucao.RepositorioDeExecucoes
 import io.github.onofrematheus.piano.core.execucao.lerResumoDoModoEspera
 import io.github.onofrematheus.piano.core.progressao.RegistroDeExecucao
@@ -26,6 +27,7 @@ class RepositorioRoom(
      * Recusa ([IllegalArgumentException]) eventos brutos acima de [MAXIMO_DE_BYTES_DOS_EVENTOS_BRUTOS]:
      * o banco os guardaria, mas [eventosBrutos] não conseguiria lê-los de volta.
      */
+    @MontagemManualDaExecucao
     override suspend fun salvar(execucao: Execucao): Long = withContext(io) {
         val tamanho = execucao.eventosBrutos.size
         require(tamanho <= MAXIMO_DE_BYTES_DOS_EVENTOS_BRUTOS) {

@@ -18,7 +18,11 @@ import io.github.onofrematheus.piano.core.progressao.progresso
  */
 interface RepositorioDeExecucoes {
 
-    /** Salva a [execucao] e devolve o id dela (crescente: uma salva depois tem id maior). */
+    /**
+     * Salva a [execucao] e devolve o id dela (crescente: uma salva depois tem id maior). No app, use
+     * [salvarDoModoEspera], que monta a execução com o histórico certo ([MontagemManualDaExecucao]).
+     */
+    @MontagemManualDaExecucao
     suspend fun salvar(execucao: Execucao): Long
 
     /** As execuções do [exercicio] na [fase], da mais antiga para a mais recente, sem os eventos brutos. */
@@ -45,11 +49,13 @@ suspend fun RepositorioDeExecucoes.progressoDoMundo(exercicio: String, progressa
 /**
  * Monta a execução de uma tentativa da [fase] no modo espera ([execucaoDoModoEspera]) com o histórico
  * da fase lido deste repositório, salva e a devolve como ficou salva (com o veredito e a marca de
- * fase concluída, para o relatório). Comprime os eventos brutos: no app, chame fora da main thread.
+ * fase concluída, para o relatório). **É a única forma de o app salvar uma execução.** Comprime os
+ * eventos brutos: chame fora da main thread.
  *
  * Supõe uma execução salva por vez (o app só avalia uma de cada vez): o histórico lido é o de antes
  * desta execução.
  */
+@OptIn(MontagemManualDaExecucao::class)
 suspend fun RepositorioDeExecucoes.salvarDoModoEspera(
     exercicio: String,
     fase: Fase,
