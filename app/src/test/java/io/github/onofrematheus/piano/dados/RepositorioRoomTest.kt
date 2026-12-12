@@ -2,6 +2,7 @@
 
 package io.github.onofrematheus.piano.dados
 
+import android.database.sqlite.SQLiteBlobTooBigException
 import androidx.room.Room
 import io.github.onofrematheus.piano.core.Recursos
 import io.github.onofrematheus.piano.core.alinhamento.AlinhadorModoEspera
@@ -169,6 +170,34 @@ class RepositorioRoomTest {
         assertTrue(erro is IllegalArgumentException)
         assertTrue(erro?.message.orEmpty().contains("$limite"))
         assertEquals(listOf(id), repositorio.historico("hanon-01", 1).map { it.id })
+    }
+
+    /**
+     * A contraprova do limite: uma linha com eventos brutos de cerca de 2,2 MB, posta direto pelo DAO
+     * (o repositório a recusaria), não volta do banco. Mostra que o Robolectric aplica o limite da
+     * CursorWindow do Android, e que o teste acima mede algo de verdade.
+     */
+    @Test
+    fun eventosBrutosAcimaDaCursorWindowNaoVoltamDoBanco() = runBlocking {
+        val execucao = tocar(dados.progressao().fase(1))
+        val id = banco.execucoes().inserir(
+            ExecucaoEntidade(
+                exercicio = execucao.exercicio,
+                fase = execucao.fase,
+                inicioEpochMs = execucao.inicioEpochMs,
+                situacao = execucao.situacao.codigo,
+                concluiuAFase = execucao.concluiuAFase,
+                resumoJson = execucao.resumo.paraJson(),
+                eventosBrutos = Random(4).nextBytes(2_200_000),
+                versaoDoApp = execucao.metadados.versaoDoApp,
+                aparelhoMidi = execucao.metadados.aparelhoMidi,
+                versaoDoFormato = execucao.metadados.versaoDoFormato,
+                versaoDasRegras = execucao.metadados.versaoDasRegras,
+                blocosPerdidos = execucao.metadados.blocosPerdidos,
+            ),
+        )
+        val erro = runCatching { repositorio.eventosBrutos(id) }.exceptionOrNull()
+        assertTrue("veio $erro", erro is SQLiteBlobTooBigException)
     }
 
     @Test
