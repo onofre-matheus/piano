@@ -30,9 +30,10 @@
   (status em vigor, mensagem começada com o instante e o primeiro dado, dados de mensagem do sistema a
   descartar, dentro de SysEx), com as combinações conferidas. `LeitorMidi(estadoInicial)` continua
   exatamente de onde outro leitor estava, e `LeitorMidi.estado()` não aloca no caso comum (só o running
-  status). Um teste começa a leitura em cada bloco de uma execução com running status, mensagens
-  divididas, SysEx, pitch bend e *active sensing* no meio de uma mensagem, e confere que os eventos são
-  os mesmos.
+  status): os estados prontos são indexados por um `Int` com sentinela, sem encaixotar os status acima
+  de 127 (um teste mede a alocação). Um teste começa a leitura em cada bloco de uma execução com
+  running status, mensagens divididas, SysEx, pitch bend e *active sensing* no meio de uma mensagem, e
+  confere que os eventos são os mesmos.
 
 ### 2. Onde se lê: na porta, e de novo na gravação
 - **`NoteSource` ganha `blocos: SharedFlow<BlocoRecebido>` ao lado de `eventos`.** Não "tudo vira bruto
@@ -64,6 +65,8 @@
   buracos na sequência: `blocosPerdidos` vai na gravação e nos metadados da execução.
 - Um bloco com sequência que não avança (fora de ordem, entre duas conexões) é gravado e não conta
   como perda.
+- **Uma execução com blocos perdidos não conta** (§6): o que se avaliou pode não ser o que o aluno
+  tocou.
 - Dimensão: um piano manda de poucos a algumas centenas de blocos por segundo (notas, meio-pedal,
   *active sensing* a cada 300 ms). 1024 blocos cobrem alguns segundos de um coletor parado. A posição
   da perda não é guardada, só o total.
@@ -88,6 +91,16 @@ Tudo em gzip; por dentro:
   bytes faltando ou sobrando.
 - Tamanho: uma execução sintética da fase 3 (64 notas, *active sensing*) ocupa cerca de 250 bytes; o
   Hanon completo, cerca de 700. Execuções reais (forças e tempos irregulares) devem ficar em poucos KB.
+- **Tetos.** A gravação descomprimida tem no máximo 8 MiB (`MAXIMO_DE_BYTES_DESCOMPRIMIDOS`): a
+  leitura para de descomprimir ali e recusa (um gzip corrompido não esgota a memória), e a escrita
+  recusa o que não conseguiria ler de volta. Cada bloco custa uns 9 bytes descomprimidos; 10 minutos a
+  300 blocos por segundo dão cerca de 1,6 MiB.
+- **BLOB e `CursorWindow`.** O Android lê cada linha numa `CursorWindow` de cerca de 2 MB; um BLOB
+  maior não volta do banco (`SQLiteBlobTooBigException`). O histórico não lê o BLOB; só
+  `eventosBrutos(id)` lê, um por vez. Comprimido, um bloco real deve custar uns 4 a 6 bytes: o
+  limite fica longe de execuções de poucos minutos. A parte C põe um teto na duração de uma execução
+  (por exemplo, 10 minutos, o que dá cerca de 1 MB comprimido no pior caso de 300 blocos por segundo)
+  e a encerra ao atingi-lo, antes de salvar.
 - Versão nova do formato = número novo; o app continua lendo as antigas.
 
 ### 5. Metadados de cada execução
@@ -98,41 +111,71 @@ quais execuções recalcular.
 
 ### 6. O que se guarda de cada execução
 - `Execucao`: exercício (`hanon-01`), fase, `inicioEpochMs` (relógio de parede, **só para a data no
-  histórico**; medir continua com o `instanteNs` dos eventos), aprovada, resumo, eventos brutos e
-  metadados. O acerto na primeira tentativa sai do resumo.
-- **Aprovada é a que o aluno viu**, pela regra da fase naquele momento. Se o `progression.json` mudar
-  depois, as execuções antigas não mudam de veredito.
+  histórico**; medir continua com o `instanteNs` dos eventos), **situação**, a marca **concluiu a
+  fase** (§7), resumo, eventos brutos e metadados. O acerto na primeira tentativa sai do resumo (não
+  há coluna para ele).
+- **Situação** (`SituacaoDaExecucao`): aprovada, reprovada ou **não conta**, com o motivo: eventos
+  perdidos (`blocosPerdidos > 0`) ou piano desconectado no meio (a parte C informa). Se as duas coisas
+  aconteceram, o motivo guardado é a desconexão. Quem decide é o `:core`, ao montar a execução
+  (`execucaoDoModoEspera`); a que não conta tem os eventos brutos guardados como as outras (regra 5).
+- **O veredito é permanente.** É o que o aluno viu, pela regra da fase naquele momento. Se o
+  `progression.json` mudar depois, as execuções antigas não mudam de situação, nem a marca de fase
+  concluída (§7).
 - `ResumoDoModoEspera`, em JSON com `"versao": 1` e `"modo": "espera"`: notas, acertadas na primeira, por
   mão e por grupo, teclas erradas, teclas antes de começar, repetições, mudanças de oitava, força média
   por dedo, coeficiente de variação por mão e a sincronia (só na fase que a informa, ou `null`). O que é
   de cada nota (tecla, força, instante) fica de fora: recalcula-se dos eventos brutos.
 - `execucaoDoModoEspera(...)` monta tudo isso no `:core`; o `:app` só informa a versão do app, o nome do
-  piano e o relógio de parede.
+  piano, o relógio de parede e se o piano desconectou.
 
-### 7. Progresso por mundo: calculado, sem tabela
-- `Progressao.progresso(historicoPorFase)` (no `:core`): a situação de cada fase (ADR 0004, §7) e a
-  **fase atual = a seguinte à maior fase concluída** (a 1 sem nenhuma; a última, se ela foi concluída).
-  Contar a partir da maior concluída, e não da primeira que falta, deixa avançar quem pular fases no
-  futuro (nivelamento, transferência entre mundos).
+### 7. Progresso por mundo: calculado, sem tabela, com a conclusão congelada
+- **Concluir a fase é decidido ao salvar.** Quando uma execução conclui a fase pela regra em vigor
+  naquele momento (a fase ainda não estava concluída e, com ela, há `execucoes_seguidas` aprovadas
+  seguidas), ela é gravada com a marca **concluiu a fase** (`Fase.concluiCom`). Só uma aprovada leva a
+  marca, e só a primeira que conclui.
+- **Fase concluída = existe uma execução dela com a marca.** Mudar `execucoes_seguidas` depois não tira
+  a fase de quem a concluiu (de 3 para 4) nem a dá retroativamente (de 3 para 2: as duas aprovadas
+  salvas antes não concluem; a próxima aprovada conclui). Assim "recuar não é perder" (PLANO §3) vale
+  também para mudanças nos dados.
+- **A contagem "N de 3"** (aprovadas seguidas) continua pela regra em vigor, e só interessa para a
+  fase ainda não concluída. Com a regra baixada, a contagem pode chegar a "2 de 2" numa fase ainda não
+  concluída (falta a próxima aprovada); a parte C precisa tratar esse caso no texto.
+- **"Não conta" não entra em nenhuma contagem**: não soma nem zera as aprovadas seguidas, nem as
+  reprovadas seguidas (as 3 reprovadas que trazem a sugestão de consolidar, PLANO §5).
+  `SituacaoDaFase` informa as duas contagens.
+- **Fase atual = a seguinte à maior fase concluída** (a 1 sem nenhuma; a última, se ela foi
+  concluída). Como a conclusão é permanente, a fase atual nunca volta. Recuo (tocar uma fase anterior
+  para consolidar) e nivelamento (começar mais adiante) vão precisar de um registro próprio: esta regra
+  não diz que os suporta.
+- **Os números das fases são permanentes:** as execuções guardam o número. Fases novas só entram no
+  fim; nunca se renumera nem se tira uma fase do meio. Números que não existem no `progression.json`
+  são ignorados, só como defesa.
 - O histórico de cada fase vem das execuções salvas, **na ordem em que foram salvas** (o id), não pelo
   relógio de parede, que o aluno pode mudar.
+- **Recalcular vereditos:** não se faz. O único recálculo admissível seria para corrigir um erro do
+  app, e só para dar uma fase, nunca para tirar, com aviso ao aluno; fica para quando for preciso. Os
+  eventos brutos e as versões (§5) permitem fazê-lo.
 - Por que não uma tabela `ProgressoMundo`: o progresso é função das execuções; uma tabela seria um
   segundo lugar para manter em dia, com risco de divergir, e precisaria de migração a cada regra nova.
-  A consulta é pequena (fase e aprovada de algumas centenas de linhas). Se surgir um estado que não sai
-  das execuções (o aluno escolher a fase à mão, por exemplo), cria-se a tabela com uma migração.
-- Fases que não existem mais no `progression.json` são ignoradas.
+  A consulta é pequena (fase, situação e marca de algumas centenas de linhas). Se surgir um estado que
+  não sai das execuções (recuo, nivelamento, o aluno escolher a fase à mão), cria-se a tabela com uma
+  migração.
 
 ### 8. Repositório: interface no `:core`, Room fino no `:app`
 - `RepositorioDeExecucoes` (`suspend`): `salvar`, `historico(exercicio, fase)` (sem os eventos brutos),
-  `eventosBrutos(id)` e `aprovacoesPorFase(exercicio)`. A fase atual é `progressoDoMundo(exercicio,
-  progressao)`, uma extensão no `:core` sobre a interface: a regra não pode ser sobrescrita pela
-  implementação.
+  `eventosBrutos(id)` e `registrosPorFase(exercicio)` (situação e marca de cada execução). Duas
+  extensões no `:core` sobre a interface, que a implementação não pode sobrescrever:
+  `progressoDoMundo(exercicio, progressao)` e `salvarDoModoEspera(...)`, que lê o histórico da fase,
+  monta a execução (veredito e marca) e salva. Supõe uma execução salva por vez.
 - Testes do `:core` com um repositório em memória; as funções `suspend` rodam sem a biblioteca de
   corrotinas (um `rodar { }` de teste).
 - No `:app`: Room 2.8.5, uma tabela `execucao` (colunas com nome fixo; índice em `exercicio, fase`;
-  eventos brutos em BLOB; o histórico não carrega o BLOB). `RepositorioRoom` faz tudo em
-  `Dispatchers.IO`, inclusive o JSON do resumo. `DadosDoNucleo` lê o `progression.json` uma vez, também
-  em `Dispatchers.IO`. Os dois ficam no `PianoCoachApp`, criados sob demanda; montar o banco não faz IO.
+  eventos brutos em BLOB; o histórico não carrega o BLOB). A situação vai como texto
+  (`SituacaoDaExecucao.codigo`: `aprovada`, `reprovada`, `nao_conta_eventos_perdidos`,
+  `nao_conta_piano_desconectado`); um código desconhecido é recusado na leitura. `RepositorioRoom` faz
+  tudo em `Dispatchers.IO`, inclusive o JSON do resumo. `DadosDoNucleo` lê o `progression.json` uma
+  vez, também em `Dispatchers.IO`. Os dois ficam no `PianoCoachApp`, criados sob demanda; montar o
+  banco não faz IO.
 - Sem `Config` (latência): é da Iteração 3.
 
 ### 9. Build: KSP com o Kotlin embutido do AGP 9
@@ -143,16 +186,22 @@ quais execuções recalcular.
   (`symbol-processing-gradle-plugin`, do Maven Central), e o `:app` aplica `id("com.google.devtools.ksp")`
   sem versão. Assim um build sem SDK não precisa resolvê-lo, e ele fica no mesmo classpath do AGP e do
   Kotlin, como a documentação do AGP 9 recomenda para escolher a versão do KSP.
-- `ksp { arg("room.schemaLocation", "app/schemas") }`, com `exportSchema = true`. O esquema de cada versão
-  do banco é versionado no git, e um passo do CI falha se o esquema gerado não for o versionado
-  (mostra o arquivo gerado no log). Nunca `fallbackToDestructiveMigration`.
+- O esquema é exportado pelo **plugin do Room** (`androidx.room`, `room-gradle-plugin` 2.8.5), também no
+  `buildscript` da raiz só com o `:app`: `room { schemaDirectory(app/schemas) }`, com
+  `exportSchema = true`. O plugin configura o KSP (no lugar do argumento `room.schemaLocation`). O
+  esquema de cada versão do banco é versionado no git, e um passo do CI falha se o esquema gerado não
+  for o versionado (mostra o arquivo gerado no log). Nunca `fallbackToDestructiveMigration`.
+- O esquema da versão 1 mudou antes de qualquer banco existir (nenhum caminho do app abre o banco até
+  a parte C): sem migração. Daqui em diante, mudar o esquema exige subir a versão.
 
 ### 10. Teste do Room de verdade
 - `RepositorioRoomTest` (Robolectric 4.18.1, JUnit 4, banco em memória) em `:app:testDebugUnitTest`, um
-  passo novo do CI. Confere ida e volta de todos os campos, a ordem do histórico, os eventos brutos que
-  reproduzem a execução e a fase atual vinda do banco.
-- `@Config(sdk = [35])`: no Robolectric, as APIs 36 e 37 exigem Java 21, e o CI usa o JDK 17.
-  `application = Application::class`: o `PianoCoachApp` abriria o MIDI ao iniciar.
+  passo novo do CI. Confere ida e volta de todos os campos e de cada situação, a ordem do histórico, os
+  eventos brutos que reproduzem a execução e a fase atual vinda do banco, com a marca de fase
+  concluída.
+- `src/test/resources/robolectric.properties`, para todos os testes do `:app`: `sdk=35` (no
+  Robolectric, as APIs 36 e 37 exigem Java 21, e o CI usa o JDK 17) e
+  `application=android.app.Application` (o `PianoCoachApp` abriria o MIDI ao iniciar).
 - O Robolectric baixa o `android-all` do Maven Central na primeira execução do CI.
 
 ## O que diverge da recomendação inicial
@@ -164,11 +213,16 @@ quais execuções recalcular.
 - **Blocos perdidos também no formato**, não só nos metadados: a gravação se descreve sozinha.
 - **Delta com sinal** (*zigzag*): o primeiro bloco pode chegar antes do início, e os instantes de
   blocos seguidos podem voltar (o instante 0 do `onSend` vira o `System.nanoTime()` da hora).
+- **Depois das revisões (professor e senior):** a situação "não conta" no lugar do booleano
+  `aprovada`; a conclusão da fase congelada na execução que a concluiu; sem a coluna
+  `acerto_primeira`; tetos de tamanho; o plugin do Room; o Robolectric configurado por arquivo.
 
 ## Consequências
 - A parte C grava assim: no início, `GravadorMidi(System.nanoTime())` e coleta de `blocos`; cada bloco
-  vai ao gravador, e os eventos que ele devolve vão ao alinhador; no fim, `execucaoDoModoEspera(...)`
-  (fora da main thread: comprime) e `repositorio.salvar(...)`.
+  vai ao gravador, e os eventos que ele devolve vão ao alinhador; no fim (ou no teto de duração),
+  `repositorio.salvarDoModoEspera(...)` fora da main thread (comprime), dizendo se o piano desconectou
+  no meio. O relatório mostra a situação devolvida; a que não conta precisa de um texto próprio no
+  `feedback_pt.json`.
 - Na versão de teste, o teclado virtual e o piano têm sequências separadas: uma execução deve gravar
   de uma fonte só. Juntar as duas num `merge` faria o gravador contar perdas falsas (o salto de uma
   sequência para a outra).
@@ -178,14 +232,21 @@ quais execuções recalcular.
 - **KSP e Kotlin novos:** o KSP 2.3.15 com o Kotlin 2.5.0 e o Kotlin embutido do AGP 9.5 é uma
   combinação recente; uma versão nova de um deles pode quebrar o build. O CI mostra.
 - **Perda no meio da execução:** com perdas, o que foi avaliado ao vivo é o que se gravou (a mesma
-  leitura), mas faltam blocos dos dois; a execução fica marcada (`blocosPerdidos > 0`). A parte C decide
-  se uma execução assim conta para a aprovação.
+  leitura), mas faltam blocos dos dois; a execução não conta. Se as perdas forem frequentes num
+  celular lento, o aluno veria muitas execuções que não contam; o teste no piano real vai dizer se o
+  buffer de 1024 basta.
 - **Desconexão no meio da execução:** uma conexão nova recomeça o leitor da porta, mas a gravação
-  continua com o leitor dela. Pelo USB, as mensagens costumam chegar completas (o USB-MIDI 1.0 manda
-  cada mensagem num pacote, com o status), então na prática não muda nada. A US-03 decide pausar ou
-  descartar.
-- **Aprovada guardada:** se o `progression.json` mudar, o progresso continua pelo veredito antigo. Se um
-  dia for preciso reavaliar, o acerto na primeira tentativa está no resumo de cada execução.
+  continua com o leitor dela; a mensagem cortada é abandonada no primeiro status da conexão nova
+  (testado). Pelo USB, as mensagens chegam completas e com o status (o USB-MIDI 1.0 manda cada mensagem
+  num pacote), então na prática não muda nada. A execução não conta; a US-03 decide se pausa ou
+  descarta.
+- **Veredito e conclusão permanentes:** se o `progression.json` mudar, as execuções antigas e as fases
+  concluídas continuam como estavam (§7). Um erro do app que tenha reprovado execuções boas só se
+  corrige com um recálculo a favor do aluno, com aviso, ainda não implementado.
+- **Fase concluída sem execução na fase atual:** a regra só olha a maior fase concluída. Enquanto não
+  houver recuo nem nivelamento, não há como chegar a isso; com eles, o registro próprio (§7) decide.
 - **Esquema exportado:** um esquema mudado sem subir a versão do banco quebraria a abertura do banco
   instalado; o passo do CI pega a diferença, mas a migração e o teste dela continuam sendo trabalho de
   quem mudar a entidade.
+- **Tamanho do BLOB:** sem o teto de duração da parte C, uma execução esquecida aberta por horas
+  poderia passar dos 2 MB da `CursorWindow` (ou dos 8 MiB do formato, e não ser salva).
