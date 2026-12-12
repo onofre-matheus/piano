@@ -132,4 +132,22 @@ class FormatoMidiBrutoTest {
         // Perdidos negativo (o bit de sinal ligado).
         assertTrue("perdidos negativo" in erro(gzip(cabecalho + corpo(0, 0, 0, 0) + ByteArray(9) { 0xFF.toByte() } + corpo(0x01, 0))))
     }
+
+    @Test
+    fun `gravacao grande demais e recusada nos dois sentidos`() {
+        val maximo = FormatoMidiBruto.MAXIMO_DE_BYTES_DESCOMPRIMIDOS
+        // Um gzip pequeno que se expande além do máximo: a leitura para antes de descomprimir tudo.
+        val bomba = gzip(corpo('P'.code, 'C'.code, 'M'.code, 'B'.code, 1) + ByteArray(maximo))
+        assertTrue(bomba.size < 20_000, "o gzip ocupou ${bomba.size} bytes")
+        assertTrue("passa de $maximo bytes descomprimida" in erro(bomba))
+
+        // Gravar só o que se consegue ler de volta.
+        val blocoMaximo = ByteArray(FormatoMidiBruto.MAXIMO_DE_BYTES_POR_BLOCO) { 0x40 }
+        val quantosCabem = maximo / (blocoMaximo.size + 4) // 4 bytes: delta e tamanho de cada bloco
+        val noLimite = GravacaoMidi(EstadoDoLeitorMidi.INICIAL, List(quantosCabem) { BlocoMidi(blocoMaximo, it.toLong()) })
+        assertEquals(quantosCabem, idaEVolta(noLimite).blocos.size)
+        val demais = GravacaoMidi(EstadoDoLeitorMidi.INICIAL, List(quantosCabem + 1) { BlocoMidi(blocoMaximo, it.toLong()) })
+        val recusa = assertFailsWith<IllegalArgumentException> { FormatoMidiBruto.codificar(demais) }
+        assertTrue("o máximo é $maximo" in recusa.message.orEmpty())
+    }
 }

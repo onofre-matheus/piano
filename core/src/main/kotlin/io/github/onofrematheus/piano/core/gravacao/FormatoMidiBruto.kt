@@ -41,6 +41,14 @@ object FormatoMidiBruto {
     /** Tamanho máximo de um bloco. Um `onSend` do Android traz no máximo cerca de 1 KiB. */
     const val MAXIMO_DE_BYTES_POR_BLOCO = 65_536
 
+    /**
+     * Tamanho máximo da gravação descomprimida: 8 MiB. [decodificar] não descomprime além disso (um
+     * gzip corrompido ou forjado poderia se expandir até esgotar a memória), e [codificar] recusa o
+     * que não conseguiria ler de volta. Uma execução real fica muito abaixo: 10 minutos a 300 blocos
+     * por segundo dão cerca de 1,6 MiB descomprimidos (docs/decisoes/0005-execucoes-salvas.md).
+     */
+    const val MAXIMO_DE_BYTES_DESCOMPRIMIDOS = 8 * 1024 * 1024
+
     private val ASSINATURA = byteArrayOf('P'.code.toByte(), 'C'.code.toByte(), 'M'.code.toByte(), 'B'.code.toByte())
 
     private const val MENSAGEM_COMECADA = 1
@@ -65,19 +73,17 @@ object FormatoMidiBruto {
             corpo.write(bloco.bytes)
             anterior = bloco.instanteNs
         }
+        require(corpo.size() <= MAXIMO_DE_BYTES_DESCOMPRIMIDOS) {
+            "Gravação com ${corpo.size()} bytes descomprimidos; o máximo é $MAXIMO_DE_BYTES_DESCOMPRIMIDOS"
+        }
         val comprimido = ByteArrayOutputStream()
-        GZIPOutputStream(comprimido).use { it.write(corpo.toByteArray()) }
+        GZIPOutputStream(comprimido).use { corpo.writeTo(it) }
         return comprimido.toByteArray()
     }
 
     /** A gravação guardada em [bytes]; [GravacaoInvalidaException] se eles não forem uma. */
     fun decodificar(bytes: ByteArray): GravacaoMidi {
-        val corpo = try {
-            GZIPInputStream(bytes.inputStream()).use { it.readBytes() }
-        } catch (e: IOException) {
-            throw GravacaoInvalidaException("Gravação inválida: não é um gzip íntegro (${e.message})", e)
-        }
-        val leitura = Leitura(corpo)
+        val leitura = Leitura(descomprimir(bytes))
         try {
             val assinatura = leitura.bytes(ASSINATURA.size)
             if (!assinatura.contentEquals(ASSINATURA)) {
@@ -112,6 +118,29 @@ object FormatoMidiBruto {
         } catch (e: ArithmeticException) {
             throw GravacaoInvalidaException("Gravação inválida: instante fora do intervalo", e)
         }
+    }
+
+    /** Descomprime [bytes] até [MAXIMO_DE_BYTES_DESCOMPRIMIDOS]; além disso, a gravação é recusada. */
+    private fun descomprimir(bytes: ByteArray): ByteArray {
+        val corpo = ByteArrayOutputStream()
+        try {
+            GZIPInputStream(bytes.inputStream()).use { entrada ->
+                val trecho = ByteArray(8192)
+                while (true) {
+                    val lidos = entrada.read(trecho)
+                    if (lidos < 0) break
+                    if (corpo.size() + lidos > MAXIMO_DE_BYTES_DESCOMPRIMIDOS) {
+                        throw GravacaoInvalidaException(
+                            "Gravação inválida: passa de $MAXIMO_DE_BYTES_DESCOMPRIMIDOS bytes descomprimida",
+                        )
+                    }
+                    corpo.write(trecho, 0, lidos)
+                }
+            }
+        } catch (e: IOException) {
+            throw GravacaoInvalidaException("Gravação inválida: não é um gzip íntegro (${e.message})", e)
+        }
+        return corpo.toByteArray()
     }
 
     private fun escreverEstado(saida: ByteArrayOutputStream, estado: EstadoDoLeitorMidi) {
