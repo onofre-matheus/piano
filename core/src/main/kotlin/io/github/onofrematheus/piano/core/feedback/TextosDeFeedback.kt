@@ -63,7 +63,6 @@ enum class Texto(val chave: String, vararg marcadores: String) {
     APROVADA("relatorio.aprovada"),
     REPROVADA("relatorio.reprovada"),
     REPROVADA_POR_UMA("relatorio.reprovada_por_uma"),
-    NAO_CONTA("relatorio.nao_conta"),
     ACERTOS("relatorio.acertos", "acertos", "total"),
     ONDE_ERROU("relatorio.onde_errou", "repeticoes"),
     NA_REPETICAO("relatorio.na_repeticao", "repeticao"),

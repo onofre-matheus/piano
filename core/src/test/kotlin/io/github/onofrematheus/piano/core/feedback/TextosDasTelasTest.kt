@@ -1,0 +1,107 @@
+package io.github.onofrematheus.piano.core.feedback
+
+import io.github.onofrematheus.piano.core.Recursos
+import io.github.onofrematheus.piano.core.exercicios.gerarNotas
+import io.github.onofrematheus.piano.core.exercicios.lerExercicio
+import io.github.onofrematheus.piano.core.model.Trecho
+import io.github.onofrematheus.piano.core.progressao.RegistroDeExecucao
+import io.github.onofrematheus.piano.core.progressao.SituacaoDaExecucao.Aprovada
+import io.github.onofrematheus.piano.core.progressao.SituacaoDaFase
+import io.github.onofrematheus.piano.core.progressao.lerProgressao
+import io.github.onofrematheus.piano.core.progressao.progresso
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
+
+/** Os textos das telas Início e Preparação, e as linhas de fase e progresso. */
+class TextosDasTelasTest {
+
+    private val hanon1 = lerExercicio(Recursos.lerTexto(Recursos.HANON_01))
+    private val progressao = lerProgressao(Recursos.lerTexto(Recursos.PROGRESSAO))
+    private val textos = lerTextosDeFeedback(Recursos.lerTexto(Recursos.FEEDBACK))
+
+    private val concluiu = RegistroDeExecucao(Aprovada, concluiuAFase = true)
+
+    @Test
+    fun `o bloco Hoje do Inicio mostra a fase atual e as aprovadas seguidas`() {
+        val nenhuma = textos.inicio(1, hanon1, progressao.progresso(emptyMap()), progressao.fases)
+        assertEquals(
+            TextoDoInicio(
+                mundo = "Mundo 1 · Hanon nº 1",
+                faseAtual = OpcaoDeFase(1, "Fase 1 · Reconhecimento"),
+                maos = "Mão direita",
+                progresso = "Aprovadas seguidas: 0 de 3",
+                todasConcluidas = null,
+                revisar = emptyList(),
+            ),
+            nenhuma,
+        )
+
+        val naFase3 = progressao.progresso(mapOf(1 to listOf(concluiu), 2 to listOf(concluiu), 3 to listOf(RegistroDeExecucao(Aprovada))))
+        val inicio = textos.inicio(1, hanon1, naFase3, progressao.fases)
+        assertEquals(OpcaoDeFase(3, "Fase 3 · Encaixe"), inicio.faseAtual)
+        assertEquals("Mãos juntas", inicio.maos)
+        assertEquals("Aprovadas seguidas: 1 de 3", inicio.progresso)
+    }
+
+    @Test
+    fun `com as fases todas concluidas, o Inicio oferece revisar cada uma`() {
+        val todas = progressao.progresso(mapOf(1 to listOf(concluiu), 2 to listOf(concluiu), 3 to listOf(concluiu)))
+        val inicio = textos.inicio(1, hanon1, todas, progressao.fases)
+        assertNull(inicio.faseAtual)
+        assertNull(inicio.maos)
+        assertNull(inicio.progresso)
+        assertEquals("Fases 1 a 3 concluídas. Revise à vontade; as próximas chegam numa versão futura.", inicio.todasConcluidas)
+        assertEquals(
+            listOf(OpcaoDeFase(1, "Fase 1 · Reconhecimento"), OpcaoDeFase(2, "Fase 2 · Espelho"), OpcaoDeFase(3, "Fase 3 · Encaixe")),
+            inicio.revisar,
+        )
+    }
+
+    @Test
+    fun `a linha do progresso`() {
+        assertEquals("Aprovadas seguidas: 2 de 3", textos.linhaDoProgresso(SituacaoDaFase(2, 0, 3, concluida = false)))
+        // A regra mudou (execucoes_seguidas baixou) e a fase ainda não foi concluída: a próxima conclui.
+        assertEquals(
+            "Aprovadas seguidas: 3 de 2. A próxima aprovada conclui a fase.",
+            textos.linhaDoProgresso(SituacaoDaFase(3, 0, 2, concluida = false)),
+        )
+        assertEquals("Revisão: esta fase já está concluída.", textos.linhaDoProgresso(SituacaoDaFase(1, 0, 3, concluida = true)))
+    }
+
+    @Test
+    fun `a Preparacao diz o que tocar no livro, sem metronomo, como tocar e por onde comecar`() {
+        val fase1 = progressao.fase(1)
+        val notas = gerarNotas(hanon1, fase1.trecho, fase1.maos)
+        assertEquals(
+            TextoDaPreparacao(
+                titulo = "Fase 1 · Reconhecimento",
+                maos = "Mão direita",
+                revisao = null,
+                oQueTocar = "No livro: o padrão do primeiro grupo (as 8 primeiras notas), 4 vezes seguidas.",
+                semMetronomo = "Sem metrônomo: o app espera cada nota.",
+                contraTensao = "Devagar, sem pressa. Dedos perto das teclas, punho e ombros soltos. Depois de tocar, deixe a " +
+                    "tecla subir; não precisa apertar o fundo.",
+                comece = "Comece quando quiser, pelo dó.",
+            ),
+            textos.preparacao(fase1, hanon1, notas, SituacaoDaFase(0, 0, 3, concluida = false)),
+        )
+        val fase3 = progressao.fase(3)
+        val revisao = textos.preparacao(fase3, hanon1, gerarNotas(hanon1, fase3.trecho, fase3.maos), SituacaoDaFase(0, 0, 3, concluida = true))
+        assertEquals("Fase 3 · Encaixe", revisao.titulo)
+        assertEquals("Mãos juntas", revisao.maos)
+        assertEquals("Revisão: esta fase já está concluída.", revisao.revisao)
+        assertEquals("Fase 3 · Mãos juntas", textos.faseEMaos(fase3))
+        assertEquals("Fase 2 · Mão esquerda", textos.faseEMaos(progressao.fase(2)))
+    }
+
+    @Test
+    fun `os textos do modo espera so existem para o trecho do primeiro grupo`() {
+        val subida = progressao.fase(1).copy(trecho = Trecho.Subida)
+        val erro = assertFailsWith<IllegalArgumentException> {
+            textos.preparacao(subida, hanon1, gerarNotas(hanon1, subida.trecho, subida.maos), SituacaoDaFase(0, 0, 3, false))
+        }
+        assertEquals(true, erro.message?.contains("primeiro_grupo"))
+    }
+}

@@ -57,7 +57,6 @@
     "aprovada": "Aprovada",
     "reprovada": "Não aprovada",
     "reprovada_por_uma": "Não aprovada: faltou uma nota",
-    "nao_conta": "Não conta",
     "acertos": "{acertos} de {total} notas de primeira.",
     "onde_errou": "Onde errou: {repeticoes} repetição.",
     "na_repeticao": "na {repeticao}ª",
