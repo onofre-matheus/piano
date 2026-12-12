@@ -71,14 +71,13 @@ class Mundo(
         TentativaNoModoEspera(exercicio.id, fase, notas(fase), textos, progressao, situacaoAntes, inicioNs)
 
     /**
-     * O relatório da execução [salva] (que conta), com a situação da fase já depois dela, lida do
-     * [repositorio]; `null` para a que não conta, que não tem relatório.
+     * O relatório da execução [salva] (que conta), com a [situacaoDepois] da fase (já contando a
+     * execução, de [progresso]); `null` para a que não conta, que não tem relatório.
      */
-    suspend fun relatorio(repositorio: RepositorioDeExecucoes, salva: ExecucaoSalva, usouOPedal: Boolean): Relatorio? {
+    fun relatorio(salva: ExecucaoSalva, situacaoDepois: SituacaoDaFase, usouOPedal: Boolean): Relatorio? {
         if (salva.situacao is SituacaoDaExecucao.NaoConta) return null
         val fase = progressao.fase(salva.fase)
-        val depois = progresso(repositorio).situacoes.getValue(fase.numero)
-        return textos.relatorioDoModoEspera(fase, progressao, salva, depois, usouOPedal)
+        return textos.relatorioDoModoEspera(fase, progressao, salva, situacaoDepois, usouOPedal)
     }
 
     companion object {

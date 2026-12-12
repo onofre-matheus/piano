@@ -1,5 +1,6 @@
 package io.github.onofrematheus.piano.core.sessao
 
+import io.github.onofrematheus.piano.core.execucao.ExecucaoSalva
 import io.github.onofrematheus.piano.core.execucao.RepositorioEmMemoria
 import io.github.onofrematheus.piano.core.execucao.rodar
 import io.github.onofrematheus.piano.core.gravacao.FormatoMidiBruto
@@ -41,6 +42,10 @@ class TentativaNoModoEsperaTest {
     private fun tentativa(numero: Int, situacao: SituacaoDaFase = nenhuma) =
         mundo.novaTentativa(mundo.progressao.fase(numero), situacao, inicioNs)
 
+    /** O relatório como o app o monta: com a situação da fase lida depois de salvar. */
+    private suspend fun relatorio(salva: ExecucaoSalva, usouOPedal: Boolean) =
+        mundo.relatorio(salva, mundo.progresso(repositorio).situacoes.getValue(salva.fase), usouOPedal)
+
     private fun TentativaNoModoEspera.tocando() = assertIs<EstadoDaTentativa.Tocando>(estado)
 
     @Test
@@ -63,7 +68,7 @@ class TentativaNoModoEsperaTest {
         val salva = paraSalvar.salvarEm(repositorio, 1_765_500_000_000, "build-42", "Digital Piano")
         assertEquals(SituacaoDaExecucao.Aprovada, salva.situacao)
         assertEquals(32, salva.resumo.acertadasNaPrimeira)
-        val relatorio = assertNotNull(mundo.relatorio(repositorio, salva, paraSalvar.usouOPedal))
+        val relatorio = assertNotNull(relatorio(salva, paraSalvar.usouOPedal))
         assertEquals("Aprovada", relatorio.titulo)
         assertEquals(listOf("Aprovadas seguidas: 1 de 3"), relatorio.progresso)
     }
@@ -98,7 +103,7 @@ class TentativaNoModoEsperaTest {
         assertEquals(SituacaoDaExecucao.NaoConta(MotivoDeNaoContar.EVENTOS_PERDIDOS), salva.situacao)
         assertTrue(salva.resumo.notas < 32)
         assertEquals(1, salva.metadados.blocosPerdidos)
-        assertNull(mundo.relatorio(repositorio, salva, usouOPedal = false))
+        assertNull(relatorio(salva, usouOPedal = false))
     }
 
     @Test
@@ -211,7 +216,7 @@ class TentativaNoModoEsperaTest {
         val salva = paraSalvar.salvarEm(repositorio, 0, "build-42", null)
         assertEquals(
             "Você usou o pedal. O Hanon é tocado sem pedal: deixe o pé fora dele.",
-            assertNotNull(mundo.relatorio(repositorio, salva, paraSalvar.usouOPedal)).dicaPrincipal,
+            assertNotNull(relatorio(salva, paraSalvar.usouOPedal)).dicaPrincipal,
         )
     }
 }
