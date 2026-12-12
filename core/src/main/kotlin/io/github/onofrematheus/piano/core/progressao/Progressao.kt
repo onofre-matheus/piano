@@ -64,3 +64,36 @@ fun Fase.situacao(historico: List<Boolean>): SituacaoDaFase {
     }
     return SituacaoDaFase(seguidas, exigidas, concluida)
 }
+
+/**
+ * Onde o aluno está num mundo (um exercício), calculado a partir das execuções salvas
+ * (docs/decisoes/0005-execucoes-salvas.md): não há uma tabela de progresso para manter em dia.
+ *
+ * - [faseAtual]: a fase seguinte à **maior fase concluída**; a fase 1 se nenhuma foi concluída; a
+ *   última, se ela foi concluída. Contar a partir da maior concluída (e não da primeira que falta)
+ *   deixa avançar quem pular fases no futuro (nivelamento, transferência entre mundos).
+ * - [situacoes]: a [SituacaoDaFase] de cada fase da progressão, pelo número.
+ * - [ultimaFaseConcluida]: a última fase que existe foi concluída (hoje, a 3; o mundo só fica
+ *   "dominado" com a fase 6, que ainda não existe).
+ */
+data class ProgressoDoMundo(
+    val faseAtual: Fase,
+    val situacoes: Map<Int, SituacaoDaFase>,
+    val ultimaFaseConcluida: Boolean,
+)
+
+/**
+ * O progresso no mundo dado o histórico de cada fase: para cada número de fase, aprovada (`true`) ou
+ * reprovada (`false`) em cada execução, da mais antiga para a mais recente. Fases sem execução
+ * podem faltar. Números de fase que não existem nesta progressão são ignorados (uma fase tirada do
+ * `progression.json` não apaga as execuções, mas também não conta).
+ */
+fun Progressao.progresso(historicoPorFase: Map<Int, List<Boolean>>): ProgressoDoMundo {
+    val situacoes = fases.associate { it.numero to it.situacao(historicoPorFase[it.numero].orEmpty()) }
+    val maiorConcluida = fases.lastOrNull { situacoes.getValue(it.numero).concluida }
+    val faseAtual = when (maiorConcluida) {
+        null -> fases.first()
+        else -> proxima(maiorConcluida) ?: maiorConcluida
+    }
+    return ProgressoDoMundo(faseAtual, situacoes, ultimaFaseConcluida = situacoes.getValue(fases.last().numero).concluida)
+}
