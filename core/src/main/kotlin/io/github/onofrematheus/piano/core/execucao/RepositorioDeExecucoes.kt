@@ -1,13 +1,17 @@
 package io.github.onofrematheus.piano.core.execucao
 
+import io.github.onofrematheus.piano.core.alinhamento.ResultadoModoEspera
+import io.github.onofrematheus.piano.core.gravacao.GravacaoMidi
+import io.github.onofrematheus.piano.core.model.Fase
 import io.github.onofrematheus.piano.core.progressao.Progressao
 import io.github.onofrematheus.piano.core.progressao.ProgressoDoMundo
+import io.github.onofrematheus.piano.core.progressao.RegistroDeExecucao
 import io.github.onofrematheus.piano.core.progressao.progresso
 
 /**
  * Onde as execuções ficam guardadas. No app, o Room (em `Dispatchers.IO`); nos testes do `:core`,
- * uma lista em memória. As regras (aprovação, progresso) ficam no `:core`; a implementação só guarda
- * e devolve (docs/decisoes/0005-execucoes-salvas.md).
+ * uma lista em memória. As regras (veredito, conclusão da fase, progresso) ficam no `:core`; a
+ * implementação só guarda e devolve (docs/decisoes/0005-execucoes-salvas.md).
  *
  * "Da mais antiga para a mais recente" é a ordem em que as execuções foram salvas, não o relógio de
  * parede (que o aluno pode mudar).
@@ -24,10 +28,11 @@ interface RepositorioDeExecucoes {
     suspend fun eventosBrutos(id: Long): ByteArray?
 
     /**
-     * Para cada fase do [exercicio] com alguma execução, se cada uma foi aprovada, da mais antiga para
-     * a mais recente. É o que a regra de progresso usa ([progressoDoMundo]).
+     * Para cada fase do [exercicio] com alguma execução, o [RegistroDeExecucao] de cada uma (situação e
+     * se concluiu a fase), da mais antiga para a mais recente. É o que a regra de progresso usa
+     * ([progressoDoMundo]).
      */
-    suspend fun aprovacoesPorFase(exercicio: String): Map<Int, List<Boolean>>
+    suspend fun registrosPorFase(exercicio: String): Map<Int, List<RegistroDeExecucao>>
 }
 
 /**
@@ -35,4 +40,36 @@ interface RepositorioDeExecucoes {
  * `:core` ([progresso]) sobre as execuções salvas: o progresso não é guardado à parte.
  */
 suspend fun RepositorioDeExecucoes.progressoDoMundo(exercicio: String, progressao: Progressao): ProgressoDoMundo =
-    progressao.progresso(aprovacoesPorFase(exercicio))
+    progressao.progresso(registrosPorFase(exercicio))
+
+/**
+ * Monta a execução de uma tentativa da [fase] no modo espera ([execucaoDoModoEspera]) com o histórico
+ * da fase lido deste repositório, salva e a devolve como ficou salva (com o veredito e a marca de
+ * fase concluída, para o relatório). Comprime os eventos brutos: no app, chame fora da main thread.
+ *
+ * Supõe uma execução salva por vez (o app só avalia uma de cada vez): o histórico lido é o de antes
+ * desta execução.
+ */
+suspend fun RepositorioDeExecucoes.salvarDoModoEspera(
+    exercicio: String,
+    fase: Fase,
+    inicioEpochMs: Long,
+    resultado: ResultadoModoEspera,
+    gravacao: GravacaoMidi,
+    versaoDoApp: String,
+    aparelhoMidi: String?,
+    pianoDesconectou: Boolean,
+): ExecucaoSalva {
+    val execucao = execucaoDoModoEspera(
+        exercicio = exercicio,
+        fase = fase,
+        inicioEpochMs = inicioEpochMs,
+        resultado = resultado,
+        gravacao = gravacao,
+        versaoDoApp = versaoDoApp,
+        aparelhoMidi = aparelhoMidi,
+        pianoDesconectou = pianoDesconectou,
+        historicoDaFase = registrosPorFase(exercicio)[fase.numero].orEmpty(),
+    )
+    return execucao.salva(salvar(execucao))
+}

@@ -6,7 +6,11 @@ import io.github.onofrematheus.piano.core.gravacao.FormatoMidiBruto
 import io.github.onofrematheus.piano.core.gravacao.GravacaoMidi
 import io.github.onofrematheus.piano.core.model.Fase
 import io.github.onofrematheus.piano.core.model.Modo
-import io.github.onofrematheus.piano.core.progressao.aprova
+import io.github.onofrematheus.piano.core.progressao.MotivoDeNaoContar
+import io.github.onofrematheus.piano.core.progressao.RegistroDeExecucao
+import io.github.onofrematheus.piano.core.progressao.SituacaoDaExecucao
+import io.github.onofrematheus.piano.core.progressao.concluiCom
+import io.github.onofrematheus.piano.core.progressao.situacaoDaExecucao
 
 /**
  * De onde veio uma execução e com que versões ela foi gravada e avaliada: o que é preciso para
@@ -39,8 +43,9 @@ data class MetadadosDaExecucao(
  * - [exercicio]: o id do exercício (o mundo), como `hanon-01`.
  * - [inicioEpochMs]: o relógio de parede no início, **só para a data no histórico**. Medir a execução
  *   continua com os instantes do `System.nanoTime()`, dentro dos eventos brutos.
- * - [aprovada]: o que o aluno viu no relatório, pela regra da fase naquele momento. Não é recalculado
- *   se o `progression.json` mudar depois.
+ * - [situacao]: aprovada, reprovada ou não conta; o que o aluno viu no relatório, pela regra da fase
+ *   naquele momento. É permanente: não é recalculada se o `progression.json` mudar depois.
+ * - [concluiuAFase]: esta execução concluiu a fase (também permanente; ver [concluiCom]).
  * - [resumo]: o que o relatório e o histórico mostram.
  * - [eventosBrutos]: a [GravacaoMidi] no [FormatoMidiBruto] (comprimida).
  */
@@ -48,11 +53,15 @@ data class Execucao(
     val exercicio: String,
     val fase: Int,
     val inicioEpochMs: Long,
-    val aprovada: Boolean,
+    val situacao: SituacaoDaExecucao,
+    val concluiuAFase: Boolean,
     val resumo: ResumoDoModoEspera,
     val eventosBrutos: ByteArray,
     val metadados: MetadadosDaExecucao,
 ) {
+    /** O que a progressão usa desta execução (confere que só uma aprovada conclui a fase). */
+    val registro: RegistroDeExecucao = RegistroDeExecucao(situacao, concluiuAFase)
+
     init {
         require(exercicio.isNotBlank()) { "Execução sem exercício" }
         require(fase >= 1) { "Fase deve ser pelo menos 1: $fase" }
@@ -62,18 +71,24 @@ data class Execucao(
     /** Fração das notas tocadas na primeira tentativa (do [resumo]). */
     val acertoPrimeira: Double get() = resumo.acertoPrimeira
 
+    /** Esta execução depois de salva com o [id] (sem os eventos brutos). */
+    fun salva(id: Long): ExecucaoSalva =
+        ExecucaoSalva(id, exercicio, fase, inicioEpochMs, situacao, concluiuAFase, resumo, metadados)
+
     override fun equals(other: Any?): Boolean =
         other is Execucao &&
             exercicio == other.exercicio &&
             fase == other.fase &&
             inicioEpochMs == other.inicioEpochMs &&
-            aprovada == other.aprovada &&
+            situacao == other.situacao &&
+            concluiuAFase == other.concluiuAFase &&
             resumo == other.resumo &&
             eventosBrutos.contentEquals(other.eventosBrutos) &&
             metadados == other.metadados
 
     override fun hashCode(): Int =
-        listOf(exercicio, fase, inicioEpochMs, aprovada, resumo, eventosBrutos.contentHashCode(), metadados).hashCode()
+        listOf(exercicio, fase, inicioEpochMs, situacao, concluiuAFase, resumo, eventosBrutos.contentHashCode(), metadados)
+            .hashCode()
 }
 
 /** Uma [Execucao] já salva, com o [id] do repositório e sem os eventos brutos (que vêm à parte). */
@@ -82,21 +97,34 @@ data class ExecucaoSalva(
     val exercicio: String,
     val fase: Int,
     val inicioEpochMs: Long,
-    val aprovada: Boolean,
+    val situacao: SituacaoDaExecucao,
+    val concluiuAFase: Boolean,
     val resumo: ResumoDoModoEspera,
     val metadados: MetadadosDaExecucao,
 ) {
+    /** O que a progressão usa desta execução (confere que só uma aprovada conclui a fase). */
+    val registro: RegistroDeExecucao = RegistroDeExecucao(situacao, concluiuAFase)
+
     /** Fração das notas tocadas na primeira tentativa (do [resumo]). */
     val acertoPrimeira: Double get() = resumo.acertoPrimeira
 }
 
 /**
- * Monta a [Execucao] de uma tentativa da [fase] no modo espera: aprova pela regra da fase, resume o
- * [resultado], codifica a [gravacao] no [FormatoMidiBruto] e preenche as versões. Comprime os
- * eventos: no app, chame fora da main thread.
+ * Monta a [Execucao] de uma tentativa da [fase] no modo espera e decide o veredito dela:
+ *
+ * - **não conta** se o piano desconectou no meio ([pianoDesconectou], que o app informa) ou se
+ *   faltam blocos na [gravacao] (`blocosPerdidos > 0`); nesse caso, a desconexão é o motivo
+ *   guardado;
+ * - senão, aprovada ou reprovada pela regra da fase;
+ * - [concluiuAFase] se, depois do [historicoDaFase] (as execuções desta fase já salvas, da mais
+ *   antiga para a mais recente), ela conclui a fase pela regra de agora ([concluiCom]).
+ *
+ * Também resume o [resultado], codifica a [gravacao] no [FormatoMidiBruto] e preenche as versões.
+ * Comprime os eventos: no app, chame fora da main thread. Para não esquecer o histórico, prefira
+ * [RepositorioDeExecucoes.salvarDoModoEspera], que o lê do repositório.
  *
  * O `:app` só informa o que é dele: a [versaoDoApp] (`BuildConfig.VERSION_NAME`), o nome do
- * [aparelhoMidi] e o relógio de parede no início ([inicioEpochMs]).
+ * [aparelhoMidi], o relógio de parede no início ([inicioEpochMs]) e se o piano desconectou.
  */
 fun execucaoDoModoEspera(
     exercicio: String,
@@ -106,13 +134,22 @@ fun execucaoDoModoEspera(
     gravacao: GravacaoMidi,
     versaoDoApp: String,
     aparelhoMidi: String?,
+    pianoDesconectou: Boolean,
+    historicoDaFase: List<RegistroDeExecucao>,
 ): Execucao {
     require(fase.modo == Modo.ESPERA) { "A fase ${fase.numero} não é do modo espera" }
+    val motivoParaNaoContar = when {
+        pianoDesconectou -> MotivoDeNaoContar.PIANO_DESCONECTADO
+        gravacao.blocosPerdidos > 0 -> MotivoDeNaoContar.EVENTOS_PERDIDOS
+        else -> null
+    }
+    val situacao = fase.situacaoDaExecucao(resultado.acertoPrimeira, motivoParaNaoContar)
     return Execucao(
         exercicio = exercicio,
         fase = fase.numero,
         inicioEpochMs = inicioEpochMs,
-        aprovada = fase.aprova(resultado.acertoPrimeira),
+        situacao = situacao,
+        concluiuAFase = fase.concluiCom(historicoDaFase, situacao),
         resumo = resumir(resultado, fase),
         eventosBrutos = FormatoMidiBruto.codificar(gravacao),
         metadados = MetadadosDaExecucao(
