@@ -144,8 +144,9 @@ jobs:
       - name: Conferir que os dados do núcleo estão no APK de release
         run: |
           release=app/build/outputs/apk/release/app-release.apk
-          # A lista é lida inteira antes da busca: com pipefail, um grep -q no meio de um pipe
-          # pode derrubar o unzip com SIGPIPE e dar falso negativo.
+          # A lista é lida uma vez e cada dado é buscado nela. O shell deste passo é o padrão do
+          # Actions, bash -e, sem pipefail: se o unzip falhar, a lista fica vazia e o passo falha
+          # do mesmo jeito, na mensagem abaixo.
           conteudo=$(unzip -l "$release" | awk '{print $4}')
           for dado in pianocoach/hanon-01.json pianocoach/progression.json; do
             if ! grep -qxF "$dado" <<< "$conteudo"; then
