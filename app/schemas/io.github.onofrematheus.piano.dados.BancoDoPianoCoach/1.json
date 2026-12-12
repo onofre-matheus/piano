@@ -1,0 +1,114 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 1,
+    "identityHash": "3e26b23de7c770cca2e6b29487503326",
+    "entities": [
+      {
+        "tableName": "execucao",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `exercicio` TEXT NOT NULL, `fase` INTEGER NOT NULL, `inicio_epoch_ms` INTEGER NOT NULL, `aprovada` INTEGER NOT NULL, `acerto_primeira` REAL NOT NULL, `resumo_json` TEXT NOT NULL, `eventos_brutos` BLOB NOT NULL, `versao_do_app` TEXT NOT NULL, `aparelho_midi` TEXT, `versao_do_formato` INTEGER NOT NULL, `versao_das_regras` INTEGER NOT NULL, `blocos_perdidos` INTEGER NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "exercicio",
+            "columnName": "exercicio",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fase",
+            "columnName": "fase",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "inicioEpochMs",
+            "columnName": "inicio_epoch_ms",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "aprovada",
+            "columnName": "aprovada",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "acertoPrimeira",
+            "columnName": "acerto_primeira",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "resumoJson",
+            "columnName": "resumo_json",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "eventosBrutos",
+            "columnName": "eventos_brutos",
+            "affinity": "BLOB",
+            "notNull": true
+          },
+          {
+            "fieldPath": "versaoDoApp",
+            "columnName": "versao_do_app",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "aparelhoMidi",
+            "columnName": "aparelho_midi",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "versaoDoFormato",
+            "columnName": "versao_do_formato",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "versaoDasRegras",
+            "columnName": "versao_das_regras",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "blocosPerdidos",
+            "columnName": "blocos_perdidos",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_execucao_exercicio_fase",
+            "unique": false,
+            "columnNames": [
+              "exercicio",
+              "fase"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_execucao_exercicio_fase` ON `${TABLE_NAME}` (`exercicio`, `fase`)"
+          }
+        ]
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '3e26b23de7c770cca2e6b29487503326')"
+    ]
+  }
+}
