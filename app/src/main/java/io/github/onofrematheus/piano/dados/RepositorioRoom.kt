@@ -22,7 +22,16 @@ class RepositorioRoom(
     private val io: CoroutineDispatcher = Dispatchers.IO,
 ) : RepositorioDeExecucoes {
 
+    /**
+     * Recusa ([IllegalArgumentException]) eventos brutos acima de [MAXIMO_DE_BYTES_DOS_EVENTOS_BRUTOS]:
+     * o banco os guardaria, mas [eventosBrutos] não conseguiria lê-los de volta.
+     */
     override suspend fun salvar(execucao: Execucao): Long = withContext(io) {
+        val tamanho = execucao.eventosBrutos.size
+        require(tamanho <= MAXIMO_DE_BYTES_DOS_EVENTOS_BRUTOS) {
+            "Execução não salva: os eventos brutos têm $tamanho bytes, e o banco só devolve até " +
+                "$MAXIMO_DE_BYTES_DOS_EVENTOS_BRUTOS por execução (a CursorWindow do Android tem cerca de 2 MB)."
+        }
         dao.inserir(
             ExecucaoEntidade(
                 exercicio = execucao.exercicio,
@@ -69,5 +78,15 @@ class RepositorioRoom(
             { it.fase },
             { RegistroDeExecucao(SituacaoDaExecucao.doCodigo(it.situacao), it.concluiuAFase) },
         )
+    }
+
+    companion object {
+        /**
+         * Os eventos brutos de uma execução vão numa linha só, e o Android lê cada linha numa
+         * `CursorWindow` de cerca de 2 MB: acima disso, ler a linha lança `SQLiteBlobTooBigException`.
+         * 1,8 MB deixa folga para as outras colunas. O `FormatoMidiBruto` já fica abaixo disso (no
+         * máximo 1,5 MiB descomprimido); esta é a segunda barreira, no lugar em que o limite existe.
+         */
+        const val MAXIMO_DE_BYTES_DOS_EVENTOS_BRUTOS = 1_800_000
     }
 }

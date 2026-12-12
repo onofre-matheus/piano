@@ -23,6 +23,7 @@ import io.github.onofrematheus.piano.core.model.NotaEsperada
 import io.github.onofrematheus.piano.core.progressao.MotivoDeNaoContar
 import io.github.onofrematheus.piano.core.progressao.RegistroDeExecucao
 import io.github.onofrematheus.piano.core.progressao.SituacaoDaExecucao
+import kotlin.random.Random
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
@@ -148,6 +149,23 @@ class RepositorioRoomTest {
         val reproduzidos = reproduzir(FormatoMidiBruto.decodificar(checkNotNull(brutos)))
         assertEquals(33, reproduzidos.size)
         assertNull(repositorio.eventosBrutos(id + 1))
+    }
+
+    @Test
+    fun eventosBrutosAteOLimiteVoltamDoBancoEAcimaDeleNaoSaoSalvos() = runBlocking {
+        val execucao = tocar(dados.progressao().fase(1))
+        val limite = RepositorioRoom.MAXIMO_DE_BYTES_DOS_EVENTOS_BRUTOS
+
+        // No limite, a linha ainda cabe na CursorWindow: os eventos brutos voltam inteiros.
+        val noLimite = execucao.copy(eventosBrutos = Random(3).nextBytes(limite))
+        val id = repositorio.salvar(noLimite)
+        assertArrayEquals(noLimite.eventosBrutos, repositorio.eventosBrutos(id))
+
+        // Acima dele, a execução é recusada com o motivo, e nada é salvo.
+        val erro = runCatching { repositorio.salvar(execucao.copy(eventosBrutos = ByteArray(limite + 1))) }.exceptionOrNull()
+        assertTrue(erro is IllegalArgumentException)
+        assertTrue(erro?.message.orEmpty().contains("$limite"))
+        assertEquals(listOf(id), repositorio.historico("hanon-01", 1).map { it.id })
     }
 
     @Test
