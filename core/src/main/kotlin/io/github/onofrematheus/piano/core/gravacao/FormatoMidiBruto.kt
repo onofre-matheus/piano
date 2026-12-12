@@ -46,8 +46,8 @@ object FormatoMidiBruto {
      * [decodificar] não descomprime além disso (um gzip corrompido ou forjado não esgota a memória).
      *
      * O teto existe para que **toda gravação aceita volte do banco**: comprimida, ela fica sempre
-     * abaixo de 1,8 MB (o gzip nunca aumenta mais que alguns bytes a cada 64 KiB), e o Android só
-     * devolve linhas de até cerca de 2 MB (a `CursorWindow`). No pior caso medido (300 blocos por
+     * abaixo de 1,8 MB (no pior caso, incomprimível, o gzip aumenta cerca de 0,03%: 5 bytes a cada
+     * ~16 KiB), e o Android só devolve linhas de até cerca de 2 MB (a `CursorWindow`). No pior caso medido (300 blocos por
      * segundo, irregulares: meio-pedal contínuo e notas), cada minuto ocupa cerca de 138 KB
      * descomprimido, então cabem cerca de 11 minutos: a parte C limita a execução a 10
      * (docs/decisoes/0005-execucoes-salvas.md).
@@ -59,6 +59,9 @@ object FormatoMidiBruto {
     private const val MENSAGEM_COMECADA = 1
     private const val TEM_PRIMEIRO_DADO = 2
     private const val DENTRO_DE_SYSEX = 4
+
+    /** Status em vigor, sinais, primeiro dado e dados a descartar: um byte cada. */
+    private const val BYTES_FIXOS_DO_ESTADO = 4
 
     /** Os bytes (já comprimidos) da [gravacao]. */
     fun codificar(gravacao: GravacaoMidi): ByteArray {
@@ -85,6 +88,31 @@ object FormatoMidiBruto {
         GZIPOutputStream(comprimido).use { corpo.writeTo(it) }
         return comprimido.toByteArray()
     }
+
+    /**
+     * O tamanho da [gravacao] descomprimida, em bytes, sem comprimir nada: o que [codificar] compara
+     * com [MAXIMO_DE_BYTES_DESCOMPRIMIDOS]. O [GravadorMidi] faz a mesma conta bloco a bloco
+     * ([GravadorMidi.bytesDescomprimidos]), para a execução parar antes do teto.
+     */
+    fun tamanhoDescomprimido(gravacao: GravacaoMidi): Long {
+        var tamanho = tamanhoDoCabecalho(gravacao.estadoInicial, gravacao.blocosPerdidos, gravacao.blocos.size.toLong())
+        var anterior = 0L
+        for (bloco in gravacao.blocos) {
+            tamanho += tamanhoDoBloco(bloco.instanteNs - anterior, bloco.bytes.size)
+            anterior = bloco.instanteNs
+        }
+        return tamanho
+    }
+
+    /** Bytes de tudo o que vem antes dos blocos: assinatura, versão, estado inicial, perdidos e quantidade. */
+    internal fun tamanhoDoCabecalho(estadoInicial: EstadoDoLeitorMidi, blocosPerdidos: Long, quantidadeDeBlocos: Long): Long =
+        ASSINATURA.size + 1L + BYTES_FIXOS_DO_ESTADO +
+            (estadoInicial.inicioDaMensagemNs?.let { tamanhoDoVarint(zigzag(it)) } ?: 0) +
+            tamanhoDoVarint(blocosPerdidos) + tamanhoDoVarint(quantidadeDeBlocos)
+
+    /** Bytes de um bloco com [tamanho] bytes, [deltaNs] depois do anterior: delta, tamanho e os bytes. */
+    internal fun tamanhoDoBloco(deltaNs: Long, tamanho: Int): Long =
+        tamanhoDoVarint(zigzag(deltaNs)) + tamanhoDoVarint(tamanho.toLong()) + tamanho.toLong()
 
     /** A gravação guardada em [bytes]; [GravacaoInvalidaException] se eles não forem uma. */
     fun decodificar(bytes: ByteArray): GravacaoMidi {
@@ -185,6 +213,17 @@ object FormatoMidiBruto {
             resto = resto ushr 7
         }
         saida.write(resto.toInt())
+    }
+
+    /** Quantos bytes [escreverVarint] usa para [valor]. */
+    private fun tamanhoDoVarint(valor: Long): Int {
+        var bytes = 1
+        var resto = valor
+        while (resto and 0x7FL.inv() != 0L) {
+            bytes++
+            resto = resto ushr 7
+        }
+        return bytes
     }
 
     private fun zigzag(valor: Long): Long = (valor shl 1) xor (valor shr 63)

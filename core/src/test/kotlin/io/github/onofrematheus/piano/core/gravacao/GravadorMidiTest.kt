@@ -164,6 +164,24 @@ class GravadorMidiTest {
     }
 
     @Test
+    fun `o gravador conta os bytes descomprimidos como o formato`() {
+        val (recebidos, _) = receberComoOApp(blocos)
+        // Começa no meio de uma mensagem (estado inicial com instante), perde blocos e grava fora de ordem.
+        val gravador = GravadorMidi(inicioNs = recebidos[2].bloco.instanteNs + 500)
+        val gravados = recebidos.drop(2).filterIndexed { i, _ -> i != 7 && i != 30 }
+        assertEquals(FormatoMidiBruto.tamanhoDescomprimido(GravacaoMidi(EstadoDoLeitorMidi.INICIAL, emptyList())), gravador.bytesDescomprimidos)
+        for (recebido in gravados + gravados[3]) {
+            gravador.receber(recebido)
+        }
+        val antesDeConcluir = gravador.bytesDescomprimidos
+        val gravacao = gravador.concluir()
+        assertTrue(gravacao.blocosPerdidos > 0)
+        assertEquals(FormatoMidiBruto.tamanhoDescomprimido(gravacao), antesDeConcluir)
+        val corpo = java.util.zip.GZIPInputStream(FormatoMidiBruto.codificar(gravacao).inputStream()).use { it.readBytes() }
+        assertEquals(corpo.size.toLong(), antesDeConcluir)
+    }
+
+    @Test
     fun `gravacao sem nenhum bloco e gravacao concluida`() {
         val vazio = GravadorMidi(inicioNs = 99).concluir()
         assertEquals(GravacaoMidi(EstadoDoLeitorMidi.INICIAL, emptyList(), 0), vazio)
