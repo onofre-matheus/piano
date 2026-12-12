@@ -1,6 +1,6 @@
 # 0004 — Núcleo do Hanon: dados, gerador e alinhamento em modo espera
 
-- **Status:** proposta (ciclo 3 do PR: aguarda o senior e o professor)
+- **Status:** aceita (senior e professor aprovaram no ciclo 3 do PR #4)
 - **Data:** 2026-12-11
 - **Iteração:** 2 (T2.1, T2.2, T2.3 e o núcleo puro da US-05)
 
