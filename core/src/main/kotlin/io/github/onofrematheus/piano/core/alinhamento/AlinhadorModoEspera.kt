@@ -149,6 +149,19 @@ class AlinhadorModoEspera(notas: List<NotaEsperada>) {
      */
     val pendentes: List<NotaEsperada> get() = passos.getOrNull(passoAtual).orEmpty().filter { toques[it] == null }.map { notas[it] }
 
+    /**
+     * As notas do passo atual que cada mão ainda deve, para o aviso da tela Tocando: as [pendentes],
+     * menos, num par esperando a segunda tecla, a nota da mão a que a primeira tecla provavelmente
+     * pertence (o mesmo palpite de [RespostaDoAlinhador.NotaErrada.mao]). Só leitura.
+     */
+    val devidas: List<NotaEsperada>
+        get() {
+            val indices = passos.getOrNull(passoAtual).orEmpty().filter { toques[it] == null }
+            val primeira = espera ?: return indices.map { notas[it] }
+            val maoDaPrimeira = maoDaPrimeiraDoPar(primeira, indices)
+            return indices.filter { notas[it].mao != maoDaPrimeira }.map { notas[it] }
+        }
+
     /** Recebe o próximo evento do piano e diz, na hora, o que ele foi. */
     fun receber(evento: MidiEvent): RespostaDoAlinhador {
         if (evento !is MidiEvent.NotaLigada || terminou) return RespostaDoAlinhador.Ignorado
@@ -332,7 +345,7 @@ class AlinhadorModoEspera(notas: List<NotaEsperada>) {
         notasErradas++
         passoSujo = true
         primeira.erros += tecla
-        val maoDaPrimeira = maisPerto(primeira.toque.tecla, pendentes.associate { notas[it].mao to referenciaPendente(it) })
+        val maoDaPrimeira = maoDaPrimeiraDoPar(primeira, pendentes)
         val notaDaPrimeira = pendentes.first { notas[it].mao == maoDaPrimeira }
         val palpite = primeira.toque.tecla - notas[notaDaPrimeira].alturaMidi
         fun deslocamentoDe(nota: Int): Int =
@@ -341,6 +354,10 @@ class AlinhadorModoEspera(notas: List<NotaEsperada>) {
         val notaDaDona = pendentes.first { notas[it].mao == dona }
         return RespostaDoAlinhador.NotaErrada(tecla, dona, eAProximaNota(dona, tecla, deslocamentoDe(notaDaDona)))
     }
+
+    /** O palpite de a que mão pertence a primeira tecla do par: a da nota [pendente][pendentes] mais perto dela. */
+    private fun maoDaPrimeiraDoPar(primeira: Espera, pendentes: List<Int>): Mao =
+        maisPerto(primeira.toque.tecla, pendentes.associate { notas[it].mao to referenciaPendente(it) })
 
     private fun notaErrada(tecla: Int, pendentes: List<Int>): RespostaDoAlinhador.NotaErrada {
         notasErradas++

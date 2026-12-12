@@ -726,7 +726,7 @@ class AlinhadorModoEsperaTest {
     }
 
     @Test
-    fun `pendentes, comecou e o resultado ate agora, so de leitura`() {
+    fun `pendentes, devidas, comecou e o resultado ate agora, so de leitura`() {
         val juntas = alinhador(Maos.JUNTAS)
         assertFalse(juntas.comecou)
         assertNull(juntas.resultadoAteAgora())
@@ -738,9 +738,14 @@ class AlinhadorModoEsperaTest {
         juntas.tocar("C4") // a primeira tecla do par: as duas notas continuam pendentes
         assertTrue(juntas.comecou)
         assertEquals(listOf("C4", "C3"), juntas.pendentes.map { nomeCientificoDe(it) })
+        // ...mas, pelo palpite, a direita já tocou: só a esquerda deve a nota.
+        assertEquals(listOf("C3"), juntas.devidas.map { nomeCientificoDe(it) })
         assertNull(juntas.resultadoAteAgora())
-        juntas.tocar("C3 E4")
+        juntas.tocar("C3")
+        assertEquals(juntas.pendentes, juntas.devidas) // nenhuma tecla do par do mi ainda
+        juntas.tocar("E4")
         assertEquals(listOf("E4", "E3"), juntas.pendentes.map { nomeCientificoDe(it) }) // outro par
+        assertEquals(listOf("E3"), juntas.devidas.map { nomeCientificoDe(it) }) // o mi da direita já veio
         juntas.tocar("D3") // tecla errada da esquerda: ela perde o acerto do mi
 
         // O par do mi ainda não se completou: só as notas do dó entram.
@@ -753,6 +758,7 @@ class AlinhadorModoEsperaTest {
         juntas.tocar("E3 F4 F3 G4 G3 A4 A3 G4 G3 F4 F3 E4 E3")
         assertTrue(juntas.terminou)
         assertTrue(juntas.pendentes.isEmpty())
+        assertTrue(juntas.devidas.isEmpty())
         assertEquals(juntas.resultado(), juntas.resultadoAteAgora())
         assertEquals(listOf(true, true, true, false), juntas.resultado().notas.take(4).map { it.acertouNaPrimeira })
     }
