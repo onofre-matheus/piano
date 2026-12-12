@@ -14,13 +14,15 @@ import android.util.Log
 import io.github.onofrematheus.piano.core.midi.ATRASO_DA_NOVA_TENTATIVA_MS
 import io.github.onofrematheus.piano.core.midi.AcaoDaConexao
 import io.github.onofrematheus.piano.core.midi.AparelhoMidi
+import io.github.onofrematheus.piano.core.midi.BlocoRecebido
 import io.github.onofrematheus.piano.core.midi.EntradaDaConexao
 import io.github.onofrematheus.piano.core.midi.EstadoDoPiano
-import io.github.onofrematheus.piano.core.midi.LeitorMidi
 import io.github.onofrematheus.piano.core.midi.MaquinaDeConexao
 import io.github.onofrematheus.piano.core.midi.MidiEvent
+import io.github.onofrematheus.piano.core.midi.ReceptorMidi
 import java.io.Closeable
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -39,8 +41,8 @@ import kotlinx.coroutines.flow.asStateFlow
  *
  * - Avisos de aparelhos, aberturas e a nova tentativa rodam numa thread própria, em ordem; a
  *   máquina, a lista de aparelhos e as conexões abertas só são usadas nela.
- * - Os bytes chegam na thread de recepção do Android, onde só são lidos ([LeitorMidi]) e
- *   publicados em [eventos], sem bloquear.
+ * - Os bytes chegam na thread de recepção do Android, onde só são copiados e lidos
+ *   ([ReceptorMidi]) e publicados em [blocos] e [eventos], sem bloquear.
  */
 class UsbMidiSource(contexto: Context) : FonteComConexao {
 
@@ -51,6 +53,17 @@ class UsbMidiSource(contexto: Context) : FonteComConexao {
         onBufferOverflow = BufferOverflow.DROP_OLDEST,
     )
     override val eventos: SharedFlow<MidiEvent> = _eventos.asSharedFlow()
+
+    private val _blocos = MutableSharedFlow<BlocoRecebido>(
+        extraBufferCapacity = CAPACIDADE_DOS_BLOCOS,
+        // Também nunca bloqueia. Se um coletor ficar para trás, os mais antigos se perdem, mas não
+        // em silêncio: a sequência de cada bloco tem um buraco, e a gravação conta as perdas.
+        onBufferOverflow = BufferOverflow.DROP_OLDEST,
+    )
+    override val blocos: SharedFlow<BlocoRecebido> = _blocos.asSharedFlow()
+
+    /** Próximo número de sequência dos blocos: um contador só para todas as conexões. */
+    private val proximaSequencia = AtomicLong(1)
 
     private val _estado = MutableStateFlow<EstadoDoPiano>(EstadoDoPiano.NenhumPiano)
     override val estado: StateFlow<EstadoDoPiano> = _estado.asStateFlow()
@@ -192,17 +205,19 @@ class UsbMidiSource(contexto: Context) : FonteComConexao {
     private fun listarAparelhosAteApi32(midi: MidiManager): List<MidiDeviceInfo> = midi.devices.toList()
 
     /**
-     * Recebe os bytes da porta de saída, na thread de recepção do Android. Aqui só se lê e
+     * Recebe os bytes da porta de saída, na thread de recepção do Android. Aqui só se copia, lê e
      * publica: nada de UI, disco ou espera.
      */
     private inner class ReceptorDoPiano : MidiReceiver() {
-        // Um leitor por porta: ele guarda o running status e as mensagens incompletas.
-        private val leitor = LeitorMidi { evento -> _eventos.tryEmit(evento) }
+        // Um receptor por porta: o leitor dele guarda o running status e as mensagens incompletas.
+        private val receptor = ReceptorMidi { evento -> _eventos.tryEmit(evento) }
 
         override fun onSend(msg: ByteArray, offset: Int, count: Int, timestamp: Long) {
+            if (count <= 0) return
             // O timestamp já vem no domínio de System.nanoTime(); 0 quer dizer "sem instante".
             val instante = if (timestamp != 0L) timestamp else System.nanoTime()
-            leitor.ler(msg, offset, count, instante)
+            // A cópia do bloco (dezenas de bytes) é a única alocação a mais; tryEmit nunca espera.
+            _blocos.tryEmit(receptor.receber(msg, offset, count, instante, proximaSequencia.getAndIncrement()))
         }
     }
 
@@ -225,6 +240,12 @@ class UsbMidiSource(contexto: Context) : FonteComConexao {
         const val PORTA = 0
 
         const val CAPACIDADE_DOS_EVENTOS = 1024
+
+        /**
+         * Um bloco por `onSend`: um piano manda de poucos a algumas centenas por segundo (notas,
+         * meio-pedal, active sensing). 1024 cobrem alguns segundos de um coletor parado.
+         */
+        const val CAPACIDADE_DOS_BLOCOS = 1024
 
         fun descrever(info: MidiDeviceInfo): AparelhoMidi {
             val propriedades = info.properties
