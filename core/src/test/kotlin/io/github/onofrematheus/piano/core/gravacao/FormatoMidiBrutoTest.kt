@@ -5,6 +5,8 @@ import io.github.onofrematheus.piano.core.midi.EstadoDoLeitorMidi
 import java.io.ByteArrayOutputStream
 import java.util.zip.GZIPInputStream
 import java.util.zip.GZIPOutputStream
+import kotlin.math.ln
+import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -141,13 +143,54 @@ class FormatoMidiBrutoTest {
         assertTrue(bomba.size < 20_000, "o gzip ocupou ${bomba.size} bytes")
         assertTrue("passa de $maximo bytes descomprimida" in erro(bomba))
 
-        // Gravar só o que se consegue ler de volta.
-        val blocoMaximo = ByteArray(FormatoMidiBruto.MAXIMO_DE_BYTES_POR_BLOCO) { 0x40 }
-        val quantosCabem = maximo / (blocoMaximo.size + 4) // 4 bytes: delta e tamanho de cada bloco
-        val noLimite = GravacaoMidi(EstadoDoLeitorMidi.INICIAL, List(quantosCabem) { BlocoMidi(blocoMaximo, it.toLong()) })
-        assertEquals(quantosCabem, idaEVolta(noLimite).blocos.size)
-        val demais = GravacaoMidi(EstadoDoLeitorMidi.INICIAL, List(quantosCabem + 1) { BlocoMidi(blocoMaximo, it.toLong()) })
+        // Gravar só o que se consegue ler de volta. Bytes aleatórios: o gzip não tem o que comprimir.
+        val aleatorio = Random(5)
+        val blocosMaximos = List(maximo / (FormatoMidiBruto.MAXIMO_DE_BYTES_POR_BLOCO + 4) + 1) {
+            BlocoMidi(aleatorio.nextBytes(FormatoMidiBruto.MAXIMO_DE_BYTES_POR_BLOCO), it.toLong())
+        }
+        val quantosCabem = blocosMaximos.size - 1 // 4 bytes por bloco além dos dados: delta e tamanho
+        val noLimite = GravacaoMidi(EstadoDoLeitorMidi.INICIAL, blocosMaximos.take(quantosCabem))
+        val comprimida = FormatoMidiBruto.codificar(noLimite)
+        assertEquals(quantosCabem, FormatoMidiBruto.decodificar(comprimida).blocos.size)
+        // O maior que se aceita, incomprimível, ainda fica abaixo do que o banco do app aceita (1,8 MB).
+        assertTrue(comprimida.size < 1_800_000, "a gravação comprimida ocupou ${comprimida.size} bytes")
+        val demais = GravacaoMidi(EstadoDoLeitorMidi.INICIAL, blocosMaximos)
         val recusa = assertFailsWith<IllegalArgumentException> { FormatoMidiBruto.codificar(demais) }
         assertTrue("o máximo é $maximo" in recusa.message.orEmpty())
+    }
+
+    /**
+     * O pior caso medido para o ADR 0005: [blocosPorSegundo] blocos irregulares (intervalos
+     * aleatórios), quase todos de meio-pedal com valores aleatórios, alguns de nota e de *active
+     * sensing*, durante [minutos].
+     */
+    private fun trafegoDenso(minutos: Int, blocosPorSegundo: Int = 300): GravacaoMidi {
+        val aleatorio = Random(1)
+        val mediaNs = 1_000_000_000.0 / blocosPorSegundo
+        val fimNs = minutos * 60L * 1_000_000_000
+        val blocos = ArrayList<BlocoMidi>()
+        var instante = 0L
+        while (true) {
+            instante += maxOf(1L, (-ln(1 - aleatorio.nextDouble()) * mediaNs).toLong())
+            if (instante >= fimNs) break
+            val sorteio = aleatorio.nextDouble()
+            val bytes = when {
+                sorteio < 0.1 -> corpo(0x90, aleatorio.nextInt(36, 96), aleatorio.nextInt(1, 128))
+                sorteio < 0.2 -> corpo(0x80, aleatorio.nextInt(36, 96), aleatorio.nextInt(0, 128))
+                sorteio < 0.99 -> corpo(0xB0, 64, aleatorio.nextInt(0, 128))
+                else -> corpo(0xFE)
+            }
+            blocos += BlocoMidi(bytes, instante)
+        }
+        return GravacaoMidi(EstadoDoLeitorMidi.INICIAL, blocos)
+    }
+
+    @Test
+    fun `no pior caso medido, 10 minutos cabem e 12 nao`() {
+        val dezMinutos = FormatoMidiBruto.codificar(trafegoDenso(minutos = 10))
+        val descomprimida = GZIPInputStream(dezMinutos.inputStream()).readBytes().size
+        assertTrue(descomprimida in 1_300_000..1_450_000, "10 minutos ocuparam $descomprimida bytes descomprimidos")
+        assertTrue(dezMinutos.size in 900_000..1_100_000, "10 minutos ocuparam ${dezMinutos.size} bytes comprimidos")
+        assertFailsWith<IllegalArgumentException> { FormatoMidiBruto.codificar(trafegoDenso(minutos = 12)) }
     }
 }
