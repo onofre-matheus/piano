@@ -19,6 +19,8 @@ buildscript {
             // O KSP (que gera o código do Room) usa as classes do AGP e do Kotlin: fica no mesmo
             // classpath, e o :app o aplica sem versão, como o AGP.
             classpath(libs.ksp.gradle.plugin)
+            // O plugin do Room configura o KSP para exportar o esquema do banco: fica junto dele.
+            classpath(libs.androidx.room.gradle.plugin)
         }
     }
 }

@@ -29,6 +29,8 @@ ksp-gradle-plugin = { group = "com.google.devtools.ksp", name = "symbol-processi
 androidx-room-runtime = { group = "androidx.room", name = "room-runtime", version.ref = "room" }
 androidx-room-ktx = { group = "androidx.room", name = "room-ktx", version.ref = "room" }
 androidx-room-compiler = { group = "androidx.room", name = "room-compiler", version.ref = "room" }
+# Plugin do Room (androidx.room): exporta o esquema do banco. Como o AGP e o KSP, entra no classpath da raiz.
+androidx-room-gradle-plugin = { group = "androidx.room", name = "room-gradle-plugin", version.ref = "room" }
 # Testes do :app na JVM (o Room de verdade, com banco em memória).
 junit = { group = "junit", name = "junit", version.ref = "junit4" }
 robolectric = { group = "org.robolectric", name = "robolectric", version.ref = "robolectric" }

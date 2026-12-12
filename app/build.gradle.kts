@@ -6,9 +6,11 @@ import io.github.onofrematheus.piano.buildlogic.lerBuildDePr
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
-    // Sem versão: o AGP e o KSP já estão no classpath da raiz (ver build.gradle.kts da raiz).
+    // Sem versão: o AGP, o KSP e o plugin do Room já estão no classpath da raiz (ver o
+    // build.gradle.kts da raiz).
     id("com.android.application")
     id("com.google.devtools.ksp")
+    id("androidx.room")
     alias(libs.plugins.kotlin.compose)
 }
 
@@ -112,11 +114,11 @@ kotlin {
     }
 }
 
-// Room: o esquema de cada versão do banco é exportado para app/schemas/ e versionado no git. É a base
-// das migrações futuras; o CI falha se o esquema gerado não for o versionado
+// Room: o plugin exporta o esquema de cada versão do banco para app/schemas/, versionado no git. É a
+// base das migrações futuras; o CI falha se o esquema gerado não for o versionado
 // (docs/decisoes/0005-execucoes-salvas.md).
-ksp {
-    arg("room.schemaLocation", layout.projectDirectory.dir("schemas").asFile.path)
+room {
+    schemaDirectory(layout.projectDirectory.dir("schemas").asFile.path)
 }
 
 // Local-first: cada variante verifica o manifest mesclado (com o das dependências) e falha se
