@@ -67,6 +67,11 @@ jobs:
       - name: Testes do núcleo
         run: ./gradlew :core:test
 
+      # O Room de verdade, com o banco em memória, pelo Robolectric (que baixa o android-all do
+      # Maven Central). Ver docs/decisoes/0005-execucoes-salvas.md.
+      - name: Testes do app (banco local)
+        run: ./gradlew :app:testDebugUnitTest
+
       # Assinatura fixa: sem ela, cada build sairia com uma chave diferente e o
       # Android recusaria a atualização. Os secrets nunca vão para o log.
       - name: Preparar o keystore de assinatura
@@ -98,6 +103,30 @@ jobs:
           :app:assembleDebug
           -PversionCode=${{ github.run_number }}
           -PbuildDePr=${{ github.event_name == 'pull_request' }}
+
+      # O esquema do banco (Room) gerado neste build tem de ser o versionado em app/schemas/: é a
+      # base das migrações. Se uma entidade mudou sem o esquema novo no commit (ou sem subir a
+      # versão do banco), o build falha e mostra o que foi gerado, para ser conferido e versionado
+      # (docs/decisoes/0005-execucoes-salvas.md).
+      - name: Conferir que o esquema do banco gerado está versionado
+        run: |
+          mudancas=$(git status --porcelain --untracked-files=all -- app/schemas)
+          if [ -n "$mudancas" ]; then
+            echo "::error::O esquema do banco gerado pelo Room não é o versionado em app/schemas/. Confira, suba a versão do banco se o esquema mudou e versione o arquivo."
+            echo "$mudancas"
+            git --no-pager diff -- app/schemas || true
+            git ls-files --others --exclude-standard -- app/schemas | while read -r arquivo; do
+              echo "===== $arquivo"
+              cat "$arquivo"
+            done
+            exit 1
+          fi
+          if [ -z "$(git ls-files -- app/schemas)" ]; then
+            echo "::error::Nenhum esquema do banco em app/schemas/; o Room deveria tê-lo exportado."
+            exit 1
+          fi
+          echo "Esquema do banco conferido:"
+          git ls-files -- app/schemas
 
       # O teclado virtual (FakeNoteSource, em app/src/debug) não pode ir para o APK publicado.
       # Primeiro, nas fontes: a classe não pode estar em app/src/main nem em app/src/release.

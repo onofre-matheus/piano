@@ -6,6 +6,11 @@
 - Informações que não contam para a aprovação: a força de cada dedo e a igualdade de força da mão (só com as notas acertadas na primeira tentativa) e, na fase 3, a sincronia das mãos, medida só nos passos sem tecla errada nem reposicionamento (mediana da diferença e quantos passos saíram juntos, até 50 ms; alerta acima de 150 ms, só com pelo menos 16 passos medidos; limites no `progression.json`).
 - CI: o build e a Release do merge na `main` não são mais cancelados pelo fechamento do PR, e o APK de release é conferido para ter os dados do exercício e das fases.
 - Decisão `docs/decisoes/0004-alinhamento-modo-espera.md`.
+- Execuções salvas, ainda sem tela: cada execução poderá ser guardada no celular com as notas tocadas exatamente como o piano as mandou (para reavaliar quando a avaliação melhorar), a data, se foi aprovada, um resumo do resultado e as versões usadas. A fase atual de cada mundo sai das execuções salvas.
+- Uma execução em que o app deixou de receber parte do que o piano mandou, ou em que o piano desconectou no meio, não conta: não aprova nem reprova, não zera o “2 de 3” e não entra nas reprovadas seguidas. As notas tocadas ficam guardadas mesmo assim.
+- Fase concluída fica concluída: a execução que completa as aprovadas seguidas fica marcada, e mudar depois o número de execuções pedido não tira nem dá fases. O veredito de cada execução também não muda depois.
+- Nada muda na tela Testar o piano, nem na conexão com o piano.
+- Decisão `docs/decisoes/0005-execucoes-salvas.md`.
 
 ## build-18 — Texto da página de download (11/12/2026)
 - Notas da Release: o pedido de permissão do Android aparece só na primeira instalação.

@@ -424,4 +424,17 @@ class AlinhadorModoEspera(notas: List<NotaEsperada>) {
 
     /** Um par concluído no [passo], que ainda pode ser refeito, e a última tecla da classe dele tocada desde então. */
     private class ParConcluido(val passo: Int, var ultimaTecla: Int)
+
+    companion object {
+        /**
+         * A versão das regras deste alinhador, guardada com cada execução salva
+         * (docs/decisoes/0005-execucoes-salvas.md). **Suba o número** sempre que uma mudança fizer os
+         * mesmos eventos darem outro [ResultadoModoEspera]: as execuções gravadas com uma versão
+         * menor podem ser recalculadas a partir dos eventos brutos.
+         *
+         * 1: as regras do ADR 0004 (par das mãos juntas, nota certa, B, C, reposicionar, antes de
+         * começar, A e D; força pela regra E; sincronia só dos passos limpos).
+         */
+        const val VERSAO_DAS_REGRAS = 1
+    }
 }

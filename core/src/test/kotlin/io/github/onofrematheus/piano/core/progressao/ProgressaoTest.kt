@@ -58,25 +58,109 @@ class ProgressaoTest {
         assertFailsWith<IllegalArgumentException> { fase1.aprova(95.0) }
     }
 
+    private val A = RegistroDeExecucao(SituacaoDaExecucao.Aprovada)
+    private val R = RegistroDeExecucao(SituacaoDaExecucao.Reprovada)
+    private val PERDEU = RegistroDeExecucao(SituacaoDaExecucao.NaoConta(MotivoDeNaoContar.EVENTOS_PERDIDOS))
+    private val DESCONECTOU = RegistroDeExecucao(SituacaoDaExecucao.NaoConta(MotivoDeNaoContar.PIANO_DESCONECTADO))
+    private val CONCLUIU = RegistroDeExecucao(SituacaoDaExecucao.Aprovada, concluiuAFase = true)
+
+    private fun situacao(aprovadas: Int, reprovadas: Int = 0, concluida: Boolean = false, exigidas: Int = 3) =
+        SituacaoDaFase(aprovadasSeguidas = aprovadas, reprovadasSeguidas = reprovadas, exigidas = exigidas, concluida = concluida)
+
     @Test
-    fun `conta as aprovadas seguidas no fim do historico`() {
-        assertEquals(SituacaoDaFase(aprovadasSeguidas = 0, exigidas = 3, concluida = false), fase1.situacao(emptyList()))
-        assertEquals(SituacaoDaFase(1, 3, false), fase1.situacao(listOf(true)))
-        assertEquals(SituacaoDaFase(2, 3, false), fase1.situacao(listOf(true, true)))
-        assertEquals(SituacaoDaFase(0, 3, false), fase1.situacao(listOf(true, true, false)))
-        assertEquals(SituacaoDaFase(2, 3, false), fase1.situacao(listOf(true, true, false, true, true)))
+    fun `veredito da execucao`() {
+        assertEquals(SituacaoDaExecucao.Aprovada, fase1.situacaoDaExecucao(0.95, motivoParaNaoContar = null))
+        assertEquals(SituacaoDaExecucao.Reprovada, fase1.situacaoDaExecucao(0.9, motivoParaNaoContar = null))
+        // Com eventos perdidos ou o piano desconectado, nem uma execução perfeita conta.
+        assertEquals(
+            SituacaoDaExecucao.NaoConta(MotivoDeNaoContar.EVENTOS_PERDIDOS),
+            fase1.situacaoDaExecucao(1.0, MotivoDeNaoContar.EVENTOS_PERDIDOS),
+        )
+        assertEquals(
+            SituacaoDaExecucao.NaoConta(MotivoDeNaoContar.PIANO_DESCONECTADO),
+            fase1.situacaoDaExecucao(0.0, MotivoDeNaoContar.PIANO_DESCONECTADO),
+        )
     }
 
     @Test
-    fun `tres aprovadas seguidas concluem a fase`() {
-        assertEquals(SituacaoDaFase(3, 3, true), fase1.situacao(listOf(true, true, true)))
-        assertEquals(SituacaoDaFase(3, 3, true), fase1.situacao(listOf(false, true, false, true, true, true)))
-        assertEquals(SituacaoDaFase(4, 3, true), fase1.situacao(listOf(true, true, true, true)))
+    fun `conta as aprovadas e as reprovadas seguidas no fim do historico`() {
+        assertEquals(situacao(aprovadas = 0), fase1.situacao(emptyList()))
+        assertEquals(situacao(aprovadas = 1), fase1.situacao(listOf(A)))
+        assertEquals(situacao(aprovadas = 2), fase1.situacao(listOf(A, A)))
+        assertEquals(situacao(aprovadas = 0, reprovadas = 1), fase1.situacao(listOf(A, A, R)))
+        assertEquals(situacao(aprovadas = 2), fase1.situacao(listOf(A, A, R, A, A)))
+        assertEquals(situacao(aprovadas = 0, reprovadas = 3), fase1.situacao(listOf(A, R, R, R)))
     }
 
     @Test
-    fun `fase concluida continua concluida depois de uma reprovada`() {
-        assertEquals(SituacaoDaFase(0, 3, true), fase1.situacao(listOf(true, true, true, false)))
+    fun `execucao que nao conta nao soma nem zera`() {
+        // Aprovada, aprovada, não conta e aprovada: 3 aprovadas seguidas.
+        assertEquals(situacao(aprovadas = 3), fase1.situacao(listOf(A, A, PERDEU, A)))
+        assertTrue(fase1.concluiCom(listOf(A, A, PERDEU), SituacaoDaExecucao.Aprovada))
+        // Reprovada, não conta, reprovada e reprovada: 3 reprovadas seguidas (a sugestão de consolidar).
+        assertEquals(situacao(aprovadas = 0, reprovadas = 3), fase1.situacao(listOf(R, DESCONECTOU, R, R)))
+        assertEquals(situacao(aprovadas = 0), fase1.situacao(listOf(PERDEU, DESCONECTOU)))
+        assertFalse(fase1.concluiCom(listOf(A, A), SituacaoDaExecucao.NaoConta(MotivoDeNaoContar.EVENTOS_PERDIDOS)))
+    }
+
+    @Test
+    fun `a terceira aprovada seguida conclui a fase`() {
+        assertFalse(fase1.concluiCom(emptyList(), SituacaoDaExecucao.Aprovada))
+        assertFalse(fase1.concluiCom(listOf(A), SituacaoDaExecucao.Aprovada))
+        assertTrue(fase1.concluiCom(listOf(A, A), SituacaoDaExecucao.Aprovada))
+        assertTrue(fase1.concluiCom(listOf(R, A, R, A, A), SituacaoDaExecucao.Aprovada))
+        assertFalse(fase1.concluiCom(listOf(A, A), SituacaoDaExecucao.Reprovada))
+        assertFalse(fase1.concluiCom(listOf(A, R), SituacaoDaExecucao.Aprovada))
+    }
+
+    @Test
+    fun `fase concluida e a que tem uma execucao com a marca`() {
+        assertEquals(situacao(aprovadas = 3, concluida = true), fase1.situacao(listOf(A, A, CONCLUIU)))
+        // Três aprovadas sem a marca não concluem: a marca é decidida ao salvar.
+        assertEquals(situacao(aprovadas = 3, concluida = false), fase1.situacao(listOf(A, A, A)))
+        // Continua concluída depois de reprovar, e uma nova sequência não marca de novo.
+        assertEquals(situacao(aprovadas = 0, reprovadas = 1, concluida = true), fase1.situacao(listOf(A, A, CONCLUIU, R)))
+        assertFalse(fase1.concluiCom(listOf(A, A, CONCLUIU, R, A, A), SituacaoDaExecucao.Aprovada))
+    }
+
+    @Test
+    fun `so uma execucao aprovada conclui a fase`() {
+        assertFailsWith<IllegalArgumentException> { RegistroDeExecucao(SituacaoDaExecucao.Reprovada, concluiuAFase = true) }
+        assertFailsWith<IllegalArgumentException> {
+            RegistroDeExecucao(SituacaoDaExecucao.NaoConta(MotivoDeNaoContar.EVENTOS_PERDIDOS), concluiuAFase = true)
+        }
+    }
+
+    @Test
+    fun `mudar execucoes seguidas nao tira nem da fase concluida`() {
+        fun comSeguidas(n: Int) = lerProgressao(
+            progressaoCom("\"execucoes_seguidas\": 3", "\"execucoes_seguidas\": $n"),
+        ).fase(1)
+
+        // Concluída com 3; o progression.json passa a pedir 4: continua concluída.
+        val pedeQuatro = comSeguidas(4)
+        assertEquals(situacao(aprovadas = 3, concluida = true, exigidas = 4), pedeQuatro.situacao(listOf(A, A, CONCLUIU)))
+
+        // Duas aprovadas com a regra de 3; o progression.json passa a pedir 2: não conclui
+        // retroativamente. A próxima aprovada conclui pela regra nova.
+        val pedeDuas = comSeguidas(2)
+        assertEquals(situacao(aprovadas = 2, concluida = false, exigidas = 2), pedeDuas.situacao(listOf(A, A)))
+        assertTrue(pedeDuas.concluiCom(listOf(A, A), SituacaoDaExecucao.Aprovada))
+        assertFalse(pedeDuas.concluiCom(listOf(A, A), SituacaoDaExecucao.Reprovada))
+        assertTrue(pedeDuas.concluiCom(listOf(R, A), SituacaoDaExecucao.Aprovada))
+    }
+
+    @Test
+    fun `situacao da execucao guardada por codigo`() {
+        val todas = listOf(SituacaoDaExecucao.Aprovada, SituacaoDaExecucao.Reprovada) +
+            MotivoDeNaoContar.entries.map { SituacaoDaExecucao.NaoConta(it) }
+        assertEquals(
+            listOf("aprovada", "reprovada", "nao_conta_eventos_perdidos", "nao_conta_piano_desconectado"),
+            todas.map { it.codigo },
+        )
+        for (situacao in todas) assertEquals(situacao, SituacaoDaExecucao.doCodigo(situacao.codigo))
+        val erro = assertFailsWith<IllegalArgumentException> { SituacaoDaExecucao.doCodigo("aprovadissima") }
+        assertTrue("aprovadissima" in erro.message.orEmpty())
     }
 
     @Test
@@ -85,7 +169,8 @@ class ProgressaoTest {
             progressaoCom("\"execucoes_seguidas\": 3, \"acerto_primeira_minimo\": 0.95", "\"execucoes_seguidas\": 2, \"acerto_primeira_minimo\": 0.9"),
         ).fase(1)
 
-        assertEquals(SituacaoDaFase(2, 2, true), outra.situacao(listOf(true, true)))
+        assertEquals(situacao(aprovadas = 1, exigidas = 2), outra.situacao(listOf(A)))
+        assertTrue(outra.concluiCom(listOf(A), SituacaoDaExecucao.Aprovada))
         assertTrue(outra.aprova(0.9))
         assertFalse(outra.aprova(0.89))
     }

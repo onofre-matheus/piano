@@ -3,9 +3,9 @@ package io.github.onofrematheus.piano.core.midi
 /**
  * Lê o fluxo de bytes MIDI 1.0 de uma porta e entrega a [destino] cada [MidiEvent] reconhecido.
  *
- * Tem estado (running status, mensagem incompleta, SysEx em andamento): use **uma instância por
- * porta**, chamada sempre pela mesma thread. Fora os eventos entregues, não aloca nada, para
- * poder rodar na thread que recebe o MIDI.
+ * Tem estado (running status, mensagem incompleta, SysEx em andamento; ver [EstadoDoLeitorMidi]):
+ * use **uma instância por porta**, chamada sempre pela mesma thread. Fora os eventos entregues, não
+ * aloca nada, para poder rodar na thread que recebe o MIDI.
  *
  * O que ele trata:
  * - **running status:** bytes de dados sem status repetem o último status de canal;
@@ -22,25 +22,48 @@ package io.github.onofrematheus.piano.core.midi
  *
  * Mensagens de canal que o app não usa (aftertouch, troca de timbre, pitch bend) são lidas até o
  * fim e descartadas, sem desalinhar as seguintes.
+ *
+ * Para ler um fluxo a partir do meio (por exemplo, reproduzir uma execução gravada com o piano já em
+ * running status), crie o leitor com o [estadoInicial] que outro leitor tinha naquele ponto
+ * ([estado]).
  */
-class LeitorMidi(private val destino: (MidiEvent) -> Unit) {
+class LeitorMidi(
+    estadoInicial: EstadoDoLeitorMidi = EstadoDoLeitorMidi.INICIAL,
+    private val destino: (MidiEvent) -> Unit,
+) {
 
     /** Status de canal em vigor (`0x80`–`0xEF`), ou [NENHUM] se não há running status. */
-    private var status = NENHUM
+    private var status = estadoInicial.statusEmVigor ?: NENHUM
 
     /** Primeiro byte de dados da mensagem em andamento, ou [NENHUM]. */
-    private var primeiroDado = NENHUM
+    private var primeiroDado = estadoInicial.primeiroDado ?: NENHUM
 
     /** Bytes de dados de uma mensagem comum do sistema que ainda faltam descartar. */
-    private var dadosADescartar = 0
+    private var dadosADescartar = estadoInicial.dadosADescartar
 
-    private var dentroDeSysEx = false
+    private var dentroDeSysEx = estadoInicial.dentroDeSysEx
 
     /** Se a mensagem em andamento já começou (pelo status ou, em running status, pelo 1º dado). */
-    private var mensagemComecou = false
+    private var mensagemComecou = estadoInicial.inicioDaMensagemNs != null
 
     /** Instante do trecho em que a mensagem em andamento começou. */
-    private var instanteDaMensagem = 0L
+    private var instanteDaMensagem = estadoInicial.inicioDaMensagemNs ?: 0L
+
+    /**
+     * O estado da leitura agora, entre dois trechos: um leitor criado com ele lê os trechos
+     * seguintes exatamente como este. No caso comum (só o running status, ou nada em andamento),
+     * não aloca nada.
+     */
+    fun estado(): EstadoDoLeitorMidi {
+        if (!mensagemComecou && dadosADescartar == 0 && !dentroDeSysEx) return EstadoDoLeitorMidi.soStatus(status)
+        return EstadoDoLeitorMidi(
+            statusEmVigor = if (status == NENHUM) null else status,
+            inicioDaMensagemNs = if (mensagemComecou) instanteDaMensagem else null,
+            primeiroDado = if (primeiroDado == NENHUM) null else primeiroDado,
+            dadosADescartar = dadosADescartar,
+            dentroDeSysEx = dentroDeSysEx,
+        )
+    }
 
     /**
      * Lê [quantidade] bytes de [bytes] a partir de [inicio], recebidos no instante [instanteNs]
@@ -127,7 +150,7 @@ class LeitorMidi(private val destino: (MidiEvent) -> Unit) {
     }
 
     private companion object {
-        const val NENHUM = -1
+        const val NENHUM = EstadoDoLeitorMidi.NENHUM
         const val NOTA_DESLIGADA = 0x80
         const val NOTA_LIGADA = 0x90
         const val CONTROLE = 0xB0
