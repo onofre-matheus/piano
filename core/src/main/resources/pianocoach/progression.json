@@ -1,0 +1,37 @@
+{
+  "fases": [
+    {
+      "numero": 1,
+      "nome": "Reconhecimento",
+      "trecho": { "tipo": "primeiro_grupo", "repeticoes": 4 },
+      "maos": "direita",
+      "modo": "espera",
+      "avalia": ["notas"],
+      "informa": ["igualdade_de_forca"],
+      "aprovacao": { "execucoes_seguidas": 3, "acerto_primeira_minimo": 0.95 }
+    },
+    {
+      "numero": 2,
+      "nome": "Espelho",
+      "trecho": { "tipo": "primeiro_grupo", "repeticoes": 4 },
+      "maos": "esquerda",
+      "modo": "espera",
+      "avalia": ["notas"],
+      "informa": ["igualdade_de_forca"],
+      "aprovacao": { "execucoes_seguidas": 3, "acerto_primeira_minimo": 0.95 }
+    },
+    {
+      "numero": 3,
+      "nome": "Encaixe",
+      "trecho": { "tipo": "primeiro_grupo", "repeticoes": 4 },
+      "maos": "juntas",
+      "modo": "espera",
+      "avalia": ["notas"],
+      "informa": ["sincronia", "igualdade_de_forca"],
+      "aprovacao": { "execucoes_seguidas": 3, "acerto_primeira_minimo": 0.95 },
+      "limites_informativos": {
+        "sincronia": { "juntos_ate_ms": 50, "alerta_se_mediana_acima_de_ms": 150, "minimo_de_passos": 16 }
+      }
+    }
+  ]
+}

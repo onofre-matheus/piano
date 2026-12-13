@@ -2,6 +2,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     alias(libs.plugins.kotlin.jvm)
+    alias(libs.plugins.kotlin.serialization)
 }
 
 java {
@@ -18,6 +19,8 @@ kotlin {
 }
 
 dependencies {
+    // Só para ler os JSON de dados (exercícios e progression.json); não expõe tipos dela na API.
+    implementation(libs.kotlinx.serialization.json)
     testImplementation(kotlin("test"))
 }
 
