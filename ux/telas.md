@@ -182,9 +182,10 @@ aluno olha o livro e o piano, não o celular. Não há teclado, partitura, cores
    do livro (começando na nota logo depois da errada, ou pulando uma), sem outra tecla errada no
    meio, o app acompanha: na 3ª delas, a posição pula para a nota seguinte a essas três (ex.: na
    fase 1, dó, ré no lugar do mi, fá, sol, lá: a posição vai de `Nota 2 de 8` direto para
-   `Nota 6 de 8`), e a repetição também muda se as três atravessarem o fim da repetição. Na
-   última nota do trecho, isso não vale: o app espera a nota certa. Com as mãos juntas, cada uma
-   das 3 posições conta só quando as duas mãos a tocaram.
+   `Nota 6 de 8`), e a repetição também muda se as três atravessarem o fim da repetição. Perto do
+   fim do trecho, bastam as notas que faltam. Se o erro foi na última nota do trecho, isso não
+   vale: o app espera a nota certa. Com as mãos juntas, cada uma das 3 posições conta só quando
+   as duas mãos a tocaram.
 4. Uma linha de aviso, na mesma letra grande (com espaço para três linhas, mesmo vazia: o botão
    não pula). Sem cor e sem som. Um destes textos, ou nada:
    - Ao abrir, até a primeira nota certa: `Comece quando quiser, pelo dó.`
