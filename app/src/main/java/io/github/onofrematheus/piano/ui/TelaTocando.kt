@@ -27,11 +27,12 @@ fun TelaTocando(tocando: TelaDasFases.Tocando, aoParar: () -> Unit) {
         Cabecalho(tocando.cabecalho)
         Text(text = tocando.repeticao, style = MaterialTheme.typography.headlineSmall)
         Text(text = tocando.posicao, style = MaterialTheme.typography.headlineSmall)
-        // A linha fica reservada (duas linhas) mesmo vazia: o Parar não pula quando o aviso some.
+        // A linha fica reservada (três linhas, o maior aviso numa tela estreita) mesmo vazia: o Parar
+        // não pula quando o aviso some ou muda.
         Text(
             text = tocando.aviso.orEmpty(),
             style = MaterialTheme.typography.headlineSmall,
-            minLines = 2,
+            minLines = 3,
             // O leitor de tela anuncia o aviso quando ele muda.
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         )
