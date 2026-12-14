@@ -18,6 +18,14 @@ sealed interface Perturbacao {
      */
     data class NotasErradas(val indices: Set<Int>, val desvioSemitons: Int = 1) : Perturbacao
 
+    /**
+     * Erra e segue: nas notas de índice [indices] (na lista recebida), o aluno toca a tecla errada
+     * ([desvioSemitons] da certa) no lugar da certa e continua lendo, sem voltar. Com
+     * [pulaAsSeguintes], ele também não toca as notas logo depois de cada uma (a partir de
+     * `indice + 1`, na ordem da lista).
+     */
+    data class ErraESegue(val indices: Set<Int>, val desvioSemitons: Int = 1, val pulaAsSeguintes: Int = 0) : Perturbacao
+
     /** Logo depois (1 ms) de começar a nota de índice [depoisDoIndice], uma tecla a mais: [tecla]. */
     data class NotaExtra(val depoisDoIndice: Int, val tecla: Int) : Perturbacao
 
@@ -60,6 +68,8 @@ class PerformanceSynth(
         val deslocamento = perturbacoes.filterIsInstance<Perturbacao.OitavaDeslocada>().associate { it.mao to 12 * it.oitavas }
         val dedosFracos = perturbacoes.filterIsInstance<Perturbacao.DedoFraco>()
         val erros = perturbacoes.filterIsInstance<Perturbacao.NotasErradas>()
+        val errosQueSeguem = perturbacoes.filterIsInstance<Perturbacao.ErraESegue>()
+        val puladas = errosQueSeguem.flatMap { erro -> erro.indices.flatMap { it + 1..it + erro.pulaAsSeguintes } }.toSet()
         val extras = perturbacoes.filterIsInstance<Perturbacao.NotaExtra>()
         val forcasDiferentes = perturbacoes.filterIsInstance<Perturbacao.ForcaDiferente>()
         val desencontros = perturbacoes.filterIsInstance<Perturbacao.MaosDesencontradas>()
@@ -85,7 +95,12 @@ class PerformanceSynth(
             val velocidade = (forcaDaNota * fator).roundToInt().coerceIn(1, 127)
 
             val erro = erros.firstOrNull { indice in it.indices }
-            if (erro == null) {
+            val erroQueSegue = errosQueSeguem.firstOrNull { indice in it.indices }
+            if (erroQueSegue != null) {
+                tecla(altura + erroQueSegue.desvioSemitons, velocidade, inicio, fim)
+            } else if (indice in puladas) {
+                // O aluno pulou esta nota.
+            } else if (erro == null) {
                 tecla(altura, velocidade, inicio, fim)
             } else {
                 val correcao = inicio + (nsPorBatida * ATRASO_DA_CORRECAO_EM_BATIDAS).roundToLong()

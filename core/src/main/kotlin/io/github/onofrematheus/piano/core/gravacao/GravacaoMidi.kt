@@ -74,6 +74,23 @@ class GravadorMidi(private val inicioNs: Long) {
     /** Quantos blocos já foram gravados. */
     val quantidadeDeBlocos: Int get() = blocos.size
 
+    /** Bytes dos blocos gravados no formato, sem o cabeçalho, e o instante (relativo) do último. */
+    private var bytesDosBlocos = 0L
+    private var instanteDoUltimoNs = 0L
+
+    /**
+     * O tamanho que a gravação teria agora, descomprimida, no [FormatoMidiBruto] (a mesma conta de
+     * [FormatoMidiBruto.tamanhoDescomprimido]). A gravação acima de
+     * [FormatoMidiBruto.MAXIMO_DE_BYTES_DESCOMPRIMIDOS] não é salva: quem grava encerra a execução
+     * antes disso (docs/decisoes/0005-execucoes-salvas.md).
+     */
+    val bytesDescomprimidos: Long
+        get() = FormatoMidiBruto.tamanhoDoCabecalho(
+            estadoInicial ?: EstadoDoLeitorMidi.INICIAL,
+            blocosPerdidos,
+            blocos.size.toLong(),
+        ) + bytesDosBlocos
+
     /**
      * Grava o bloco e devolve os eventos lidos dele (com os instantes absolutos do bloco), na ordem.
      * Depois de [concluir], é erro.
@@ -91,7 +108,10 @@ class GravadorMidi(private val inicioNs: Long) {
             estadoInicial = recebido.estadoAntes.deslocado(-inicioNs)
         }
         val bloco = recebido.bloco
-        blocos += bloco.deslocado(-inicioNs)
+        val gravado = bloco.deslocado(-inicioNs)
+        blocos += gravado
+        bytesDosBlocos += FormatoMidiBruto.tamanhoDoBloco(gravado.instanteNs - instanteDoUltimoNs, gravado.bytes.size)
+        instanteDoUltimoNs = gravado.instanteNs
         eventosDoBloco.clear()
         leitorDaGravacao.ler(bloco.bytes, 0, bloco.bytes.size, bloco.instanteNs)
         return eventosDoBloco.toList()

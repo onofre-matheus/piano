@@ -1,6 +1,7 @@
 package io.github.onofrematheus.piano.core.execucao
 
 import io.github.onofrematheus.piano.core.alinhamento.MudancaDeOitava
+import io.github.onofrematheus.piano.core.alinhamento.Ressincronia
 import io.github.onofrematheus.piano.core.alinhamento.ResultadoModoEspera
 import io.github.onofrematheus.piano.core.alinhamento.ResumoDaSincronia
 import io.github.onofrematheus.piano.core.dados.lerDados
@@ -21,7 +22,10 @@ import kotlinx.serialization.json.Json
  * Guardado como JSON versionado ([paraJson] e [lerResumoDoModoEspera]). As frações vão de 0 a 1.
  */
 data class ResumoDoModoEspera(
-    /** Notas esperadas na execução. */
+    /**
+     * Notas avaliadas: as esperadas na execução; numa execução interrompida (que não conta), só as
+     * tocadas (ou perdidas numa ressincronia) até a interrupção.
+     */
     val notas: Int,
     /** Notas tocadas na primeira tentativa (o "31 de 32"). */
     val acertadasNaPrimeira: Int,
@@ -36,6 +40,8 @@ data class ResumoDoModoEspera(
     val coeficienteDeVariacaoDaForca: Map<Mao, Double>,
     /** Só nas fases que informam a sincronia, e só se algum passo foi medido. */
     val sincronia: ResumoDaSincronia?,
+    /** Cada vez que o app acompanhou o aluno que errou e seguiu: o passo, a repetição e as notas perdidas. */
+    val ressincronias: List<Ressincronia> = emptyList(),
 ) {
     init {
         require(notas >= 1) { "Resumo sem notas" }
@@ -50,8 +56,16 @@ data class ResumoDoModoEspera(
     fun paraJson(): String = Json.encodeToString(ResumoJson.serializer(), paraJsonInterno())
 
     companion object {
-        /** A versão do JSON que [paraJson] escreve. Suba se o formato mudar; a leitura continua aceitando as antigas. */
-        const val VERSAO_DO_RESUMO = 1
+        /**
+         * A versão do JSON que [paraJson] escreve. Suba se o formato mudar; a leitura continua aceitando
+         * as antigas.
+         *
+         * 1: o primeiro formato. 2: com `ressincronias` (a 1 é lida sem nenhuma).
+         */
+        const val VERSAO_DO_RESUMO = 2
+
+        /** A versão sem `ressincronias`, que a leitura ainda aceita. */
+        internal const val VERSAO_SEM_RESSINCRONIAS = 1
     }
 }
 
@@ -71,6 +85,7 @@ fun resumir(resultado: ResultadoModoEspera, fase: Fase): ResumoDoModoEspera = Re
     forcaMediaPorDedo = resultado.forcaMediaPorDedo,
     coeficienteDeVariacaoDaForca = resultado.coeficienteDeVariacaoDaForca,
     sincronia = fase.limitesDeSincronia?.let { resultado.sincronia(it) },
+    ressincronias = resultado.ressincronias,
 )
 
 /**
@@ -85,9 +100,10 @@ fun lerResumoDoModoEspera(json: String): ResumoDoModoEspera {
     } catch (e: IllegalArgumentException) {
         throw DadosInvalidosException("Resumo da execução inválido: sem versão ou malformado (${e.message})", e)
     }
-    if (versao != ResumoDoModoEspera.VERSAO_DO_RESUMO) {
+    if (versao != ResumoDoModoEspera.VERSAO_DO_RESUMO && versao != ResumoDoModoEspera.VERSAO_SEM_RESSINCRONIAS) {
         throw DadosInvalidosException(
-            "Resumo da execução na versão $versao; esta versão do app lê só a ${ResumoDoModoEspera.VERSAO_DO_RESUMO}",
+            "Resumo da execução na versão $versao; esta versão do app lê da ${ResumoDoModoEspera.VERSAO_SEM_RESSINCRONIAS} " +
+                "à ${ResumoDoModoEspera.VERSAO_DO_RESUMO}",
         )
     }
     return lerDados(json, ResumoJson.serializer(), "Resumo da execução") { it.paraResumo() }
@@ -114,6 +130,16 @@ private class ResumoJson(
     @SerialName("forca_media_por_dedo") val forcaMediaPorDedo: Map<String, Map<Int, Double>>,
     @SerialName("coeficiente_de_variacao_da_forca") val coeficienteDeVariacaoDaForca: Map<String, Double>,
     val sincronia: SincroniaJson?,
+    /** Desde a versão 2; na 1, não existe. */
+    val ressincronias: List<RessincroniaJson>? = null,
+)
+
+@Serializable
+private class RessincroniaJson(
+    val grupo: Int,
+    val passo: Int,
+    @SerialName("passos_perdidos") val passosPerdidos: Int,
+    @SerialName("notas_perdidas") val notasPerdidas: Int,
 )
 
 @Serializable
@@ -153,10 +179,16 @@ private fun ResumoDoModoEspera.paraJsonInterno() = ResumoJson(
     forcaMediaPorDedo = forcaMediaPorDedo.mapKeys { it.key.nome() },
     coeficienteDeVariacaoDaForca = coeficienteDeVariacaoDaForca.mapKeys { it.key.nome() },
     sincronia = sincronia?.let { SincroniaJson(it.passosMedidos, it.medianaMs, it.fracaoJuntos, it.alerta) },
+    ressincronias = ressincronias.map { RessincroniaJson(it.grupo, it.passo, it.passosPerdidos, it.notasPerdidas) },
 )
 
 private fun ResumoJson.paraResumo(): ResumoDoModoEspera {
     require(modo == MODO_ESPERA) { "modo \"$modo\" desconhecido; a versão $versao só tem \"$MODO_ESPERA\"" }
+    if (versao == ResumoDoModoEspera.VERSAO_SEM_RESSINCRONIAS) {
+        require(ressincronias == null) { "ressincronias não existe na versão $versao" }
+    } else {
+        requireNotNull(ressincronias) { "falta ressincronias (obrigatório desde a versão 2)" }
+    }
     return ResumoDoModoEspera(
         notas = notas,
         acertadasNaPrimeira = acertadasNaPrimeira,
@@ -169,5 +201,6 @@ private fun ResumoJson.paraResumo(): ResumoDoModoEspera {
         forcaMediaPorDedo = forcaMediaPorDedo.porMao().mapValues { it.value.toSortedMap() },
         coeficienteDeVariacaoDaForca = coeficienteDeVariacaoDaForca.porMao(),
         sincronia = sincronia?.let { ResumoDaSincronia(it.passosMedidos, it.medianaMs, it.fracaoJuntos, it.alerta) },
+        ressincronias = ressincronias.orEmpty().map { Ressincronia(it.grupo, it.passo, it.passosPerdidos, it.notasPerdidas) },
     )
 }

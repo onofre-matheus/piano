@@ -19,7 +19,7 @@ Um professor que escuta. O aluno conecta o piano digital ao celular por USB, lê
 - **Fase:** etapa dentro de um mundo (1 a 6, mais bônus).
 - **Execução:** uma tentativa completa de uma fase, avaliada e salva.
 - **Sessão:** conjunto de execuções em um mesmo uso do app.
-- **Modo espera:** sem metrônomo; o app espera a nota certa antes de seguir.
+- **Modo espera:** sem metrônomo; o app espera cada nota, no tempo do aluno. Se o aluno erra e segue lendo, o app o acompanha depois de 3 notas certas seguidas (ADR 0004, seção 9); a nota que ficou para trás não conta como certa de primeira.
 - **Modo metrônomo:** com metrônomo; o app avalia o tempo de cada nota.
 - **Escada de tempo:** aumento de BPM ao acumular execuções aprovadas.
 - **Domínio:** quanto do mundo foi conquistado (fase atual e BPM atingido).

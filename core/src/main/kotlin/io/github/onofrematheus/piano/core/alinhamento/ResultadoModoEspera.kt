@@ -15,18 +15,48 @@ import kotlin.math.sqrt
  * - [reposicionada]: depois de tocá-la, a mão se reposicionou e a nota passou a ter a tecla da
  *   oitava nova ([teclaTocada]); [forca] e [instanteNs] continuam os do toque, mas a nota fica fora
  *   da força.
+ *
+ * Uma nota [perdida] numa ressincronia ([Ressincronia]) não foi tocada: não tem tecla, força nem
+ * instante, e não acertou na primeira tentativa.
  */
 data class NotaAvaliada(
     val esperada: NotaEsperada,
     val acertouNaPrimeira: Boolean,
-    val teclaTocada: Int,
-    val forca: Int,
-    val instanteNs: Long,
+    val teclaTocada: Int?,
+    val forca: Int?,
+    val instanteNs: Long?,
     val reposicionada: Boolean = false,
 ) {
+    /** A nota ficou para trás numa ressincronia: o aluno seguiu em frente sem tocá-la. */
+    val perdida: Boolean get() = teclaTocada == null
+
     init {
-        require(teclaTocada in 0..127) { "Tecla fora do MIDI (0..127): $teclaTocada" }
-        require(forca in 1..127) { "Força fora de 1..127: $forca" }
+        val semToque = listOf(teclaTocada, forca, instanteNs).count { it == null }
+        require(semToque == 0 || semToque == 3) { "Nota com só parte do toque: tecla $teclaTocada, força $forca, instante $instanteNs" }
+        require(!perdida || (!acertouNaPrimeira && !reposicionada)) { "Nota perdida não pode ter acertado nem se reposicionado" }
+        require(teclaTocada == null || teclaTocada in 0..127) { "Tecla fora do MIDI (0..127): $teclaTocada" }
+        require(forca == null || forca in 1..127) { "Força fora de 1..127: $forca" }
+    }
+
+    companion object {
+        /** A [esperada] ficou para trás numa ressincronia. */
+        fun perdida(esperada: NotaEsperada): NotaAvaliada = NotaAvaliada(esperada, false, null, null, null)
+    }
+}
+
+/**
+ * O alinhador ressincronizou (docs/decisoes/0004-alinhamento-modo-espera.md): depois de uma tecla
+ * errada no [passo] (de 1 a n, dentro do [grupo]; no trecho "primeiro grupo × N", a repetição), o
+ * aluno seguiu tocando e o alinhador passou a acompanhá-lo. Ficaram para trás [passosPerdidos] passos
+ * (o do erro e, se ele seguiu dois passos adiante, o seguinte) e, neles, [notasPerdidas] notas que
+ * ainda eram devidas: elas perdem o acerto na primeira tentativa ([NotaAvaliada.perdida]).
+ */
+data class Ressincronia(val grupo: Int, val passo: Int, val passosPerdidos: Int, val notasPerdidas: Int) {
+    init {
+        require(grupo >= 1) { "Grupo deve ser contado a partir de 1: $grupo" }
+        require(passo >= 1) { "Passo deve ser contado a partir de 1: $passo" }
+        require(passosPerdidos >= 1) { "Ressincronia sem passo perdido" }
+        require(notasPerdidas >= 1) { "Ressincronia sem nota perdida" }
     }
 }
 
@@ -66,7 +96,10 @@ data class ResumoDaSincronia(
  * e mudanças de oitava (inclusive os reposicionamentos) só informam (PLANO §7).
  */
 data class ResultadoModoEspera(
-    /** Uma por nota esperada, na ordem em que o alinhador as recebeu. */
+    /**
+     * Uma por nota esperada tocada ou [perdida][NotaAvaliada.perdida], na ordem do trecho; numa
+     * execução interrompida, só até onde o aluno chegou.
+     */
     val notas: List<NotaAvaliada>,
     /** Teclas erradas depois de a execução começar (cada tecla conta uma vez). */
     val notasErradas: Int,
@@ -83,6 +116,8 @@ data class ResultadoModoEspera(
      * sem reposicionamento das notas dele depois.
      */
     val diferencasEntreAsMaosNs: List<Long> = emptyList(),
+    /** Cada vez que o alinhador acompanhou o aluno que errou e seguiu, em ordem. */
+    val ressincronias: List<Ressincronia> = emptyList(),
 ) {
     init {
         require(notas.isNotEmpty()) { "Resultado sem notas" }
@@ -103,9 +138,9 @@ data class ResultadoModoEspera(
         notas.groupBy { it.esperada.grupo }.toSortedMap().mapValues { it.value.fracaoNaPrimeira() }
 
     /**
-     * As notas que entram na força: acertadas na primeira tentativa, com dedo e sem reposicionamento.
-     * Uma nota corrigida foi tocada de outro jeito (depois de errar), a nota final não tem dedo, e a
-     * reposicionada foi um toque de teste ou de ajuste.
+     * As notas que entram na força: acertadas na primeira tentativa (o que deixa de fora as perdidas),
+     * com dedo e sem reposicionamento. Uma nota corrigida foi tocada de outro jeito (depois de errar),
+     * a nota final não tem dedo, e a reposicionada foi um toque de teste ou de ajuste.
      */
     private val paraAForca: Map<Mao, List<NotaAvaliada>> =
         notas.filter { it.acertouNaPrimeira && it.esperada.dedo != null && !it.reposicionada }.porMao()
@@ -118,7 +153,7 @@ data class ResultadoModoEspera(
     val forcaMediaPorDedo: Map<Mao, Map<Int, Double>> = paraAForca.mapValues { (_, daMao) ->
         daMao.groupBy { checkNotNull(it.esperada.dedo) }
             .toSortedMap()
-            .mapValues { (_, doDedo) -> doDedo.map { it.forca }.average() }
+            .mapValues { (_, doDedo) -> doDedo.map { checkNotNull(it.forca) }.average() }
     }
 
     /**
@@ -127,7 +162,7 @@ data class ResultadoModoEspera(
      * é até 0,12. Mãos com menos de duas dessas notas ficam de fora.
      */
     val coeficienteDeVariacaoDaForca: Map<Mao, Double> = paraAForca.filterValues { it.size >= 2 }.mapValues { (_, daMao) ->
-        val forcas = daMao.map { it.forca.toDouble() }
+        val forcas = daMao.map { checkNotNull(it.forca).toDouble() }
         val media = forcas.average()
         sqrt(forcas.sumOf { (it - media) * (it - media) } / forcas.size) / media
     }

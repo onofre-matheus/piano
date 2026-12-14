@@ -144,19 +144,47 @@ class FormatoMidiBrutoTest {
         assertTrue("passa de $maximo bytes descomprimida" in erro(bomba))
 
         // Gravar só o que se consegue ler de volta. Bytes aleatórios: o gzip não tem o que comprimir.
+        // Blocos cheios e, no fim, um bloco que completa exatamente o máximo.
         val aleatorio = Random(5)
-        val blocosMaximos = List(maximo / (FormatoMidiBruto.MAXIMO_DE_BYTES_POR_BLOCO + 4) + 1) {
+        val cheios = List(maximo / (FormatoMidiBruto.MAXIMO_DE_BYTES_POR_BLOCO + 4)) {
             BlocoMidi(aleatorio.nextBytes(FormatoMidiBruto.MAXIMO_DE_BYTES_POR_BLOCO), it.toLong())
         }
-        val quantosCabem = blocosMaximos.size - 1 // 4 bytes por bloco além dos dados: delta e tamanho
-        val noLimite = GravacaoMidi(EstadoDoLeitorMidi.INICIAL, blocosMaximos.take(quantosCabem))
+        val antes = FormatoMidiBruto.tamanhoDescomprimido(GravacaoMidi(EstadoDoLeitorMidi.INICIAL, cheios))
+        // O último bloco ocupa 1 byte de delta, 3 de tamanho e os dados (a quantidade de blocos continua
+        // cabendo num byte).
+        val ultimo = (maximo - antes - 1 - 3).toInt()
+        val noLimite = GravacaoMidi(EstadoDoLeitorMidi.INICIAL, cheios + BlocoMidi(aleatorio.nextBytes(ultimo), cheios.size.toLong()))
+        assertEquals(maximo.toLong(), FormatoMidiBruto.tamanhoDescomprimido(noLimite))
         val comprimida = FormatoMidiBruto.codificar(noLimite)
-        assertEquals(quantosCabem, FormatoMidiBruto.decodificar(comprimida).blocos.size)
-        // O maior que se aceita, incomprimível, ainda fica abaixo do que o banco do app aceita (1,8 MB).
+        assertEquals(maximo, descomprimir(comprimida).size)
+        assertEquals(noLimite, FormatoMidiBruto.decodificar(comprimida))
+        // O maior que se aceita (exatamente o máximo), incomprimível, ainda fica abaixo do que o banco
+        // do app aceita (1,8 MB).
         assertTrue(comprimida.size < 1_800_000, "a gravação comprimida ocupou ${comprimida.size} bytes")
-        val demais = GravacaoMidi(EstadoDoLeitorMidi.INICIAL, blocosMaximos)
+        // Um byte a mais é recusado.
+        val demais = GravacaoMidi(EstadoDoLeitorMidi.INICIAL, cheios + BlocoMidi(ByteArray(ultimo + 1), cheios.size.toLong()))
+        assertEquals(maximo + 1L, FormatoMidiBruto.tamanhoDescomprimido(demais))
         val recusa = assertFailsWith<IllegalArgumentException> { FormatoMidiBruto.codificar(demais) }
         assertTrue("o máximo é $maximo" in recusa.message.orEmpty())
+    }
+
+    private fun descomprimir(bytes: ByteArray): ByteArray = GZIPInputStream(bytes.inputStream()).use { it.readBytes() }
+
+    @Test
+    fun `o tamanho descomprimido e o do corpo que o formato escreve`() {
+        val gravacoes = listOf(
+            GravacaoMidi(EstadoDoLeitorMidi.INICIAL, emptyList()),
+            GravacaoMidi(
+                // Mensagem começada antes do início: o instante dela entra no cabeçalho.
+                EstadoDoLeitorMidi(statusEmVigor = 0x90, inicioDaMensagemNs = -1_500_000, primeiroDado = 60),
+                listOf(bloco(-3_000_000, 0xFE), bloco(0, 100), bloco(3_600_000_000_000, 0xE0, 0, 0x40), bloco(5, 0xFE)),
+                blocosPerdidos = 300,
+            ),
+            trafegoDenso(minutos = 1),
+        )
+        for (gravacao in gravacoes) {
+            assertEquals(descomprimir(FormatoMidiBruto.codificar(gravacao)).size.toLong(), FormatoMidiBruto.tamanhoDescomprimido(gravacao))
+        }
     }
 
     /**

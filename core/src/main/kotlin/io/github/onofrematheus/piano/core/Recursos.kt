@@ -2,7 +2,7 @@ package io.github.onofrematheus.piano.core
 
 /**
  * Os arquivos de dados que vêm dentro do `:core` (em `core/src/main/resources/pianocoach/`): os
- * exercícios e o `progression.json`. Os testes leem os arquivos reais, e o app os lê pelo
+ * exercícios, o `progression.json` e o `feedback_pt.json`. Os testes leem os arquivos reais, e o app os lê pelo
  * classloader, sem nada do Android.
  *
  * As funções de leitura (`lerExercicio`, `lerProgressao`) recebem o texto; ler o recurso é à parte.
@@ -13,6 +13,9 @@ object Recursos {
 
     /** Fases, critérios de aprovação e limiares (PLANO §5). */
     const val PROGRESSAO = "pianocoach/progression.json"
+
+    /** Os textos que dependem da execução: avisos, relatório, progresso, Preparação (PLANO §8). */
+    const val FEEDBACK = "pianocoach/feedback_pt.json"
 
     /**
      * O texto (UTF-8) do recurso em [caminho]; [IllegalArgumentException] se ele não existir.
