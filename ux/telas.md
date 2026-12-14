@@ -89,7 +89,8 @@ a tela rola.
      - `O celular pode precisar de um adaptador OTG. Em alguns celulares, também é preciso ligar a opção OTG nas configurações.`
 3. Título médio: `Hoje` (ou `Revisão`, depois de concluir as fases 1, 2 e 3; ver abaixo)
 4. O bloco "Hoje", logo abaixo do título, com o exercício do dia. Ao abrir o app, ele leva uma
-   fração de segundo para aparecer (antes disso, nada embaixo de `Hoje`).
+   fração de segundo para aparecer; antes disso, nem o título `Hoje` aparece (logo abaixo do
+   status vem o botão `Testar o piano`), e o título e o bloco aparecem juntos.
    - Normalmente, nesta ordem:
      - `Mundo 1 · Hanon nº 1`
      - Em letra um pouco maior: a fase em que o aluno está, `Fase <n> · <nome>`. São três fases:
@@ -109,7 +110,7 @@ a tela rola.
      - Três botões com contorno, um embaixo do outro: `Revisar a fase 1`, `Revisar a fase 2` e
        `Revisar a fase 3`.
    - Se os exercícios não abrirem (raro, um defeito do app): só o texto
-     `Não foi possível abrir os exercícios. Feche o app e abra de novo.`
+     `Não foi possível abrir os exercícios. Feche o app e abra de novo.`, sem o título `Hoje`.
 5. Botão com contorno (menos destacado que o `Abrir a fase <n>`): `Testar o piano`
 6. Texto, do mesmo tamanho e cor dos textos do bloco "Hoje": `Versão instalada: build-<n>` (ex.: `Versão instalada: build-7`). O número é o mesmo do título da página de download.
 7. Texto, do mesmo tamanho e cor: `Para atualizar, abra no navegador:`
@@ -141,10 +142,10 @@ esquerda; rola se não couber. Exemplo da fase 1:
 2. Em letra um pouco menor: as mãos, `Mão direita`, `Mão esquerda` ou `Mãos juntas`
 3. **Só se a fase já foi concluída** (revisão): `Revisão: esta fase já está concluída.`
 4. `No livro: só as 8 primeiras notas, 4 vezes seguidas. Depois da 8ª, volte à primeira, sem seguir para as próximas notas do livro.`
-5. **Só se a fase ainda não foi concluída:** `Para passar de fase: pelo menos 31 das 32 notas certas de primeira, 3 vezes seguidas.`
-   (na fase 3, com as duas mãos: `Para passar de fase: pelo menos 61 das 64 notas certas de primeira, 3 vezes seguidas.`)
+5. **Só se a fase ainda não foi concluída:** `Aprovada: pelo menos 31 das 32 notas certas de primeira. Para passar de fase: 3 aprovadas seguidas.`
+   (na fase 3, com as duas mãos: `Aprovada: pelo menos 61 das 64 notas certas de primeira, somando as duas mãos. Para passar de fase: 3 aprovadas seguidas.`)
 6. `Sem metrônomo: o app espera cada nota.`
-7. `Se errar, toque a nota certa e siga: o app só avança com ela.`
+7. `Se errar, siga em frente, sem voltar: o app acompanha você.`
 8. `Devagar, sem pressa. Dedos perto das teclas, punho e ombros soltos. Depois de tocar, deixe a tecla subir; não precisa apertar o fundo.`
 9. O status do piano, com os mesmos textos e cores do Início (ex.: `Piano conectado: Roland Digital Piano`)
    e, quando o piano não está chegando, a mesma ajuda `Se o piano não aparecer:` logo abaixo.
@@ -155,8 +156,8 @@ esquerda; rola se não couber. Exemplo da fase 1:
 
 **Só quando a tentativa anterior foi encerrada pelo app** (ver Tocando), aparece no topo, antes
 do título, um destes textos:
-- `A execução passou de 10 minutos e foi encerrada. Faça uma pausa e comece de novo quando quiser.`
-- `A execução ficou grande demais para o app guardar e foi encerrada. Faça uma pausa e comece de novo quando quiser.` (raro)
+- `A execução passou de 10 minutos e foi encerrada. Faça uma pausa; quando quiser, toque em Começar.`
+- `A execução ficou grande demais para o app guardar e foi encerrada. Faça uma pausa; quando quiser, toque em Começar.` (raro)
 
 O que acontece:
 - Plugar ou desplugar o piano: o status muda na hora, e o `Começar` acende ou apaga.
@@ -177,7 +178,14 @@ aluno olha o livro e o piano, não o celular. Não há teclado, partitura, cores
    o app está esperando agora. Anda uma a cada nota certa e volta a `Nota 1 de 8` a cada
    repetição. Com as mãos juntas, cada posição é a nota das duas mãos: só anda quando as duas a
    tocaram. Uma tecla errada não faz a posição andar: o app continua esperando a mesma nota.
-4. Uma linha de aviso, na mesma letra grande (com espaço para duas linhas, mesmo vazia: o botão
+   **Errou e seguiu em frente:** se, depois da tecla errada, o aluno toca as 3 notas seguintes
+   do livro (começando na nota logo depois da errada, ou pulando uma), sem outra tecla errada no
+   meio, o app acompanha: na 3ª delas, a posição pula para a nota seguinte a essas três (ex.: na
+   fase 1, dó, ré no lugar do mi, fá, sol, lá: a posição vai de `Nota 2 de 8` direto para
+   `Nota 6 de 8`), e a repetição também muda se as três atravessarem o fim da repetição. Na
+   última nota do trecho, isso não vale: o app espera a nota certa. Com as mãos juntas, cada uma
+   das 3 posições conta só quando as duas mãos a tocaram.
+4. Uma linha de aviso, na mesma letra grande (com espaço para três linhas, mesmo vazia: o botão
    não pula). Sem cor e sem som. Um destes textos, ou nada:
    - Ao abrir, até a primeira nota certa: `Comece quando quiser, pelo dó.`
    - Tecla errada: `Não é o <tecla tocada>. Confira no livro.` (ex.: `Não é o ré. Confira no livro.`).
@@ -189,13 +197,19 @@ aluno olha o livro e o piano, não o celular. Não há teclado, partitura, cores
      as mãos juntas, diz a mão: `Mão <mão>: é o <nota>, dedo <dedo>.` (ex.: `Mão esquerda: é o sol, dedo 2.`)
    - A próxima nota tocada antes da hora: `Pulou o <nota>.` (ex.: `Pulou o fá.`)
    - Com as mãos juntas, uma mão foi para a nota seguinte antes de a outra tocar a dela:
-     `A mão <mão> não esperou a <outra>.` (ex.: `A mão direita não esperou a esquerda.`)
+     `A mão <mão> não esperou a <outra>. Toque a <outra>; depois, as duas juntas.` (ex.: `A mão direita não esperou a esquerda. Toque a esquerda; depois, as duas juntas.`)
    - A mesma nota da esperada, mas com a mão esquerda acima da direita (raro): sempre
      `As mãos se cruzaram. Ponha a esquerda abaixo da direita, como no livro.`, quantas vezes
      acontecer (essas teclas não contam para o `É o <nota>…`).
    - Nenhum aviso (a linha fica como estava) para teclas antes da primeira nota certa, para a
      última nota certa tocada de novo e para tocar o exercício em outra oitava.
    - O aviso de tecla errada fica na tela até a próxima nota certa, que o apaga.
+   - Errou e seguiu em frente: enquanto o aluno toca as notas seguintes, o aviso continua o da
+     primeira tecla errada (ex.: `Não é o ré. Confira no livro.`; essas notas não viram
+     `É o mi, dedo 2.`) e a posição não anda. Na 3ª nota seguida, o aviso some e a posição pula
+     (item 3). Se ele erra uma tecla antes da 3ª, as notas que ele tinha tocado depois da errada
+     contam como erradas na nota esperada, e o aviso pode passar a `É o <nota>, dedo <dedo>.`
+     (ex.: dó, ré, fá, sol, si: `É o mi, dedo 2.`, ainda em `Nota 2 de 8`).
 5. Botão: `Parar`
 
 Exemplo, no meio da fase 1, logo depois de uma tecla errada:
@@ -218,11 +232,13 @@ O que acontece:
   volta a Preparação.
 - Girar o celular, ou ir para outro app e voltar: a execução continua de onde estava; as notas
   tocadas enquanto isso contam normalmente; nada se perde nem conta duas vezes.
+- Errar uma nota e seguir lendo, sem voltar: na 3ª nota certa seguida, a posição pula para
+  acompanhar (item 3). A nota que ficou para trás conta como não certa de primeira.
 - Passar de 10 minutos desde o `Começar`: a execução é encerrada e descartada, como no `Parar`, e
   a Preparação aparece com o aviso no topo
-  `A execução passou de 10 minutos e foi encerrada. Faça uma pausa e comece de novo quando quiser.`
+  `A execução passou de 10 minutos e foi encerrada. Faça uma pausa; quando quiser, toque em Começar.`
   (Raro: se a gravação ficar grande demais antes disso, o aviso é
-  `A execução ficou grande demais para o app guardar e foi encerrada. Faça uma pausa e comece de novo quando quiser.`)
+  `A execução ficou grande demais para o app guardar e foi encerrada. Faça uma pausa; quando quiser, toque em Começar.`)
 - Desplugar o piano ou parte do que foi tocado não chegar ao app: a tela muda na hora para
   "Execução interrompida" (abaixo).
 
@@ -245,8 +261,12 @@ apagar.**
      (ex.: `O piano desconectou na 2ª repetição. …`)
    - Piano desconectado antes da primeira nota certa (a execução nem tinha começado):
      `O piano desconectou. Quando ele voltar, toque em Começar de novo.`
-   - Parte não chegou: `Parte do que você tocou não chegou ao app (não foi erro seu). Esta execução não conta, nem a favor nem contra: você continua com <x> de 3. Quando quiser, toque em Começar de novo.`
+     (Com as mãos juntas, a primeira tecla do primeiro par já conta como começo: desconectar
+     depois dela dá o texto de cima, `O piano desconectou na 1ª repetição. …`.)
+   - Parte não chegou: `Parte do que você tocou não chegou ao app (não foi erro seu). Esta execução não conta, nem a favor nem contra: você continua com <x> de 3 aprovadas seguidas. Quando quiser, toque em Começar de novo.`
      Numa fase já concluída (revisão), sem a contagem: `Parte do que você tocou não chegou ao app (não foi erro seu). Esta execução não conta, nem a favor nem contra. Quando quiser, toque em Começar de novo.`
+   - Parte não chegou antes da primeira nota certa (a execução nem tinha começado; nada é
+     guardado): `Parte do que você tocou não chegou ao app (não foi erro seu). Quando quiser, toque em Começar de novo.`
 3. **Raro:** `Não foi possível guardar o que você tocou nesta execução.`
 4. Só a linha do status do piano (ex.: `Piano desconectado: Roland Digital Piano. Confira se ele está ligado e se o cabo USB está bem encaixado.`, em vermelho), **sem** a ajuda `Se o piano não aparecer:`.
 5. Botão: `Começar de novo`. Só funciona com o piano conectado; até ele voltar, fica apagado (cinza).
@@ -272,12 +292,15 @@ montado. No lugar do Relatório:
 
 ## Tela Relatório
 Aberta sozinha depois da última nota. Só texto, alinhado à esquerda, sem cores de vitória, sem
-nota ou pontuação; rola se não couber. De cima para baixo:
+nota ou pontuação; rola se não couber. **Enquanto ela estiver aberta, a tela do celular não apaga
+sozinha** (o aluno lê ao piano, antes de tocar de novo). De cima para baixo:
 
 1. `Fase <n> · <nome>` (ex.: `Fase 1 · Reconhecimento`)
 2. Em letra maior, o resultado: `Aprovada` ou `Não aprovada`. Quando bastaria uma nota a mais
    para aprovar: `Não aprovada por uma nota`.
-3. `<x> de <total> notas de primeira.` (ex.: `31 de 32 notas de primeira.`; na fase 3, de 64)
+3. `<x> de <total> notas certas de primeira.` (ex.: `31 de 32 notas certas de primeira.`; na fase 3, de 64).
+   A nota que ficou para trás quando o aluno errou e seguiu em frente (Tocando, item 3) conta como
+   não certa de primeira, e a repetição dela entra no `Onde errou`.
 4. **Só na não aprovada,** logo abaixo: `Para aprovar: <mínimo> de <total>.` (`Para aprovar: 31 de 32.`;
    na fase 3, `Para aprovar: 61 de 64.`)
 5. **Só se errou alguma:** `Onde errou: na <r>ª repetição.` (ex.: `Onde errou: na 2ª repetição.`,
@@ -306,7 +329,7 @@ nota ou pontuação; rola se não couber. De cima para baixo:
 10. O progresso, um destes:
     - `Aprovadas seguidas: <x> de 3` (ex.: `Aprovadas seguidas: 1 de 3`; uma não aprovada volta a 0)
     - Na terceira aprovada seguida: `Fase <n> concluída. Próxima: Fase <n+1> · <nome>.` (ex.: `Fase 1 concluída. Próxima: Fase 2 · Espelho.`)
-    - Ao concluir a fase 3: `Fase 3 concluída.` e, embaixo, `Fases 1 a 3 concluídas. As próximas fases chegam numa versão futura; até lá, uma revisão curta por dia basta.`
+    - Ao concluir a fase 3, só: `Fases 1 a 3 concluídas. As próximas fases chegam numa versão futura; até lá, uma revisão curta por dia basta.`
     - Numa fase já concluída (revisão): `Revisão: esta fase já está concluída.`
     - (Raro: se uma versão nova do app passar a pedir menos aprovadas seguidas, por exemplo
       `Você tem 2 aprovadas seguidas e a fase agora pede 2: a próxima aprovada conclui a fase.`)
@@ -323,7 +346,7 @@ Exemplo, primeira execução da fase 1 com um erro:
 ```
 Fase 1 · Reconhecimento
 Aprovada
-31 de 32 notas de primeira.
+31 de 32 notas certas de primeira.
 Onde errou: na 2ª repetição.
 Volume de cada dedo da mão direita, em % da média da mão (não conta para aprovar): dedo 1 100%, dedo 2 100%, dedo 3 100%, dedo 4 95% e dedo 5 105%.
 Não tente compensar apertando; o som igual vem da mão solta e do peso do braço.
@@ -337,7 +360,7 @@ Exemplo, terceira não aprovada seguida da fase 1:
 ```
 Fase 1 · Reconhecimento
 Não aprovada
-29 de 32 notas de primeira.
+29 de 32 notas certas de primeira.
 Para aprovar: 31 de 32.
 Onde errou: na 1ª, na 2ª e na 3ª repetição.
 Dica principal
