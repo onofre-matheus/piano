@@ -19,7 +19,8 @@ import io.github.onofrematheus.piano.fases.TelaDasFases
  * comentários e o progresso. Só texto, sem cor de vitória. Os botões:
  * - a execução concluiu a fase e há uma próxima: "Ir para a fase N" (principal) e De novo;
  * - nos outros casos: De novo (principal) e Voltar ao Início.
- * O De novo (a mesma fase, direto no Tocando) só funciona com o piano conectado.
+ * O De novo (a mesma fase, direto no Tocando) só funciona com o piano conectado. A tela fica acesa:
+ * o aluno está ao piano, lendo o relatório antes de tocar de novo.
  */
 @Composable
 fun TelaRelatorio(
@@ -29,6 +30,7 @@ fun TelaRelatorio(
     aoIrParaAProximaFase: () -> Unit,
     aoVoltarAoInicio: () -> Unit,
 ) {
+    ManterTelaAcesa()
     val relatorio = tela.relatorio
     ColunaDaTela {
         Text(text = relatorio.fase, style = MaterialTheme.typography.titleMedium)

@@ -6,7 +6,8 @@ import androidx.compose.ui.platform.LocalView
 
 /**
  * Mantém a tela acesa enquanto este composable estiver na tela; ao sair, devolve o normal. Usado em
- * Testar o piano e no Tocando: as mãos estão no piano, não no celular.
+ * Testar o piano, no Tocando (e no Salvando e na interrompida) e no Relatório: as mãos estão no
+ * piano, não no celular.
  */
 @Composable
 internal fun ManterTelaAcesa() {

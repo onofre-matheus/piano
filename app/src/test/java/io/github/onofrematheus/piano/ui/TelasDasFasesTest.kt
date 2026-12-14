@@ -1,9 +1,11 @@
 package io.github.onofrematheus.piano.ui
 
+import android.view.View
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -24,6 +26,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -47,6 +50,9 @@ class TelasDasFasesTest {
     /** Tirar e pôr de volta a interface, com o mesmo ViewModel: o que acontece ao girar o celular. */
     private var naTela by mutableStateOf(true)
 
+    /** A vista da interface, para saber se a tela fica acesa. */
+    private lateinit var vista: View
+
     private object SemExtras : ExtrasDeTeste {
         override val eventos: Flow<MidiEvent> = emptyFlow()
 
@@ -59,6 +65,7 @@ class TelasDasFasesTest {
     @Before
     fun abrir() {
         regra.setContent {
+            vista = LocalView.current
             if (naTela) {
                 PianoCoachUi(piano, SemExtras, "build-42", repositorio, carregarMundo = { mundo })
             }
@@ -123,6 +130,7 @@ class TelasDasFasesTest {
         esperar("Aprovada")
         // 32 de 32: nenhuma nota se perdeu nem chegou em dobro com o giro.
         regra.onNodeWithText("32 de 32 notas certas de primeira.").assertExists()
+        assertTrue("o Relatório mantém a tela acesa: o aluno está ao piano", vista.keepScreenOn)
         regra.onAllNodesWithText("Algumas notas foram tocadas de novo", substring = true).assertCountEquals(0)
         regra.onNodeWithText("Aprovadas seguidas: 1 de 3").performScrollTo()
         val salva = repositorio.execucoes.single()
