@@ -11,6 +11,8 @@ import io.github.onofrematheus.piano.core.model.NotaEsperada
  *
  * - Tecla errada: um aviso neutro, que diz a tecla tocada mas não a esperada (o aluno lê do livro).
  *   Depois de [mostrarANotaAposErradas] teclas erradas na mesma nota, diz a nota e o dedo.
+ * - A mesma nota da esperada, em outra oitava, só é errada com as mãos cruzadas (a esquerda acima da
+ *   direita): o aviso é sempre o das mãos cruzadas, e essa tecla não conta para mostrar a nota.
  * - Tecla adiantada (a próxima nota da mão): se a mão ainda devia a nota do passo, "pulou" essa nota;
  *   se já tinha tocado, ela "não esperou" a outra mão.
  * - Teclas antes de começar, repetições e mudanças de oitava não geram aviso (o alinhador as
@@ -53,6 +55,7 @@ class AvisoDoTocando(
         val daMao = devidas.firstOrNull { it.mao == errada.mao }
         // A nota que o aluno procura: a da mão que errou ou, se ela já tocou no passo, a que falta.
         val alvo = daMao ?: devidas.singleOrNull() ?: return null
+        if (!errada.adiantada && (errada.nota - alvo.alturaMidi).mod(12) == 0) return textos.formatar(Texto.MAOS_CRUZADAS)
         val erradas = (erradasPorNota[alvo] ?: 0) + 1
         erradasPorNota[alvo] = erradas
         if (errada.adiantada) {
@@ -63,8 +66,6 @@ class AvisoDoTocando(
             }
         }
         if (erradas >= mostrarANotaAposErradas) return qualE(alvo)
-        // A mesma nota da esperada só é errada com as mãos cruzadas (a esquerda acima da direita).
-        if ((errada.nota - alvo.alturaMidi).mod(12) == 0) return textos.formatar(Texto.MAOS_CRUZADAS)
         return textos.formatar(Texto.NOTA_ERRADA, "tocada" to textos.nomeDaTecla(errada.nota, alvo.alturaMidi))
     }
 

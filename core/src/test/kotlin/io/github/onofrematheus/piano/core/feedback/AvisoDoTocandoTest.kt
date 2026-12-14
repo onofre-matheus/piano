@@ -103,16 +103,43 @@ class AvisoDoTocandoTest {
         assertNull(cena.tocar("G3 G4"))
     }
 
-    @Test
-    fun `a mesma nota com as maos cruzadas e a nota sem dedo`() {
+    /**
+     * Um passo das duas mãos com notas diferentes (o mi da direita e o dó da esquerda, sem dedo): no
+     * Hanon, cada passo das mãos juntas é um par da mesma nota, e o par nunca dá mãos cruzadas.
+     */
+    private fun cenaCruzavel(): Cena {
         fun nota(tempo: Double, nome: String, mao: Mao, dedo: Int?) = NotaEsperada(tempo, notaDoNomeCientifico(nome), mao, dedo, 1.0, 1)
-        val cena = Cena(
+        return Cena(
             listOf(nota(0.0, "E4", Mao.DIREITA, 2), nota(0.0, "C3", Mao.ESQUERDA, null), nota(1.0, "F4", Mao.DIREITA, 3)),
             Maos.JUNTAS,
         )
+    }
+
+    @Test
+    fun `a mesma nota com as maos cruzadas e a nota sem dedo`() {
+        val cena = cenaCruzavel()
         assertEquals("Comece quando quiser, pelo mi.", cena.aviso.texto)
+        val cruzadas = "As mãos se cruzaram. Ponha a esquerda abaixo da direita, como no livro."
         // A direita tocou o mi; o dó da esquerda acima do mi dela é a mão esquerda cruzada.
-        assertEquals("As mãos se cruzaram. Ponha a esquerda abaixo da direita, como no livro.", cena.tocar("E4 C5"))
+        assertEquals(cruzadas, cena.tocar("E4 C5"))
+        // Cruzadas de novo: o mesmo aviso, e não a nota (as teclas cruzadas não contam para mostrá-la).
+        assertEquals(cruzadas, cena.tocar("C5"))
+        assertEquals(cruzadas, cena.tocar("C6"))
+        // A primeira tecla errada de verdade no dó ainda é neutra; a segunda diz a nota.
+        assertEquals("Não é o ré. Confira no livro.", cena.tocar("D3"))
+        assertEquals("É o dó.", cena.tocar("D3"))
+        assertNull(cena.tocar("C3"))
+    }
+
+    @Test
+    fun `com as maos cruzadas o aviso e sempre o das maos cruzadas, mesmo depois de outras erradas`() {
+        val cena = cenaCruzavel()
+        val cruzadas = "As mãos se cruzaram. Ponha a esquerda abaixo da direita, como no livro."
+        cena.tocar("E4")
+        // Uma errada de verdade no dó da esquerda: a próxima já mostraria a nota, mas a cruzada não conta.
+        assertEquals("Não é o ré. Confira no livro.", cena.tocar("D3"))
+        assertEquals(cruzadas, cena.tocar("C5"))
+        assertEquals(cruzadas, cena.tocar("C6"))
         assertEquals("É o dó.", cena.tocar("D3"))
         assertNull(cena.tocar("C3"))
     }
