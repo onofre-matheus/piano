@@ -20,6 +20,8 @@ data class Progressao(
     val duracaoMaximaDaExecucaoMin: Int,
     /** No modo espera, depois de quantas teclas erradas na mesma nota a tela Tocando diz a nota e o dedo. */
     val mostrarANotaAposErradas: Int,
+    /** O volume de cada dedo, no relatório, vai arredondado ao múltiplo mais próximo deste número (em %). */
+    val arredondarVolumePct: Int,
 ) {
     init {
         require(fases.isNotEmpty()) { "nenhuma fase" }
@@ -31,6 +33,7 @@ data class Progressao(
             "duracao_maxima_da_execucao_min deve estar entre 1 e $DURACAO_MAXIMA_QUE_O_BANCO_GARANTE_MIN"
         }
         require(mostrarANotaAposErradas >= 1) { "mostrar_a_nota_apos_erradas deve ser pelo menos 1" }
+        require(arredondarVolumePct in 1..100) { "arredondar_volume_pct deve estar entre 1 e 100" }
     }
 
     /** [duracaoMaximaDaExecucaoMin] em nanossegundos (o domínio de `System.nanoTime()`). */
@@ -91,6 +94,15 @@ data class SituacaoDaFase(
 fun Fase.aprova(acertoPrimeira: Double): Boolean {
     require(acertoPrimeira in 0.0..1.0) { "acertoPrimeira deve ser uma fração de 0 a 1: $acertoPrimeira" }
     return acertoPrimeira >= aprovacao.acertoPrimeiraMinimo
+}
+
+/**
+ * O menor número de notas certas de primeira, entre [total] notas, que aprova nesta fase ([aprova]):
+ * com `acerto_primeira_minimo` 0.95, 31 de 32 e 61 de 64.
+ */
+fun Fase.acertosParaAprovar(total: Int): Int {
+    require(total >= 1) { "Uma execução tem pelo menos uma nota: $total" }
+    return (0..total).first { aprova(it.toDouble() / total) }
 }
 
 /**

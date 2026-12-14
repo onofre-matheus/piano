@@ -16,13 +16,15 @@ import kotlinx.serialization.Serializable
 /**
  * Lê as fases do `progression.json` a partir do texto [json] (PLANO §5).
  *
- * Antes das fases, três números que valem para todas:
+ * Antes das fases, quatro números que valem para todas:
  * - `consolidar_apos_reprovadas_seguidas`: depois de quantas reprovadas seguidas o relatório sugere
  *   consolidar (PLANO §5, "recuo sem punição");
  * - `duracao_maxima_da_execucao_min`: a execução que passa disso é encerrada e descartada (de 1 a 10:
  *   o banco só garante a volta de gravações de até cerca de 11 minutos);
  * - `mostrar_a_nota_apos_erradas`: no modo espera, depois de quantas teclas erradas na mesma nota a
- *   tela Tocando diz qual é a nota e o dedo.
+ *   tela Tocando diz qual é a nota e o dedo;
+ * - `arredondar_volume_pct`: o volume de cada dedo, no relatório, vai arredondado ao múltiplo mais
+ *   próximo deste número (5: 79% vira 80%), de 1 a 100.
  *
  * Formato de cada fase: `numero`, `nome`, `trecho` (`{"tipo": "primeiro_grupo", "repeticoes": 4}`,
  * `{"tipo": "subida"}` ou `{"tipo": "completo"}`), `maos` (`direita`, `esquerda` ou `juntas`),
@@ -57,6 +59,10 @@ fun lerProgressao(json: String): Progressao =
                 require(lido.mostrarANotaAposErradas >= 1) { "deve ser pelo menos 1: ${lido.mostrarANotaAposErradas}" }
                 lido.mostrarANotaAposErradas
             },
+            arredondarVolumePct = noCampo("arredondar_volume_pct") {
+                require(lido.arredondarVolumePct in 1..100) { "deve estar entre 1 e 100: ${lido.arredondarVolumePct}" }
+                lido.arredondarVolumePct
+            },
         )
     }
 
@@ -65,6 +71,7 @@ private class ProgressaoJson(
     @SerialName("consolidar_apos_reprovadas_seguidas") val consolidarAposReprovadasSeguidas: Int,
     @SerialName("duracao_maxima_da_execucao_min") val duracaoMaximaDaExecucaoMin: Int,
     @SerialName("mostrar_a_nota_apos_erradas") val mostrarANotaAposErradas: Int,
+    @SerialName("arredondar_volume_pct") val arredondarVolumePct: Int,
     val fases: List<FaseJson>,
 )
 

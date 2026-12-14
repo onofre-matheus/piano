@@ -333,7 +333,7 @@ class ProgressaoTest {
         assertTrue(
             "nenhuma fase" in erroAoLer(
                 "{ \"consolidar_apos_reprovadas_seguidas\": 3, \"duracao_maxima_da_execucao_min\": 10, " +
-                    "\"mostrar_a_nota_apos_erradas\": 2, \"fases\": [] }",
+                    "\"mostrar_a_nota_apos_erradas\": 2, \"arredondar_volume_pct\": 5, \"fases\": [] }",
             ),
         )
     }
@@ -344,6 +344,7 @@ class ProgressaoTest {
         assertEquals(10, progressao.duracaoMaximaDaExecucaoMin)
         assertEquals(600_000_000_000L, progressao.duracaoMaximaDaExecucaoNs)
         assertEquals(2, progressao.mostrarANotaAposErradas)
+        assertEquals(5, progressao.arredondarVolumePct)
         assertFalse(progressao.sugereConsolidar(situacao(aprovadas = 0, reprovadas = 2)))
         assertTrue(progressao.sugereConsolidar(situacao(aprovadas = 0, reprovadas = 3)))
         assertTrue(progressao.sugereConsolidar(situacao(aprovadas = 0, reprovadas = 5)))
@@ -360,5 +361,18 @@ class ProgressaoTest {
         assertTrue(longa.startsWith("progression.json inválido: duracao_maxima_da_execucao_min: deve estar entre 1 e 10"), longa)
         assertTrue("mostrar_a_nota_apos_erradas" in erroAoLer(progressaoCom("\"mostrar_a_nota_apos_erradas\": 2", "\"mostrar_a_nota_apos_erradas\": 0")))
         assertTrue("duracao_maxima_da_execucao_min" in erroAoLer(progressaoCom("\"duracao_maxima_da_execucao_min\": 10,", "")))
+        assertEquals(
+            "progression.json inválido: arredondar_volume_pct: deve estar entre 1 e 100: 0",
+            erroAoLer(progressaoCom("\"arredondar_volume_pct\": 5", "\"arredondar_volume_pct\": 0")),
+        )
+    }
+
+    @Test
+    fun `quantas notas certas de primeira aprovam`() {
+        val fase1 = progressao.fase(1)
+        assertEquals(31, fase1.acertosParaAprovar(32), "95% de 32 é 30,4")
+        assertEquals(61, progressao.fase(3).acertosParaAprovar(64), "95% de 64 é 60,8")
+        assertEquals(24, fase1.copy(aprovacao = fase1.aprovacao.copy(acertoPrimeiraMinimo = 0.75)).acertosParaAprovar(32), "exato")
+        assertEquals(1, fase1.acertosParaAprovar(1))
     }
 }
