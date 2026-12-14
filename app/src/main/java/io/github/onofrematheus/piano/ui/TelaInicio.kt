@@ -36,12 +36,15 @@ fun TelaInicio(
         )
         StatusDoPiano(estado)
         if (estado.precisaDeAjudaComOCabo()) AjudaComOCabo()
-        Text(
-            text = stringResource(if (inicio.hoje?.todasConcluidas != null) R.string.inicio_revisao else R.string.inicio_hoje),
-            style = MaterialTheme.typography.titleLarge,
-        )
         if (inicio.falhou) TextoDaTela(stringResource(R.string.inicio_nao_abriu))
-        inicio.hoje?.let { BlocoHoje(it, aoAbrirFase) }
+        // O título só aparece com o bloco: antes de carregar, ainda não se sabe se é "Hoje" ou "Revisão".
+        inicio.hoje?.let { hoje ->
+            Text(
+                text = stringResource(if (hoje.todasConcluidas != null) R.string.inicio_revisao else R.string.inicio_hoje),
+                style = MaterialTheme.typography.titleLarge,
+            )
+            BlocoHoje(hoje, aoAbrirFase)
+        }
         OutlinedButton(onClick = aoTestarPiano) {
             Text(stringResource(R.string.inicio_testar_piano))
         }
