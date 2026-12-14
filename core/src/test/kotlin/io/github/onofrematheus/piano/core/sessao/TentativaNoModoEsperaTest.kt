@@ -93,6 +93,28 @@ class TentativaNoModoEsperaTest {
     }
 
     @Test
+    fun `erra e segue - a posicao pula para acompanhar e o aviso some`() = rodar {
+        val tentativa = tentativa(1)
+        val avisos = mutableListOf<String?>()
+        val posicoes = mutableListOf(tentativa.tocando().posicao)
+        // Dó, ré no lugar do mi, e segue lendo: fá, sol, lá…
+        for (bloco in blocos(tentativa.fase, Perturbacao.ErraESegue(setOf(1), desvioSemitons = -2))) {
+            tentativa.receber(bloco)
+            (tentativa.estado as? EstadoDaTentativa.Tocando)?.let {
+                if (avisos.lastOrNull() != it.aviso) avisos += it.aviso
+                if (posicoes.last() != it.posicao) posicoes += it.posicao
+            }
+        }
+        assertEquals(listOf("Comece quando quiser, pelo dó.", null, "Não é o ré. Confira no livro.", null), avisos)
+        // Da nota 2 direto para a 6, na terceira nota certa seguida (o lá); depois, as repetições inteiras.
+        assertEquals(listOf(1, 2, 6, 7, 8).map { "Nota $it de 8" } + List(3) { (1..8).map { "Nota $it de 8" } }.flatten(), posicoes)
+        assertEquals(EstadoDaTentativa.Terminou, tentativa.estado)
+        val salva = assertNotNull(tentativa.paraSalvar).salvarEm(repositorio, 0, "build-42", null)
+        assertEquals(SituacaoDaExecucao.Aprovada, salva.situacao)
+        assertEquals(31, salva.resumo.acertadasNaPrimeira)
+    }
+
+    @Test
     fun `um bloco que nao chegou interrompe na hora e salva o que foi tocado, que nao conta`() = rodar {
         val tentativa = tentativa(1, SituacaoDaFase(1, 0, 3, concluida = false))
         val blocos = blocos(tentativa.fase)
