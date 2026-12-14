@@ -41,9 +41,10 @@ sealed interface EstadoDaTentativa {
 
     /**
      * Interrompida pelo [motivo] (o piano desconectou, ou parte do que foi tocado não chegou): não
-     * conta, nem a favor nem contra. [texto] é o do professor; se o piano desconectou antes da
-     * primeira nota certa, a execução nem começou, e o texto não fala em "não conta". Se a execução
-     * já tinha começado, os eventos brutos são salvos ([TentativaNoModoEspera.paraSalvar]).
+     * conta, nem a favor nem contra. [texto] é o do professor; antes da primeira nota certa, a
+     * execução nem começou, e o texto não fala em "não conta". Se a execução já tinha começado, os
+     * eventos brutos são salvos ([TentativaNoModoEspera.paraSalvar]). O texto e o salvar usam o mesmo
+     * critério de "começou" (o do [AlinhadorModoEspera.resultadoAteAgora]).
      */
     data class Interrompida(val motivo: MotivoDeNaoContar, val texto: String) : EstadoDaTentativa
 
@@ -110,7 +111,11 @@ class TentativaNoModoEspera internal constructor(
         if (estado !is EstadoDaTentativa.Tocando) return
         val eventos = gravador.receber(recebido)
         if (gravador.blocosPerdidos > 0) {
-            interromper(MotivoDeNaoContar.EVENTOS_PERDIDOS, textos.textoDeEventosPerdidos(situacaoAntes))
+            interromper(
+                MotivoDeNaoContar.EVENTOS_PERDIDOS,
+                seComecou = { textos.textoDeEventosPerdidos(situacaoAntes) },
+                seNaoComecou = textos.formatar(Texto.EVENTOS_PERDIDOS_ANTES_DE_COMECAR),
+            )
             return
         }
         for (evento in eventos) {
@@ -131,12 +136,11 @@ class TentativaNoModoEspera internal constructor(
      */
     fun pianoDesconectou() {
         if (estado !is EstadoDaTentativa.Tocando) return
-        val texto = if (alinhador.comecou) {
-            textos.formatar(Texto.PIANO_DESCONECTOU, "repeticao" to repeticaoAtual())
-        } else {
-            textos.formatar(Texto.DESCONECTOU_ANTES_DE_COMECAR)
-        }
-        interromper(MotivoDeNaoContar.PIANO_DESCONECTADO, texto)
+        interromper(
+            MotivoDeNaoContar.PIANO_DESCONECTADO,
+            seComecou = { textos.formatar(Texto.PIANO_DESCONECTOU, "repeticao" to repeticaoAtual()) },
+            seNaoComecou = textos.formatar(Texto.DESCONECTOU_ANTES_DE_COMECAR),
+        )
     }
 
     /**
@@ -179,10 +183,17 @@ class TentativaNoModoEspera internal constructor(
         estado = EstadoDaTentativa.Terminou
     }
 
-    private fun interromper(motivo: MotivoDeNaoContar, texto: String) {
+    /**
+     * Interrompe pelo [motivo]. Começou = já há nota para guardar ([AlinhadorModoEspera.resultadoAteAgora]
+     * não é `null`; a primeira tecla de um par já conta): então salva e mostra [seComecou]; senão, não
+     * salva nada e mostra [seNaoComecou]. Um só critério para os dois, para o texto nunca dizer "não
+     * conta" de uma execução que não foi salva, nem o contrário.
+     */
+    private fun interromper(motivo: MotivoDeNaoContar, seComecou: () -> String, seNaoComecou: String) {
         val gravacao = gravador.concluir()
-        paraSalvar = alinhador.resultadoAteAgora()?.let { ExecucaoParaSalvar(exercicio, fase, it, gravacao, motivo, usouOPedal) }
-        estado = EstadoDaTentativa.Interrompida(motivo, texto)
+        val ateAgora = alinhador.resultadoAteAgora()
+        paraSalvar = ateAgora?.let { ExecucaoParaSalvar(exercicio, fase, it, gravacao, motivo, usouOPedal) }
+        estado = EstadoDaTentativa.Interrompida(motivo, if (ateAgora != null) seComecou() else seNaoComecou)
     }
 
     private fun encerrarPeloTempo() =

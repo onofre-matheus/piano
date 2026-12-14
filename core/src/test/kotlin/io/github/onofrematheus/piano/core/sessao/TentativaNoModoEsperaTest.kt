@@ -117,11 +117,54 @@ class TentativaNoModoEsperaTest {
     fun `na revisao, o texto dos blocos perdidos nao fala em contagem`() {
         val tentativa = tentativa(1, SituacaoDaFase(0, 0, 3, concluida = true))
         val blocos = blocos(tentativa.fase)
-        tentativa.receber(blocos[0])
-        tentativa.receber(blocos[2])
+        // Até a primeira nota certa (o "Comece…" some); depois, um bloco não chega.
+        val ate = blocos.indexOfFirst { tentativa.receber(it); tentativa.tocando().aviso == null }
+        tentativa.receber(blocos[ate + 2])
         val interrompida = assertIs<EstadoDaTentativa.Interrompida>(tentativa.estado)
-        assertFalse("continua com" in interrompida.texto)
-        assertNull(tentativa.paraSalvar, "ainda não tinha começado: nada a salvar")
+        assertEquals(
+            "Parte do que você tocou não chegou ao app (não foi erro seu). Esta execução não conta, nem a favor nem contra. " +
+                "Quando quiser, toque em Começar de novo.",
+            interrompida.texto,
+        )
+        assertNotNull(tentativa.paraSalvar, "já tinha começado: os eventos brutos são guardados")
+    }
+
+    @Test
+    fun `um bloco que nao chegou antes da primeira nota certa nao salva nada e nao fala em nao contar`() {
+        for (situacao in listOf(SituacaoDaFase(1, 0, 3, concluida = false), SituacaoDaFase(0, 0, 3, concluida = true))) {
+            val tentativa = tentativa(1, situacao)
+            // Uma tecla antes de começar (o ré) e, depois, um bloco que não chegou (falta o 2).
+            tentativa.receber(BlocoRecebido(1, BlocoMidi(byteArrayOf(0x90.toByte(), 62, 64), inicioNs + 1_000_000), EstadoDoLeitorMidi.INICIAL))
+            tentativa.receber(BlocoRecebido(3, BlocoMidi(byteArrayOf(0x90.toByte(), 60, 64), inicioNs + 9_000_000), EstadoDoLeitorMidi.INICIAL))
+            assertEquals(
+                EstadoDaTentativa.Interrompida(
+                    MotivoDeNaoContar.EVENTOS_PERDIDOS,
+                    "Parte do que você tocou não chegou ao app (não foi erro seu). Quando quiser, toque em Começar de novo.",
+                ),
+                tentativa.estado,
+            )
+            assertNull(tentativa.paraSalvar, "ainda não tinha começado: nada a salvar")
+        }
+    }
+
+    @Test
+    fun `nas maos juntas, desconectar depois da primeira tecla do primeiro par ja conta como comecou, no texto e no salvar`() = rodar {
+        val tentativa = tentativa(3)
+        // Só o dó da mão esquerda do primeiro par (dó + dó): o app espera o outro dó.
+        tentativa.receber(BlocoRecebido(1, BlocoMidi(byteArrayOf(0x90.toByte(), 48, 64), inicioNs + 1_000_000), EstadoDoLeitorMidi.INICIAL))
+        assertNull(tentativa.tocando().aviso)
+        tentativa.pianoDesconectou()
+        assertEquals(
+            EstadoDaTentativa.Interrompida(
+                MotivoDeNaoContar.PIANO_DESCONECTADO,
+                "O piano desconectou na 1ª repetição. Esta execução não conta, nem a favor nem contra. " +
+                    "Quando ele voltar, toque em Começar de novo.",
+            ),
+            tentativa.estado,
+        )
+        val salva = assertNotNull(tentativa.paraSalvar, "o texto diz \"não conta\": a execução é guardada").salvarEm(repositorio, 0, "build-42", null)
+        assertEquals(SituacaoDaExecucao.NaoConta(MotivoDeNaoContar.PIANO_DESCONECTADO), salva.situacao)
+        assertEquals(1, salva.resumo.notas, "a tecla do par entra como a nota da mão esquerda")
     }
 
     @Test
