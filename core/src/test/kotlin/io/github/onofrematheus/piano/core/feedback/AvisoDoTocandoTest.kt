@@ -112,7 +112,7 @@ class AvisoDoTocandoTest {
         )
         assertEquals("Comece quando quiser, pelo mi.", cena.aviso.texto)
         // A direita tocou o mi; o dó da esquerda acima do mi dela é a mão esquerda cruzada.
-        assertEquals("As mãos se cruzaram: a esquerda toca abaixo da direita.", cena.tocar("E4 C5"))
+        assertEquals("As mãos se cruzaram. Ponha a esquerda abaixo da direita, como no livro.", cena.tocar("E4 C5"))
         assertEquals("É o dó.", cena.tocar("D3"))
         assertNull(cena.tocar("C3"))
     }

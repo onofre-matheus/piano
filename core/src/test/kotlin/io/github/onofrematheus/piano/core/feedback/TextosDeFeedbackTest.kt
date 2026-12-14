@@ -54,17 +54,18 @@ class TextosDeFeedbackTest {
             textos.formatar(Texto.DICA_SINCRONIA),
         )
         assertEquals(
-            "Vamos consolidar: solte as mãos, respire e toque uma vez só a mão esquerda, bem devagar. Depois volte às duas.",
+            "Vamos consolidar: solte as mãos e respire. Antes de tocar em De novo, toque o trecho uma vez só com a mão esquerda, " +
+                "bem devagar, por conta própria. Depois volte às duas.",
             textos.formatar(Texto.CONSOLIDAR_MAOS_JUNTAS, "mao" to "esquerda"),
         )
         assertEquals(
             "O piano desconectou na 3ª repetição. Esta execução não conta, nem a favor nem contra. " +
-                "Quando ele voltar, comece de novo do início.",
+                "Quando ele voltar, toque em Começar de novo.",
             textos.formatar(Texto.PIANO_DESCONECTOU, "repeticao" to 3),
         )
         assertEquals(
             "Parte do que você tocou não chegou ao app (não foi erro seu). Esta execução não conta, nem a favor nem " +
-                "contra: você continua com 1 de 3. Toque de novo quando quiser.",
+                "contra: você continua com 1 de 3. Quando quiser, toque em Começar de novo.",
             textos.formatar(Texto.EVENTOS_PERDIDOS, "aprovadas" to 1, "exigidas" to 3),
         )
         assertEquals(
@@ -73,7 +74,7 @@ class TextosDeFeedbackTest {
         )
         assertEquals("Aprovadas seguidas: 1 de 3", textos.formatar(Texto.APROVADAS_SEGUIDAS, "aprovadas" to 1, "exigidas" to 3))
         assertEquals(
-            "Fases 1 a 3 concluídas. Revise à vontade; as próximas chegam numa versão futura.",
+            "Fases 1 a 3 concluídas. As próximas fases chegam numa versão futura; até lá, uma revisão curta por dia basta.",
             textos.formatar(Texto.TODAS_CONCLUIDAS, "ultima" to 3),
         )
         assertEquals("Sem metrônomo: o app espera cada nota.", textos.formatar(Texto.SEM_METRONOMO))

@@ -127,7 +127,7 @@ class FluxoDasFasesTest {
                 1,
                 "Fase 1 · Mão direita",
                 "O piano desconectou na 2ª repetição. Esta execução não conta, nem a favor nem contra. " +
-                    "Quando ele voltar, comece de novo do início.",
+                    "Quando ele voltar, toque em Começar de novo.",
             ),
             fluxo.tela.value,
         )
@@ -157,7 +157,7 @@ class FluxoDasFasesTest {
         runCurrent()
         assertEquals(
             "Parte do que você tocou não chegou ao app (não foi erro seu). Esta execução não conta, nem a favor nem contra: " +
-                "você continua com 0 de 3. Toque de novo quando quiser.",
+                "você continua com 0 de 3. Quando quiser, toque em Começar de novo.",
             fluxo.tela<TelaDasFases.Interrompida>().texto,
         )
         assertEquals(SituacaoDaExecucao.NaoConta(MotivoDeNaoContar.EVENTOS_PERDIDOS), repositorio.execucoes.single().situacao)
@@ -241,7 +241,7 @@ class FluxoDasFasesTest {
             }
         }
         assertEquals(
-            listOf("Fase 3 concluída.", "Fases 1 a 3 concluídas. Revise à vontade; as próximas chegam numa versão futura."),
+            listOf("Fase 3 concluída.", "Fases 1 a 3 concluídas. As próximas fases chegam numa versão futura; até lá, uma revisão curta por dia basta."),
             fluxo.tela<TelaDasFases.Relatorio>().relatorio.progresso,
         )
         fluxo.continuar()

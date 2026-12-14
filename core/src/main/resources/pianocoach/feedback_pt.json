@@ -23,17 +23,17 @@
   },
   "inicio": {
     "mundo": "Mundo {mundo} · {titulo}",
-    "todas_concluidas": "Fases 1 a {ultima} concluídas. Revise à vontade; as próximas chegam numa versão futura."
+    "todas_concluidas": "Fases 1 a {ultima} concluídas. As próximas fases chegam numa versão futura; até lá, uma revisão curta por dia basta."
   },
   "progresso": {
     "aprovadas_seguidas": "Aprovadas seguidas: {aprovadas} de {exigidas}",
-    "falta_uma": "Aprovadas seguidas: {aprovadas} de {exigidas}. A próxima aprovada conclui a fase.",
+    "falta_uma": "Você tem {aprovadas} aprovadas seguidas e a fase agora pede {exigidas}: a próxima aprovada conclui a fase.",
     "revisao": "Revisão: esta fase já está concluída.",
     "fase_concluida": "Fase {fase} concluída. Próxima: Fase {proxima} · {nome}.",
     "ultima_fase_concluida": "Fase {fase} concluída."
   },
   "preparacao": {
-    "o_que_tocar": "No livro: o padrão do primeiro grupo (as {notas} primeiras notas), {repeticoes} vezes seguidas.",
+    "o_que_tocar": "No livro: só as {notas} primeiras notas, {repeticoes} vezes seguidas. Depois da {notas}ª, volte à primeira, sem seguir para as próximas notas do livro.",
     "sem_metronomo": "Sem metrônomo: o app espera cada nota.",
     "contra_tensao": "Devagar, sem pressa. Dedos perto das teclas, punho e ombros soltos. Depois de tocar, deixe a tecla subir; não precisa apertar o fundo.",
     "comece": "Comece quando quiser, pelo {nota}."
@@ -41,35 +41,35 @@
   "tocando": {
     "repeticao": "Repetição {repeticao} de {repeticoes}",
     "nota_errada": "Não é o {tocada}. Confira no livro.",
-    "maos_cruzadas": "As mãos se cruzaram: a esquerda toca abaixo da direita.",
+    "maos_cruzadas": "As mãos se cruzaram. Ponha a esquerda abaixo da direita, como no livro.",
     "e_a_nota": "É o {nota}, dedo {dedo}.",
     "e_a_nota_da_mao": "Mão {mao}: é o {nota}, dedo {dedo}.",
     "e_a_nota_sem_dedo": "É o {nota}.",
     "pulou": "Pulou o {nota}.",
     "nao_esperou": "A mão {mao} não esperou a {outra}.",
-    "piano_desconectou": "O piano desconectou na {repeticao}ª repetição. Esta execução não conta, nem a favor nem contra. Quando ele voltar, comece de novo do início.",
-    "eventos_perdidos": "Parte do que você tocou não chegou ao app (não foi erro seu). Esta execução não conta, nem a favor nem contra: você continua com {aprovadas} de {exigidas}. Toque de novo quando quiser.",
-    "eventos_perdidos_na_revisao": "Parte do que você tocou não chegou ao app (não foi erro seu). Esta execução não conta, nem a favor nem contra. Toque de novo quando quiser.",
+    "piano_desconectou": "O piano desconectou na {repeticao}ª repetição. Esta execução não conta, nem a favor nem contra. Quando ele voltar, toque em Começar de novo.",
+    "eventos_perdidos": "Parte do que você tocou não chegou ao app (não foi erro seu). Esta execução não conta, nem a favor nem contra: você continua com {aprovadas} de {exigidas}. Quando quiser, toque em Começar de novo.",
+    "eventos_perdidos_na_revisao": "Parte do que você tocou não chegou ao app (não foi erro seu). Esta execução não conta, nem a favor nem contra. Quando quiser, toque em Começar de novo.",
     "tempo_esgotado": "A execução passou de {minutos} minutos e foi encerrada. Faça uma pausa e comece de novo quando quiser.",
-    "longa_demais": "A execução ficou longa demais e foi encerrada. Faça uma pausa e comece de novo quando quiser."
+    "longa_demais": "A execução ficou grande demais para o app guardar e foi encerrada. Faça uma pausa e comece de novo quando quiser."
   },
   "relatorio": {
     "aprovada": "Aprovada",
     "reprovada": "Não aprovada",
-    "reprovada_por_uma": "Não aprovada: faltou uma nota",
+    "reprovada_por_uma": "Não aprovada por uma nota",
     "acertos": "{acertos} de {total} notas de primeira.",
     "onde_errou": "Onde errou: {repeticoes} repetição.",
     "na_repeticao": "na {repeticao}ª",
     "separador": ", ",
     "separador_final": " e ",
-    "dica_notas": "Antes de tocar de novo, leia o grupo no livro dizendo o nome de cada nota. Depois toque bem devagar, uma nota de cada vez.",
+    "dica_notas": "Antes de tocar de novo, leia o trecho no livro dizendo o nome e o dedo de cada nota. Depois toque bem devagar, uma nota de cada vez.",
     "dica_sincronia": "As mãos estão chegando uma depois da outra. Toque as duas juntas, mesmo que fique mais devagar.",
     "dica_pedal": "Você usou o pedal. O Hanon é tocado sem pedal: deixe o pé fora dele.",
-    "forca_da_mao": "Força da mão {mao}, em % da média dos dedos: {dedos}.",
+    "forca_da_mao": "Volume de cada dedo da mão {mao}, em % da média da mão (não conta para aprovar): {dedos}.",
     "forca_do_dedo": "dedo {dedo} {pct}%",
     "forca_sem_compensar": "Não tente compensar apertando; o som igual vem da mão solta e do peso do braço.",
     "repeticoes": "Algumas notas foram tocadas de novo depois de certas. Não precisa: siga em frente mesmo que a nota saia fraca.",
-    "consolidar_maos_juntas": "Vamos consolidar: solte as mãos, respire e toque uma vez só a mão {mao}, bem devagar. Depois volte às duas.",
-    "consolidar_uma_mao": "Vamos consolidar: solte a mão, respire e toque uma vez bem devagar."
+    "consolidar_maos_juntas": "Vamos consolidar: solte as mãos e respire. Antes de tocar em De novo, toque o trecho uma vez só com a mão {mao}, bem devagar, por conta própria. Depois volte às duas.",
+    "consolidar_uma_mao": "Vamos consolidar: tire a mão do teclado, solte o braço e respire. Depois leia o trecho no livro dizendo o nome de cada nota e toque bem devagar: o app espera."
   }
 }

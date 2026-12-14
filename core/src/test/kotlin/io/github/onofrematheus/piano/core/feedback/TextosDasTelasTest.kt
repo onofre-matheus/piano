@@ -52,7 +52,7 @@ class TextosDasTelasTest {
         assertNull(inicio.faseAtual)
         assertNull(inicio.maos)
         assertNull(inicio.progresso)
-        assertEquals("Fases 1 a 3 concluídas. Revise à vontade; as próximas chegam numa versão futura.", inicio.todasConcluidas)
+        assertEquals("Fases 1 a 3 concluídas. As próximas fases chegam numa versão futura; até lá, uma revisão curta por dia basta.", inicio.todasConcluidas)
         assertEquals(
             listOf(OpcaoDeFase(1, "Fase 1 · Reconhecimento"), OpcaoDeFase(2, "Fase 2 · Espelho"), OpcaoDeFase(3, "Fase 3 · Encaixe")),
             inicio.revisar,
@@ -64,7 +64,7 @@ class TextosDasTelasTest {
         assertEquals("Aprovadas seguidas: 2 de 3", textos.linhaDoProgresso(SituacaoDaFase(2, 0, 3, concluida = false)))
         // A regra mudou (execucoes_seguidas baixou) e a fase ainda não foi concluída: a próxima conclui.
         assertEquals(
-            "Aprovadas seguidas: 3 de 2. A próxima aprovada conclui a fase.",
+            "Você tem 3 aprovadas seguidas e a fase agora pede 2: a próxima aprovada conclui a fase.",
             textos.linhaDoProgresso(SituacaoDaFase(3, 0, 2, concluida = false)),
         )
         assertEquals("Revisão: esta fase já está concluída.", textos.linhaDoProgresso(SituacaoDaFase(1, 0, 3, concluida = true)))
@@ -79,7 +79,7 @@ class TextosDasTelasTest {
                 titulo = "Fase 1 · Reconhecimento",
                 maos = "Mão direita",
                 revisao = null,
-                oQueTocar = "No livro: o padrão do primeiro grupo (as 8 primeiras notas), 4 vezes seguidas.",
+                oQueTocar = "No livro: só as 8 primeiras notas, 4 vezes seguidas. Depois da 8ª, volte à primeira, sem seguir para as próximas notas do livro.",
                 semMetronomo = "Sem metrônomo: o app espera cada nota.",
                 contraTensao = "Devagar, sem pressa. Dedos perto das teclas, punho e ombros soltos. Depois de tocar, deixe a " +
                     "tecla subir; não precisa apertar o fundo.",

@@ -95,7 +95,7 @@ class TentativaNoModoEsperaTest {
             EstadoDaTentativa.Interrompida(
                 MotivoDeNaoContar.EVENTOS_PERDIDOS,
                 "Parte do que você tocou não chegou ao app (não foi erro seu). Esta execução não conta, nem a favor nem contra: " +
-                    "você continua com 1 de 3. Toque de novo quando quiser.",
+                    "você continua com 1 de 3. Quando quiser, toque em Começar de novo.",
             ),
             tentativa.estado,
         )
@@ -127,7 +127,7 @@ class TentativaNoModoEsperaTest {
             EstadoDaTentativa.Interrompida(
                 MotivoDeNaoContar.PIANO_DESCONECTADO,
                 "O piano desconectou na 2ª repetição. Esta execução não conta, nem a favor nem contra. " +
-                    "Quando ele voltar, comece de novo do início.",
+                    "Quando ele voltar, toque em Começar de novo.",
             ),
             tentativa.estado,
         )
@@ -183,7 +183,7 @@ class TentativaNoModoEsperaTest {
             tentativa.receber(BlocoRecebido(sequencia, BlocoMidi(activeSensing, inicioNs + sequencia * 1_000_000), EstadoDoLeitorMidi.INICIAL))
         }
         assertEquals(
-            EstadoDaTentativa.Encerrada("A execução ficou longa demais e foi encerrada. Faça uma pausa e comece de novo quando quiser."),
+            EstadoDaTentativa.Encerrada("A execução ficou grande demais para o app guardar e foi encerrada. Faça uma pausa e comece de novo quando quiser."),
             tentativa.estado,
         )
         // Cada bloco ocupa 1005 bytes no formato: o tamanho (2), o delta de 1 ms (3) e os 1000 bytes.

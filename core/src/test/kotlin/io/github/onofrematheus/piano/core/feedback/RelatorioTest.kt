@@ -36,7 +36,7 @@ class RelatorioTest {
     private val repositorio = RepositorioEmMemoria()
 
     private val semCompensar = "Não tente compensar apertando; o som igual vem da mão solta e do peso do braço."
-    private val forcaIgualDaDireita = "Força da mão direita, em % da média dos dedos: dedo 1 100%, dedo 2 100%, dedo 3 100%, dedo 4 100% e dedo 5 100%."
+    private val forcaIgualDaDireita = "Volume de cada dedo da mão direita, em % da média da mão (não conta para aprovar): dedo 1 100%, dedo 2 100%, dedo 3 100%, dedo 4 100% e dedo 5 100%."
 
     /** Toca a fase [numero] como o app, salva e devolve a execução salva e o relatório dela. */
     private fun tocar(
@@ -103,10 +103,10 @@ class RelatorioTest {
     @Test
     fun `nao aprovada por uma nota so diz isso, e a dica principal e ler o grupo no livro`() {
         val porUma = relatorio(1, NotasErradas(setOf(3, 20)))
-        assertEquals("Não aprovada: faltou uma nota", porUma.titulo)
+        assertEquals("Não aprovada por uma nota", porUma.titulo)
         assertEquals(listOf("30 de 32 notas de primeira.", "Onde errou: na 1ª e na 3ª repetição."), porUma.resumo)
         assertEquals(
-            "Antes de tocar de novo, leia o grupo no livro dizendo o nome de cada nota. Depois toque bem devagar, uma nota de cada vez.",
+            "Antes de tocar de novo, leia o trecho no livro dizendo o nome e o dedo de cada nota. Depois toque bem devagar, uma nota de cada vez.",
             porUma.dicaPrincipal,
         )
         assertEquals(listOf("Aprovadas seguidas: 0 de 3"), porUma.progresso)
@@ -132,7 +132,7 @@ class RelatorioTest {
         relatorio(3)
         relatorio(3)
         assertEquals(
-            listOf("Fase 3 concluída.", "Fases 1 a 3 concluídas. Revise à vontade; as próximas chegam numa versão futura."),
+            listOf("Fase 3 concluída.", "Fases 1 a 3 concluídas. As próximas fases chegam numa versão futura; até lá, uma revisão curta por dia basta."),
             relatorio(3).progresso,
         )
     }
@@ -143,8 +143,8 @@ class RelatorioTest {
         assertNull(relatorio(1, erros).consolidar)
         assertNull(tocar(1, perderUmBloco = true).second, "a que não conta não tem relatório")
         assertNull(relatorio(1, erros).consolidar)
-        assertEquals("Vamos consolidar: solte a mão, respire e toque uma vez bem devagar.", relatorio(1, erros).consolidar)
-        assertEquals("Vamos consolidar: solte a mão, respire e toque uma vez bem devagar.", relatorio(1, erros).consolidar)
+        assertEquals("Vamos consolidar: tire a mão do teclado, solte o braço e respire. Depois leia o trecho no livro dizendo o nome de cada nota e toque bem devagar: o app espera.", relatorio(1, erros).consolidar)
+        assertEquals("Vamos consolidar: tire a mão do teclado, solte o braço e respire. Depois leia o trecho no livro dizendo o nome de cada nota e toque bem devagar: o app espera.", relatorio(1, erros).consolidar)
         assertNull(relatorio(1).consolidar, "a aprovada zera")
     }
 
@@ -159,7 +159,7 @@ class RelatorioTest {
         val terceira = relatorio(3, erros)
         assertEquals("Não aprovada", terceira.titulo)
         assertEquals(
-            "Vamos consolidar: solte as mãos, respire e toque uma vez só a mão esquerda, bem devagar. Depois volte às duas.",
+            "Vamos consolidar: solte as mãos e respire. Antes de tocar em De novo, toque o trecho uma vez só com a mão esquerda, bem devagar, por conta própria. Depois volte às duas.",
             terceira.consolidar,
         )
     }
@@ -173,7 +173,7 @@ class RelatorioTest {
         val erros = NotasErradas(setOf(daDireita[3], daDireita[19], daEsquerda[11], daEsquerda[27]))
         repeat(2) { relatorio(3, erros) }
         assertEquals(
-            "Vamos consolidar: solte as mãos, respire e toque uma vez só a mão direita, bem devagar. Depois volte às duas.",
+            "Vamos consolidar: solte as mãos e respire. Antes de tocar em De novo, toque o trecho uma vez só com a mão direita, bem devagar, por conta própria. Depois volte às duas.",
             relatorio(3, erros).consolidar,
         )
     }
@@ -201,7 +201,7 @@ class RelatorioTest {
         assertEquals("Você usou o pedal. O Hanon é tocado sem pedal: deixe o pé fora dele.", relatorio(1, usouOPedal = true).dicaPrincipal)
 
         val tudo = relatorio(3, NotasErradas(setOf(1, 17, 34, 51)), MaosDesencontradas(atrasoMs = 200), usouOPedal = true)
-        assertTrue(tudo.dicaPrincipal!!.startsWith("Antes de tocar de novo, leia o grupo no livro"))
+        assertTrue(tudo.dicaPrincipal!!.startsWith("Antes de tocar de novo, leia o trecho no livro"))
         assertEquals(
             listOf(
                 "As mãos estão chegando uma depois da outra. Toque as duas juntas, mesmo que fique mais devagar.",
@@ -216,7 +216,7 @@ class RelatorioTest {
         val fraco = relatorio(1, DedoFraco(Mao.DIREITA, dedo = 4, fator = 0.75))
         // Dedo 4 com 60 e os outros com 80: a média dos dedos é 76.
         assertEquals(
-            listOf("Força da mão direita, em % da média dos dedos: dedo 1 105%, dedo 2 105%, dedo 3 105%, dedo 4 79% e dedo 5 105%.", semCompensar),
+            listOf("Volume de cada dedo da mão direita, em % da média da mão (não conta para aprovar): dedo 1 105%, dedo 2 105%, dedo 3 105%, dedo 4 79% e dedo 5 105%.", semCompensar),
             fraco.forca,
         )
         assertNull(fraco.dicaPrincipal, "a força só informa")
@@ -224,7 +224,7 @@ class RelatorioTest {
         val juntas = relatorio(3).forca
         assertEquals(3, juntas.size)
         assertEquals(forcaIgualDaDireita, juntas[0])
-        assertTrue(juntas[1].startsWith("Força da mão esquerda, em % da média dos dedos: dedo 1 100%"))
+        assertTrue(juntas[1].startsWith("Volume de cada dedo da mão esquerda, em % da média da mão (não conta para aprovar): dedo 1 100%"))
     }
 
     @Test
@@ -247,7 +247,7 @@ class RelatorioTest {
         }
         assertEquals(
             "Parte do que você tocou não chegou ao app (não foi erro seu). Esta execução não conta, nem a favor nem contra: " +
-                "você continua com 0 de 3. Toque de novo quando quiser.",
+                "você continua com 0 de 3. Quando quiser, toque em Começar de novo.",
             textos.textoDeEventosPerdidos(depois),
         )
     }

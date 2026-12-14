@@ -83,7 +83,7 @@ class TelasDasFasesTest {
         regra.onNodeWithText("Fase 1 · Reconhecimento").assertExists()
         tocarEm("Começar")
         esperar("Comece quando quiser, pelo dó.")
-        regra.onNodeWithText("No livro: o padrão do primeiro grupo (as 8 primeiras notas), 4 vezes seguidas.").assertExists()
+        regra.onNodeWithText("No livro: só as 8 primeiras notas, 4 vezes seguidas. Depois da 8ª, volte à primeira, sem seguir para as próximas notas do livro.").assertExists()
         regra.onNodeWithText("Sem metrônomo: o app espera cada nota.").assertExists()
         tocarEm("Começar")
         esperar("Repetição 1 de 4")
@@ -123,7 +123,7 @@ class TelasDasFasesTest {
         piano.desconectar()
         esperar(
             "O piano desconectou na 2ª repetição. Esta execução não conta, nem a favor nem contra. " +
-                "Quando ele voltar, comece de novo do início.",
+                "Quando ele voltar, toque em Começar de novo.",
         )
         regra.onNodeWithText("Começar de novo").performScrollTo().assertIsNotEnabled()
         regra.onNodeWithText("Voltar ao Início").assertExists()
