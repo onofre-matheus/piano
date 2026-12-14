@@ -165,6 +165,20 @@ class RelatorioTest {
     }
 
     @Test
+    fun `nas maos juntas, com o mesmo acerto nas duas maos, consolidar com a direita`() {
+        val fase3 = progressao.fase(3)
+        val notas = gerarNotas(hanon1, fase3.trecho, fase3.maos)
+        val daDireita = notas.indices.filter { notas[it].mao == Mao.DIREITA }
+        val daEsquerda = notas.indices.filter { notas[it].mao == Mao.ESQUERDA }
+        val erros = NotasErradas(setOf(daDireita[3], daDireita[19], daEsquerda[11], daEsquerda[27]))
+        repeat(2) { relatorio(3, erros) }
+        assertEquals(
+            "Vamos consolidar: solte as mãos, respire e toque uma vez só a mão direita, bem devagar. Depois volte às duas.",
+            relatorio(3, erros).consolidar,
+        )
+    }
+
+    @Test
     fun `na revisao de uma fase concluida nao se sugere consolidar`() {
         repeat(3) { relatorio(1) }
         val erros = NotasErradas(setOf(1, 9, 18))

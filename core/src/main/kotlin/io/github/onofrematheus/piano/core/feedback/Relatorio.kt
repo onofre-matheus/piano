@@ -115,7 +115,7 @@ fun TextosDeFeedback.relatorioDoModoEspera(
     val consolidar = if (situacao == SituacaoDaExecucao.Reprovada && !situacaoDepois.concluida && progressao.sugereConsolidar(situacaoDepois)) {
         if (fase.maos == Maos.JUNTAS) {
             // A mão que mais errou; empate, a direita.
-            val mao = resumo.acertoPrimeiraPorMao.entries.minBy { it.value }.key
+            val mao = resumo.acertoPrimeiraPorMao.entries.sortedBy { it.key.ordinal }.minBy { it.value }.key
             formatar(Texto.CONSOLIDAR_MAOS_JUNTAS, "mao" to nomeDaMao(mao))
         } else {
             formatar(Texto.CONSOLIDAR_UMA_MAO)
