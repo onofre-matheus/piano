@@ -194,7 +194,8 @@ class RessincroniaTest {
         val respostas = alinhador.tocar("A4 G4 F4")
         assertTrue(respostas.none { it is NotaCerta }, "$respostas")
         assertEquals(PosicaoNoGrupo(2, 8), alinhador.posicaoNoGrupo)
-        assertEquals(3, checkNotNull(alinhador.resultadoAteAgora()).notasErradas) // ré, lá e sol
+        // Para a espera estrita, as quatro são erradas (a do fá ainda pode sair, se ele seguir).
+        assertEquals(4, checkNotNull(alinhador.resultadoAteAgora()).notasErradas)
     }
 
     @Test
@@ -254,14 +255,19 @@ class RessincroniaTest {
     }
 
     @Test
-    fun `quem pula uma nota erra na tecla adiantada, e a sequencia comeca depois dela`() {
+    fun `quem pula uma nota - a tecla adiantada mostra o aviso, conta como errada e comeca a sequencia`() {
         val alinhador = alinhador(1)
 
-        // O aluno pulou o mi: o fá é o erro (adiantada); a sequência só começa depois dele, no sol.
+        // O aluno pulou o mi: o fá é a tecla errada de sempre ("Pulou o mi.")...
         assertEquals(errada("F4", adiantada = true), alinhador.tocar("C4 F4")[1])
-        assertEquals(listOf(Pendente, Pendente, ressincronizou), alinhador.tocar("G4 A4 G4"))
-        alinhador.tocar("F4 E4 $grupoMd $grupoMd $grupoMd")
-        assertEquals(listOf(Ressincronia(1, 2, 2, 2)), alinhador.resultado().ressincronias)
+        // ...e também o primeiro passo da sequência: fá, sol, lá.
+        assertEquals(listOf(Pendente, ressincronizou), alinhador.tocar("G4 A4"))
+        assertEquals(PosicaoNoGrupo(6, 8), alinhador.posicaoNoGrupo)
+        alinhador.tocar("G4 F4 E4 $grupoMd $grupoMd $grupoMd")
+        val resultado = alinhador.resultado()
+        assertEquals(listOf(Ressincronia(1, 2, 1, 1)), resultado.ressincronias)
+        assertEquals(1, resultado.notasErradas)
+        assertEquals(31, resultado.notas.count { it.acertouNaPrimeira })
     }
 
     @Test

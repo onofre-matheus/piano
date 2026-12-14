@@ -20,9 +20,9 @@ sealed interface RespostaDoAlinhador {
 
     /**
      * Depois de uma tecla errada, o aluno seguiu tocando o trecho mais adiante, e esta tecla pode ser
-     * de uma ressincronia: ainda não se sabe se ela é certa ou errada, e o aviso não muda. A sequência
-     * termina numa [NotaCerta] com `ressincronizou` (o alinhador passou a acompanhar o aluno) ou, se
-     * quebrar, em [Reavaliadas].
+     * de uma ressincronia: a resposta a ela fica para depois, e o aviso não muda. A sequência termina
+     * numa [NotaCerta] com `ressincronizou` (o alinhador passou a acompanhar o aluno) ou, se quebrar,
+     * as respostas guardadas saem em [Reavaliadas].
      */
     data object Pendente : RespostaDoAlinhador
 
@@ -54,10 +54,10 @@ sealed interface RespostaDoAlinhador {
     data class NotaErrada(val nota: Int, val mao: Mao, val adiantada: Boolean) : RespostaDoAlinhador
 
     /**
-     * Uma sequência [Pendente] quebrou antes de ressincronizar: as teclas dela e a deste evento foram
-     * avaliadas agora, uma a uma e em ordem, como se cada uma acabasse de chegar ([avaliadas]). A
-     * primeira conta como errada. Nenhuma das respostas é [Reavaliadas]; uma tecla depois da primeira
-     * pode começar outra sequência ([Pendente]) ou até completá-la.
+     * Respostas que estavam [pendentes][Pendente] e já se decidiram (a sequência quebrou, ou elas vieram
+     * antes da sequência que ressincronizou), em ordem, com a resposta a esta tecla no fim
+     * ([avaliadas]). São as da espera estrita, dadas como se cada tecla acabasse de chegar: as teclas
+     * de uma sequência que quebrou contam como erradas, como antes. Nenhuma delas é [Reavaliadas].
      */
     data class Reavaliadas(val avaliadas: List<Reavaliada>) : RespostaDoAlinhador
 }
@@ -115,12 +115,13 @@ data class PosicaoNoGrupo(val passo: Int, val passos: Int)
  *    está mais perto; empate pela última tecla de cada mão, depois a direita. Se a mão ainda deve a
  *    nota do passo, ela perde o acerto na primeira tentativa; senão, a próxima nota dela perde.
  *
- * **Ressincronia ([RegraDeRessincronia]):** depois de uma tecla errada no passo devido (que não seja o
- * último), uma tecla que seria errada mas que é a nota de um dos próximos passos começa uma sequência
- * [pendente][RespostaDoAlinhador.Pendente], conferida pelas mesmas regras a partir desse passo. Se ela
- * completar os passos pedidos sem tecla errada, os passos pulados ficam perdidos (as notas ainda
- * devidas neles perdem o acerto) e o alinhador segue dali; se quebrar, as teclas dela contam como
- * antes, uma a uma ([RespostaDoAlinhador.Reavaliadas]).
+ * **Ressincronia ([RegraDeRessincronia]):** a espera estrita acima recebe toda tecla. Depois de uma
+ * tecla errada no passo devido (que não seja o último), uma tecla que é a nota de um dos próximos
+ * passos começa uma sequência [pendente][RespostaDoAlinhador.Pendente], conferida pelas mesmas regras
+ * numa cópia em que o aluno pulou até lá. Se ela completar os passos pedidos sem tecla errada, e a
+ * espera estrita tiver errado nesse meio, os passos pulados ficam perdidos (as notas ainda devidas
+ * neles perdem o acerto) e o alinhador segue dali; se quebrar, as respostas da espera estrita às
+ * teclas dela saem, em ordem ([RespostaDoAlinhador.Reavaliadas]).
  *
  * Por enquanto, cada passo tem no máximo uma nota de cada mão (acordes numa mão ficam para as
  * músicas). Não há relógio: o instante de cada nota é o `instanteNs` do evento.
@@ -170,11 +171,17 @@ class AlinhadorModoEspera(notas: List<NotaEsperada>, private val ressincronia: R
         }
     }
 
-    /** O que já foi decidido: todas as teclas, menos as de uma sequência pendente. */
+    /** A espera estrita: recebe todas as teclas, na hora. É o que vale enquanto nenhuma candidata ressincroniza. */
     private var principal = Estado()
 
-    /** A sequência que pode ressincronizar, enquanto ela não completa nem quebra. */
-    private var sequencia: Sequencia? = null
+    /** As hipóteses de que o aluno seguiu adiante depois de errar, enquanto alguma está viva. */
+    private val candidatas = mutableListOf<Candidata>()
+
+    /** As respostas da espera estrita que ainda não foram dadas (as de teclas a partir do começo de uma candidata viva). */
+    private val adiadas = ArrayDeque<Adiada>()
+
+    /** Quantas teclas (notas ligadas) já chegaram: o índice da próxima. */
+    private var teclasRecebidas = 0L
 
     /** Se o último passo já foi concluído. */
     val terminou: Boolean get() = principal.terminou
@@ -192,42 +199,87 @@ class AlinhadorModoEspera(notas: List<NotaEsperada>, private val ressincronia: R
      * As notas do passo atual que cada mão ainda deve, para o aviso da tela Tocando (vazia depois de
      * terminar): as que ainda não foram tocadas, menos, num par esperando a segunda tecla, a nota da
      * mão a que a primeira tecla provavelmente pertence (o mesmo palpite de
-     * [RespostaDoAlinhador.NotaErrada.mao]; as duas notas do par continuam sem tecla). Durante uma
-     * sequência pendente, as do passo em que o aluno errou. Só leitura.
+     * [RespostaDoAlinhador.NotaErrada.mao]; as duas notas do par continuam sem tecla). Só leitura.
      */
     val devidas: List<NotaEsperada> get() = principal.devidas()
 
-    /** Recebe o próximo evento do piano e diz, na hora, o que ele foi. */
+    /**
+     * Recebe o próximo evento do piano e diz, na hora, o que ele foi.
+     *
+     * A espera estrita recebe toda tecla. No passo devido (que não seja o último), uma tecla que ela
+     * acha errada, ou, depois de uma errada no passo, uma que ela ignora (no Hanon, a nota seguinte
+     * pode repetir a última tecla aceita), abre uma candidata se for a nota de um dos próximos passos
+     * (até [RegraDeRessincronia.atePassosPerdidos] adiante): uma cópia em que o aluno pulou até lá. A
+     * candidata sai na primeira tecla errada; a que completa [RegraDeRessincronia.aposPassos] passos
+     * (ou chega ao fim) ressincroniza se a espera estrita errou desde que ela começou; senão, sai, e a
+     * espera estrita, que não perdeu nada, continua.
+     *
+     * A primeira tecla errada no passo tem a resposta na hora, e conta como errada mesmo que comece a
+     * sequência (a adiantada: "Pulou o mi."). Enquanto há candidata viva, as respostas da espera
+     * estrita às teclas seguintes ficam [pendentes][RespostaDoAlinhador.Pendente] e saem, em ordem,
+     * quando já não há candidata que as tire ([RespostaDoAlinhador.Reavaliadas]).
+     */
     fun receber(evento: MidiEvent): RespostaDoAlinhador {
         if (evento !is MidiEvent.NotaLigada || terminou) return RespostaDoAlinhador.Ignorado
-        val fila = ArrayDeque<TeclaNaFila>()
-        fila.addLast(TeclaNaFila(Toque(evento.nota, evento.velocidade, evento.instanteNs), podeComecarSequencia = true))
-        val avaliadas = mutableListOf<Pair<Toque, Reavaliada>>()
-        var quebrou = false
-        while (fila.isNotEmpty()) {
-            val tecla = fila.removeFirst()
-            val devidasAntes = devidas
-            val emCurso = sequencia
-            val resposta = when {
-                principal.terminou -> RespostaDoAlinhador.Ignorado
-                emCurso == null -> avaliarNoPrincipal(tecla)
-                emCurso.receber(tecla.toque) -> emCurso.completa()?.let(::ressincronizar) ?: RespostaDoAlinhador.Pendente
-                else -> {
-                    // Quebrou: as teclas da sequência, e esta, contam como antes, uma a uma. A primeira
-                    // não pode começar outra sequência (seria a mesma). Uma tecla volta uma vez só à
-                    // lista das reavaliadas, com a última resposta.
-                    sequencia = null
-                    quebrou = true
-                    val voltam = emCurso.toques + tecla.toque
-                    avaliadas.removeAll { (toque, _) -> voltam.any { it === toque } }
-                    for (i in voltam.indices.reversed()) fila.addFirst(TeclaNaFila(voltam[i], podeComecarSequencia = i > 0))
-                    continue
-                }
-            }
-            avaliadas += tecla.toque to Reavaliada(devidasAntes, resposta)
+        val toque = Toque(evento.nota, evento.velocidade, evento.instanteNs)
+        val indice = teclasRecebidas++
+        val devidasAntes = devidas
+
+        val antes = principal
+        principal = antes.copiar()
+        val resposta = principal.receber(toque)
+        val errou = resposta is RespostaDoAlinhador.NotaErrada
+        candidatas.retainAll { it.receber(toque) }
+        // Abre candidatas a tecla errada no passo devido e, depois de um erro nele, também a que a espera
+        // estrita ignora (no Hanon, a nota seguinte ao passo errado pode repetir a última tecla aceita).
+        val podeAbrir = errou || (antes.errouNoPasso && resposta !is RespostaDoAlinhador.NotaCerta)
+        if (podeAbrir && antes.podeRessincronizar()) {
+            // A tecla errada que abre a espera (a primeira no passo) aparece na hora e conta como errada,
+            // mesmo que comece a sequência; as seguintes ficam pendentes.
+            val abriu = errou && !antes.errouNoPasso
+            candidatas += inicios(antes.passoAtual).map { Candidata(indice, antes.ramo(it, contarUmErro = abriu), adiaDesde = if (abriu) indice + 1 else indice) }
+                .filter { it.comecar(toque) }
         }
-        return if (quebrou) RespostaDoAlinhador.Reavaliadas(avaliadas.map { it.second }) else avaliadas.single().second.resposta
+        if (errou) candidatas.forEach { it.principalErrou = true }
+
+        candidatas.removeAll { it.completou && !it.principalErrou }
+        val vencedora = candidatas.filter { it.completou }.minWithOrNull(compareBy({ it.estado.notasPerdidas }, { it.adiaDesde }))
+        if (principal.terminou && vencedora == null) candidatas.clear()
+
+        val atual = Adiada(indice, Reavaliada(devidasAntes, resposta))
+        if (vencedora != null) {
+            // As teclas antes da vencedora estão nela (a espera estrita já as tinha recebido); as dela, não.
+            val reveladas = adiadas.filter { it.indice < vencedora.adiaDesde }
+            adiadas.clear()
+            candidatas.clear()
+            principal = vencedora.estado
+            val certa = RespostaDoAlinhador.NotaCerta(
+                passoConcluido = true,
+                terminou = principal.terminou,
+                mudouDeOitava = vencedora.mudouDeOitava,
+                ressincronizou = true,
+            )
+            return emOrdem(reveladas, Reavaliada(devidasAntes, certa))
+        }
+        val primeiraViva = candidatas.minOfOrNull { it.adiaDesde } ?: Long.MAX_VALUE
+        if (indice >= primeiraViva) {
+            adiadas.addLast(atual)
+            return emOrdem(revelar(primeiraViva), Reavaliada(devidasAntes, RespostaDoAlinhador.Pendente))
+        }
+        return emOrdem(revelar(primeiraViva), atual.reavaliada)
     }
+
+    /** As respostas adiadas das teclas antes da [primeiraViva] candidata: já não há hipótese que as tire. */
+    private fun revelar(primeiraViva: Long): List<Adiada> = buildList {
+        while (adiadas.isNotEmpty() && adiadas.first().indice < primeiraViva) add(adiadas.removeFirst())
+    }
+
+    /** A resposta a uma tecla: as [reveladas] (de teclas anteriores), em ordem, e no fim a [daTecla]. */
+    private fun emOrdem(reveladas: List<Adiada>, daTecla: Reavaliada): RespostaDoAlinhador =
+        if (reveladas.isEmpty()) daTecla.resposta else RespostaDoAlinhador.Reavaliadas(reveladas.map { it.reavaliada } + daTecla)
+
+    /** Os passos em que uma sequência pode começar, depois de um erro no passo [passo]. */
+    private fun inicios(passo: Int): IntRange = passo + 1..minOf(passo + ressincronia.atePassosPerdidos, passos.lastIndex)
 
     /** O resultado da execução; só depois que ela [terminou]. */
     fun resultado(): ResultadoModoEspera {
@@ -239,77 +291,36 @@ class AlinhadorModoEspera(notas: List<NotaEsperada>, private val ressincronia: R
      * O resultado das notas tocadas até agora, para guardar uma execução interrompida (o piano
      * desconectou, blocos se perderam), que não conta: só as notas já tocadas (e as perdidas numa
      * ressincronia) entram em [ResultadoModoEspera.notas], e a sincronia, só dos passos concluídos. A
-     * primeira tecla de um par que esperava a segunda entra como a nota da mão mais perto dela. As
-     * teclas de uma sequência pendente ficam de fora. `null` se a execução não [comecou]. Depois de
-     * [terminou], é o mesmo que [resultado].
+     * primeira tecla de um par que esperava a segunda entra como a nota da mão mais perto dela. É o da
+     * espera estrita: uma ressincronia que ainda não se completou fica de fora. `null` se a execução
+     * não [comecou]. Depois de [terminou], é o mesmo que [resultado].
      */
     fun resultadoAteAgora(): ResultadoModoEspera? = principal.copiar().apply { resolverEspera() }.resultado()
 
+    /** A resposta da espera estrita a uma tecla, guardada até não haver candidata que a tire. */
+    private class Adiada(val indice: Long, val reavaliada: Reavaliada)
+
     /**
-     * Uma tecla sem sequência pendente: a espera de sempre, ou, se o passo devido já recebeu uma tecla
-     * errada e esta também seria errada, o começo de uma sequência que pode ressincronizar.
+     * A hipótese de que o aluno pulou até o passo inicial do [estado], aberta na tecla de índice
+     * [indice] (a primeira da sequência). As respostas da espera estrita às teclas a partir de
+     * [adiaDesde] ficam adiadas enquanto ela vive (a tecla errada que abriu a espera, não).
      */
-    private fun avaliarNoPrincipal(tecla: TeclaNaFila): RespostaDoAlinhador {
-        val atual = principal
-        if (!tecla.podeComecarSequencia || !atual.podeRessincronizar()) return atual.receber(tecla.toque)
-        val estrito = atual.copiar()
-        val resposta = estrito.receber(tecla.toque)
-        val ultimoInicio = minOf(atual.passoAtual + ressincronia.atePassosPerdidos, passos.lastIndex)
-        val candidatas = if (resposta !is RespostaDoAlinhador.NotaErrada) {
-            emptyList()
-        } else {
-            (atual.passoAtual + 1..ultimoInicio).map { Candidata(it, atual.ramo(it)) }.filter { it.comecar(tecla.toque) }
-        }
-        if (candidatas.isEmpty()) {
-            principal = estrito
-            return resposta
-        }
-        val nova = Sequencia(mutableListOf(tecla.toque), candidatas)
-        nova.completa()?.let { return ressincronizar(it) }
-        sequencia = nova
-        return RespostaDoAlinhador.Pendente
-    }
+    private inner class Candidata(val indice: Long, val estado: Estado, val adiaDesde: Long) {
+        private val inicio = estado.passoAtual
 
-    private fun ressincronizar(candidata: Candidata): RespostaDoAlinhador.NotaCerta {
-        principal = candidata.estado
-        sequencia = null
-        return RespostaDoAlinhador.NotaCerta(
-            passoConcluido = true,
-            terminou = principal.terminou,
-            mudouDeOitava = candidata.mudouDeOitava,
-            ressincronizou = true,
-        )
-    }
-
-    /** Uma tecla a avaliar; a que quebrou uma sequência volta sem poder começar outra. */
-    private class TeclaNaFila(val toque: Toque, val podeComecarSequencia: Boolean)
-
-    /** As teclas de uma sequência pendente e os começos possíveis que ainda servem a todas elas. */
-    private inner class Sequencia(val toques: MutableList<Toque>, var candidatas: List<Candidata>) {
-
-        /** Passa o [toque] às candidatas; as que acham erro saem. Devolve se sobrou alguma. */
-        fun receber(toque: Toque): Boolean {
-            candidatas = candidatas.filter { it.receber(toque) }
-            if (candidatas.isEmpty()) return false
-            toques += toque
-            return true
-        }
-
-        /** A candidata que já tocou os passos pedidos (a de menos passos perdidos), se houver. */
-        fun completa(): Candidata? = candidatas.firstOrNull { it.completou }
-    }
-
-    /** Um começo possível da sequência: o passo [inicio] e o [estado] como se o aluno tivesse pulado até ele. */
-    private inner class Candidata(val inicio: Int, val estado: Estado) {
         var mudouDeOitava = false
             private set
+
+        /** A espera estrita achou tecla errada desde que esta candidata começou. */
+        var principalErrou = false
 
         /** Ressincronizar pede os passos da regra ou, perto do fim, até o último. */
         val completou: Boolean get() = estado.passoAtual >= minOf(inicio + ressincronia.aposPassos, passos.size)
 
-        /** A primeira tecla da sequência tem de ser uma nota do passo [inicio]. */
+        /** A primeira tecla da sequência tem de ser uma nota do passo inicial. */
         fun comecar(toque: Toque): Boolean = aceitar(estado.receber(toque), primeira = true)
 
+        /** Recebe a próxima tecla; devolve se a candidata continua viva (sem tecla errada). */
         fun receber(toque: Toque): Boolean = aceitar(estado.receber(toque), primeira = false)
 
         private fun aceitar(resposta: RespostaDoAlinhador, primeira: Boolean): Boolean {
@@ -383,17 +394,23 @@ class AlinhadorModoEspera(notas: List<NotaEsperada>, private val ressincronia: R
             return copia
         }
 
-        /** Depois de uma tecla errada no passo atual, que não é o último, pode haver ressincronia. */
-        fun podeRessincronizar(): Boolean = comecou && errouNoPasso && passoAtual < passos.lastIndex
+        /** Quantas notas ficaram para trás nas ressincronias. */
+        val notasPerdidas: Int get() = perdida.count { it }
+
+        /** Depois de começar, uma tecla errada no passo atual, que não é o último, pode levar a uma ressincronia. */
+        fun podeRessincronizar(): Boolean = comecou && passoAtual < passos.lastIndex
 
         /**
          * Uma cópia em que o aluno pulou até o passo [inicio]: as notas ainda devidas do passo atual
          * até antes do [inicio] ficam perdidas (a primeira tecla de um par fica com a mão mais perto
          * dela), a ressincronia fica registrada, e as teclas erradas de antes não tiram o acerto das
          * notas seguintes (só o das perdidas). O primeiro passo da sequência fica fora da sincronia.
+         * Com [contarUmErro], a primeira tecla da sequência também conta como errada: foi a que abriu a
+         * espera (a adiantada), e o aviso já a mostrou.
          */
-        fun ramo(inicio: Int): Estado {
+        fun ramo(inicio: Int, contarUmErro: Boolean = false): Estado {
             val ramo = copiar()
+            if (contarUmErro) ramo.notasErradas++
             ramo.resolverEspera()
             val perdidas = (passoAtual until inicio).flatMap { passos[it] }.filter { ramo.toques[it] == null }
             for (nota in perdidas) {
