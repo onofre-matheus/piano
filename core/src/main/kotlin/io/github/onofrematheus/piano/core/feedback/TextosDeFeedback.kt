@@ -30,7 +30,6 @@ enum class Texto(val chave: String, vararg marcadores: String) {
     MAOS_JUNTAS("maos.juntas"),
 
     FASE_E_NOME("fase.nome", "fase", "nome"),
-    FASE_E_MAOS("fase.maos", "fase", "maos"),
 
     MUNDO("inicio.mundo", "mundo", "titulo"),
     TODAS_CONCLUIDAS("inicio.todas_concluidas", "ultima"),
@@ -42,11 +41,15 @@ enum class Texto(val chave: String, vararg marcadores: String) {
     ULTIMA_FASE_CONCLUIDA("progresso.ultima_fase_concluida", "fase"),
 
     O_QUE_TOCAR("preparacao.o_que_tocar", "notas", "repeticoes"),
+    PARA_PASSAR_DE_FASE("preparacao.para_aprovar", "minimo", "total", "exigidas"),
     SEM_METRONOMO("preparacao.sem_metronomo"),
+    SE_ERRAR("preparacao.se_errar"),
     CONTRA_TENSAO("preparacao.contra_tensao"),
-    COMECE("preparacao.comece", "nota"),
+    QUANDO_PRONTO("preparacao.quando_pronto"),
 
+    COMECE("tocando.comece", "nota"),
     REPETICAO("tocando.repeticao", "repeticao", "repeticoes"),
+    POSICAO("tocando.posicao", "nota", "notas"),
     NOTA_ERRADA("tocando.nota_errada", "tocada"),
     MAOS_CRUZADAS("tocando.maos_cruzadas"),
     E_A_NOTA("tocando.e_a_nota", "nota", "dedo"),
@@ -55,6 +58,7 @@ enum class Texto(val chave: String, vararg marcadores: String) {
     PULOU("tocando.pulou", "nota"),
     NAO_ESPEROU("tocando.nao_esperou", "mao", "outra"),
     PIANO_DESCONECTOU("tocando.piano_desconectou", "repeticao"),
+    DESCONECTOU_ANTES_DE_COMECAR("tocando.desconectou_antes_de_comecar"),
     EVENTOS_PERDIDOS("tocando.eventos_perdidos", "aprovadas", "exigidas"),
     EVENTOS_PERDIDOS_NA_REVISAO("tocando.eventos_perdidos_na_revisao"),
     TEMPO_ESGOTADO("tocando.tempo_esgotado", "minutos"),

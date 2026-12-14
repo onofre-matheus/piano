@@ -53,10 +53,7 @@ class TextosDasTelasTest {
         assertNull(inicio.maos)
         assertNull(inicio.progresso)
         assertEquals("Fases 1 a 3 concluídas. As próximas fases chegam numa versão futura; até lá, uma revisão curta por dia basta.", inicio.todasConcluidas)
-        assertEquals(
-            listOf(OpcaoDeFase(1, "Fase 1 · Reconhecimento"), OpcaoDeFase(2, "Fase 2 · Espelho"), OpcaoDeFase(3, "Fase 3 · Encaixe")),
-            inicio.revisar,
-        )
+        assertEquals(listOf(1, 2, 3), inicio.revisar)
     }
 
     @Test
@@ -71,7 +68,7 @@ class TextosDasTelasTest {
     }
 
     @Test
-    fun `a Preparacao diz o que tocar no livro, sem metronomo, como tocar e por onde comecar`() {
+    fun `a Preparacao diz o que tocar no livro, como aprovar, sem metronomo, o que fazer ao errar e como tocar`() {
         val fase1 = progressao.fase(1)
         val notas = gerarNotas(hanon1, fase1.trecho, fase1.maos)
         assertEquals(
@@ -79,21 +76,31 @@ class TextosDasTelasTest {
                 titulo = "Fase 1 · Reconhecimento",
                 maos = "Mão direita",
                 revisao = null,
-                oQueTocar = "No livro: só as 8 primeiras notas, 4 vezes seguidas. Depois da 8ª, volte à primeira, sem seguir para as próximas notas do livro.",
+                oQueTocar = "No livro: só as 8 primeiras notas, 4 vezes seguidas. Depois da 8ª, volte à primeira, sem seguir para as " +
+                    "próximas notas do livro.",
+                paraAprovar = "Para passar de fase: pelo menos 31 das 32 notas certas de primeira, 3 vezes seguidas.",
                 semMetronomo = "Sem metrônomo: o app espera cada nota.",
+                seErrar = "Se errar, toque a nota certa e siga: o app só avança com ela.",
                 contraTensao = "Devagar, sem pressa. Dedos perto das teclas, punho e ombros soltos. Depois de tocar, deixe a " +
                     "tecla subir; não precisa apertar o fundo.",
-                comece = "Comece quando quiser, pelo dó.",
+                quandoPronto = "Quando estiver pronto, toque em Começar.",
             ),
             textos.preparacao(fase1, hanon1, notas, SituacaoDaFase(0, 0, 3, concluida = false)),
         )
         val fase3 = progressao.fase(3)
-        val revisao = textos.preparacao(fase3, hanon1, gerarNotas(hanon1, fase3.trecho, fase3.maos), SituacaoDaFase(0, 0, 3, concluida = true))
+        val notas3 = gerarNotas(hanon1, fase3.trecho, fase3.maos)
+        assertEquals(
+            "Para passar de fase: pelo menos 61 das 64 notas certas de primeira, 3 vezes seguidas.",
+            textos.preparacao(fase3, hanon1, notas3, SituacaoDaFase(1, 0, 3, concluida = false)).paraAprovar,
+        )
+        val revisao = textos.preparacao(fase3, hanon1, notas3, SituacaoDaFase(0, 0, 3, concluida = true))
         assertEquals("Fase 3 · Encaixe", revisao.titulo)
         assertEquals("Mãos juntas", revisao.maos)
         assertEquals("Revisão: esta fase já está concluída.", revisao.revisao)
-        assertEquals("Fase 3 · Mãos juntas", textos.faseEMaos(fase3))
-        assertEquals("Fase 2 · Mão esquerda", textos.faseEMaos(progressao.fase(2)))
+        assertNull(revisao.paraAprovar, "na revisão não há fase a passar")
+        assertEquals(CabecalhoDaFase("Fase 3 · Encaixe", "Mãos juntas"), textos.cabecalho(fase3))
+        assertEquals(CabecalhoDaFase("Fase 2 · Espelho", "Mão esquerda"), textos.cabecalho(progressao.fase(2)))
+        assertEquals("Comece quando quiser, pelo dó.", textos.comece(notas))
     }
 
     @Test

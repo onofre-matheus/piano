@@ -726,25 +726,26 @@ class AlinhadorModoEsperaTest {
     }
 
     @Test
-    fun `pendentes, devidas, comecou e o resultado ate agora, so de leitura`() {
+    fun `devidas, posicao no grupo, comecou e o resultado ate agora, so de leitura`() {
         val juntas = alinhador(Maos.JUNTAS)
         assertFalse(juntas.comecou)
         assertNull(juntas.resultadoAteAgora())
-        assertEquals(listOf("C4", "C3"), juntas.pendentes.map { nomeCientificoDe(it) })
+        assertEquals(listOf("C4", "C3"), juntas.devidas.map { nomeCientificoDe(it) })
+        assertEquals(PosicaoNoGrupo(1, 8), juntas.posicaoNoGrupo)
         juntas.tocar("D4") // antes de começar
         assertFalse(juntas.comecou)
         assertNull(juntas.resultadoAteAgora())
 
-        juntas.tocar("C4") // a primeira tecla do par: as duas notas continuam pendentes
+        juntas.tocar("C4") // a primeira tecla do par: as duas notas continuam sem tecla, e o passo não muda
         assertTrue(juntas.comecou)
-        assertEquals(listOf("C4", "C3"), juntas.pendentes.map { nomeCientificoDe(it) })
+        assertEquals(PosicaoNoGrupo(1, 8), juntas.posicaoNoGrupo)
         // ...mas, pelo palpite, a direita já tocou: só a esquerda deve a nota.
         assertEquals(listOf("C3"), juntas.devidas.map { nomeCientificoDe(it) })
         assertNull(juntas.resultadoAteAgora())
         juntas.tocar("C3")
-        assertEquals(juntas.pendentes, juntas.devidas) // nenhuma tecla do par do mi ainda
+        assertEquals(listOf("E4", "E3"), juntas.devidas.map { nomeCientificoDe(it) }) // nenhuma tecla do par do mi ainda
+        assertEquals(PosicaoNoGrupo(2, 8), juntas.posicaoNoGrupo) // o passo das duas mãos
         juntas.tocar("E4")
-        assertEquals(listOf("E4", "E3"), juntas.pendentes.map { nomeCientificoDe(it) }) // outro par
         assertEquals(listOf("E3"), juntas.devidas.map { nomeCientificoDe(it) }) // o mi da direita já veio
         juntas.tocar("D3") // tecla errada da esquerda: ela perde o acerto do mi
 
@@ -757,10 +758,22 @@ class AlinhadorModoEsperaTest {
 
         juntas.tocar("E3 F4 F3 G4 G3 A4 A3 G4 G3 F4 F3 E4 E3")
         assertTrue(juntas.terminou)
-        assertTrue(juntas.pendentes.isEmpty())
         assertTrue(juntas.devidas.isEmpty())
+        assertNull(juntas.posicaoNoGrupo)
         assertEquals(juntas.resultado(), juntas.resultadoAteAgora())
         assertEquals(listOf(true, true, true, false), juntas.resultado().notas.take(4).map { it.acertouNaPrimeira })
+    }
+
+    @Test
+    fun `a posicao recomeca a cada repeticao do grupo`() {
+        val direita = alinhador(Maos.DIREITA, repeticoes = 2)
+        assertEquals(PosicaoNoGrupo(1, 8), direita.posicaoNoGrupo)
+        direita.tocar("C4 E4 F4 G4 A4 G4 F4")
+        assertEquals(PosicaoNoGrupo(8, 8), direita.posicaoNoGrupo)
+        assertEquals(1, direita.grupoAtual)
+        direita.tocar("E4")
+        assertEquals(PosicaoNoGrupo(1, 8), direita.posicaoNoGrupo)
+        assertEquals(2, direita.grupoAtual)
     }
 
     private fun nomeCientificoDe(nota: NotaEsperada) = io.github.onofrematheus.piano.core.midi.nomeCientifico(nota.alturaMidi)

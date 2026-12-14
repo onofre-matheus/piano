@@ -18,8 +18,7 @@
     "juntas": "Mãos juntas"
   },
   "fase": {
-    "nome": "Fase {fase} · {nome}",
-    "maos": "Fase {fase} · {maos}"
+    "nome": "Fase {fase} · {nome}"
   },
   "inicio": {
     "mundo": "Mundo {mundo} · {titulo}",
@@ -34,12 +33,16 @@
   },
   "preparacao": {
     "o_que_tocar": "No livro: só as {notas} primeiras notas, {repeticoes} vezes seguidas. Depois da {notas}ª, volte à primeira, sem seguir para as próximas notas do livro.",
+    "para_aprovar": "Para passar de fase: pelo menos {minimo} das {total} notas certas de primeira, {exigidas} vezes seguidas.",
     "sem_metronomo": "Sem metrônomo: o app espera cada nota.",
+    "se_errar": "Se errar, toque a nota certa e siga: o app só avança com ela.",
     "contra_tensao": "Devagar, sem pressa. Dedos perto das teclas, punho e ombros soltos. Depois de tocar, deixe a tecla subir; não precisa apertar o fundo.",
-    "comece": "Comece quando quiser, pelo {nota}."
+    "quando_pronto": "Quando estiver pronto, toque em Começar."
   },
   "tocando": {
+    "comece": "Comece quando quiser, pelo {nota}.",
     "repeticao": "Repetição {repeticao} de {repeticoes}",
+    "posicao": "Nota {nota} de {notas}",
     "nota_errada": "Não é o {tocada}. Confira no livro.",
     "maos_cruzadas": "As mãos se cruzaram. Ponha a esquerda abaixo da direita, como no livro.",
     "e_a_nota": "É o {nota}, dedo {dedo}.",
@@ -48,6 +51,7 @@
     "pulou": "Pulou o {nota}.",
     "nao_esperou": "A mão {mao} não esperou a {outra}.",
     "piano_desconectou": "O piano desconectou na {repeticao}ª repetição. Esta execução não conta, nem a favor nem contra. Quando ele voltar, toque em Começar de novo.",
+    "desconectou_antes_de_comecar": "O piano desconectou. Quando ele voltar, toque em Começar de novo.",
     "eventos_perdidos": "Parte do que você tocou não chegou ao app (não foi erro seu). Esta execução não conta, nem a favor nem contra: você continua com {aprovadas} de {exigidas}. Quando quiser, toque em Começar de novo.",
     "eventos_perdidos_na_revisao": "Parte do que você tocou não chegou ao app (não foi erro seu). Esta execução não conta, nem a favor nem contra. Quando quiser, toque em Começar de novo.",
     "tempo_esgotado": "A execução passou de {minutos} minutos e foi encerrada. Faça uma pausa e comece de novo quando quiser.",

@@ -3,6 +3,7 @@ package io.github.onofrematheus.piano.core.sessao
 import io.github.onofrematheus.piano.core.execucao.ExecucaoSalva
 import io.github.onofrematheus.piano.core.execucao.RepositorioEmMemoria
 import io.github.onofrematheus.piano.core.execucao.rodar
+import io.github.onofrematheus.piano.core.feedback.CabecalhoDaFase
 import io.github.onofrematheus.piano.core.gravacao.FormatoMidiBruto
 import io.github.onofrematheus.piano.core.midi.BlocoMidi
 import io.github.onofrematheus.piano.core.midi.BlocoRecebido
@@ -51,16 +52,22 @@ class TentativaNoModoEsperaTest {
     @Test
     fun `fase 1 sem erro, do comece ao relatorio aprovada 1 de 3`() = rodar {
         val tentativa = tentativa(1)
-        assertEquals("Fase 1 · Mão direita", tentativa.titulo)
-        assertEquals(EstadoDaTentativa.Tocando("Repetição 1 de 4", "Comece quando quiser, pelo dó."), tentativa.estado)
+        assertEquals(CabecalhoDaFase("Fase 1 · Reconhecimento", "Mão direita"), tentativa.cabecalho)
+        assertEquals(EstadoDaTentativa.Tocando("Repetição 1 de 4", "Nota 1 de 8", "Comece quando quiser, pelo dó."), tentativa.estado)
 
         val blocos = blocos(tentativa.fase)
         val repeticoes = mutableListOf<String>()
+        val posicoes = mutableListOf(tentativa.tocando().posicao)
         for (bloco in blocos) {
             tentativa.receber(bloco)
-            (tentativa.estado as? EstadoDaTentativa.Tocando)?.let { repeticoes += it.repeticao }
+            (tentativa.estado as? EstadoDaTentativa.Tocando)?.let {
+                repeticoes += it.repeticao
+                if (posicoes.lastOrNull() != it.posicao) posicoes += it.posicao
+            }
         }
         assertEquals(listOf("Repetição 1 de 4", "Repetição 2 de 4", "Repetição 3 de 4", "Repetição 4 de 4"), repeticoes.distinct())
+        // A posição anda nota a nota e recomeça a cada repetição.
+        assertEquals(List(4) { (1..8).map { "Nota $it de 8" } }.flatten(), posicoes)
         assertEquals(EstadoDaTentativa.Terminou, tentativa.estado)
         assertFalse(tentativa.usouOPedal)
 
@@ -142,10 +149,19 @@ class TentativaNoModoEsperaTest {
     }
 
     @Test
-    fun `desconectar antes da primeira nota certa nao salva nada`() {
+    fun `desconectar antes da primeira nota certa nao salva nada e nao fala em nao contar`() {
         val tentativa = tentativa(1)
+        // Teclas antes de começar não fazem a execução começar.
+        tentativa.receber(BlocoRecebido(1, BlocoMidi(byteArrayOf(0x90.toByte(), 62, 64), inicioNs + 1_000_000), EstadoDoLeitorMidi.INICIAL))
+        assertEquals("Comece quando quiser, pelo dó.", tentativa.tocando().aviso)
         tentativa.pianoDesconectou()
-        assertEquals(MotivoDeNaoContar.PIANO_DESCONECTADO, assertIs<EstadoDaTentativa.Interrompida>(tentativa.estado).motivo)
+        assertEquals(
+            EstadoDaTentativa.Interrompida(
+                MotivoDeNaoContar.PIANO_DESCONECTADO,
+                "O piano desconectou. Quando ele voltar, toque em Começar de novo.",
+            ),
+            tentativa.estado,
+        )
         assertNull(tentativa.paraSalvar)
     }
 
@@ -189,6 +205,20 @@ class TentativaNoModoEsperaTest {
         // Cada bloco ocupa 1005 bytes no formato: o tamanho (2), o delta de 1 ms (3) e os 1000 bytes.
         assertTrue(1_005 * (sequencia - 1) <= TentativaNoModoEspera.ENCERRAR_ACIMA_DE_BYTES, "parou no primeiro bloco acima")
         assertTrue(1_005 * sequencia + 32 < FormatoMidiBruto.MAXIMO_DE_BYTES_DESCOMPRIMIDOS, "bem antes do teto")
+    }
+
+    @Test
+    fun `a folga do teto de tamanho cabe o maior bloco e o maior cabecalho`() {
+        val maiorBloco = FormatoMidiBruto.tamanhoDoBloco(Long.MAX_VALUE, FormatoMidiBruto.MAXIMO_DE_BYTES_POR_BLOCO)
+        val maiorCabecalho = FormatoMidiBruto.tamanhoDoCabecalho(
+            EstadoDoLeitorMidi(statusEmVigor = 0x90, inicioDaMensagemNs = Long.MIN_VALUE, primeiroDado = 60),
+            blocosPerdidos = Long.MAX_VALUE,
+            quantidadeDeBlocos = Long.MAX_VALUE,
+        )
+        // Abaixo do limiar, um bloco a mais (com o cabeçalho que cresce) nunca passa do teto do formato.
+        assertTrue(
+            FormatoMidiBruto.MAXIMO_DE_BYTES_DESCOMPRIMIDOS - TentativaNoModoEspera.ENCERRAR_ACIMA_DE_BYTES > maiorBloco + maiorCabecalho,
+        )
     }
 
     @Test

@@ -44,6 +44,12 @@ sealed interface RespostaDoAlinhador {
 }
 
 /**
+ * Onde o alinhador está dentro do grupo (no trecho "primeiro grupo × N", a repetição): o [passo], de 1
+ * a [passos]. Nas mãos juntas, cada passo tem as notas das duas mãos.
+ */
+data class PosicaoNoGrupo(val passo: Int, val passos: Int)
+
+/**
  * Alinhamento em modo espera (fases 1 a 3; PLANO §4, §6 e §7): o app espera a nota certa antes de
  * seguir. As regras e o porquê de cada uma estão em docs/decisoes/0004-alinhamento-modo-espera.md.
  *
@@ -85,6 +91,16 @@ class AlinhadorModoEspera(notas: List<NotaEsperada>) {
     /** O passo (índice em [passos]) de cada nota. */
     private val passoDaNota = IntArray(this.notas.size).also { passoDe ->
         passos.forEachIndexed { passo, indices -> indices.forEach { passoDe[it] = passo } }
+    }
+
+    /** A posição de cada passo dentro do grupo dele. */
+    private val posicaoDoPasso: List<PosicaoNoGrupo> = run {
+        val grupoDoPasso = passos.map { this.notas[it.first()].grupo }
+        val porGrupo = passos.indices.groupBy { grupoDoPasso[it] }
+        passos.indices.map { passo ->
+            val doGrupo = porGrupo.getValue(grupoDoPasso[passo])
+            PosicaoNoGrupo(doGrupo.indexOf(passo) + 1, doGrupo.size)
+        }
     }
 
     private val maosDoExercicio: Set<Mao> = this.notas.mapTo(EnumSet.noneOf(Mao::class.java)) { it.mao }
@@ -142,17 +158,14 @@ class AlinhadorModoEspera(notas: List<NotaEsperada>) {
     /** O grupo (no trecho "primeiro grupo × N", a repetição) do passo atual; `null` depois de terminar. */
     val grupoAtual: Int? get() = passos.getOrNull(passoAtual)?.let { notas[it.first()].grupo }
 
-    /**
-     * As notas do passo atual que ainda não foram tocadas, em ordem (vazia depois de terminar). Num par
-     * das mãos juntas, entre a primeira e a segunda tecla, as duas continuam pendentes. Só leitura:
-     * serve ao aviso da tela Tocando.
-     */
-    val pendentes: List<NotaEsperada> get() = passos.getOrNull(passoAtual).orEmpty().filter { toques[it] == null }.map { notas[it] }
+    /** O passo atual dentro do grupo dele ("Nota 3 de 8" na tela Tocando); `null` depois de terminar. Só leitura. */
+    val posicaoNoGrupo: PosicaoNoGrupo? get() = posicaoDoPasso.getOrNull(passoAtual)
 
     /**
-     * As notas do passo atual que cada mão ainda deve, para o aviso da tela Tocando: as [pendentes],
-     * menos, num par esperando a segunda tecla, a nota da mão a que a primeira tecla provavelmente
-     * pertence (o mesmo palpite de [RespostaDoAlinhador.NotaErrada.mao]). Só leitura.
+     * As notas do passo atual que cada mão ainda deve, para o aviso da tela Tocando (vazia depois de
+     * terminar): as que ainda não foram tocadas, menos, num par esperando a segunda tecla, a nota da
+     * mão a que a primeira tecla provavelmente pertence (o mesmo palpite de
+     * [RespostaDoAlinhador.NotaErrada.mao]; as duas notas do par continuam sem tecla). Só leitura.
      */
     val devidas: List<NotaEsperada>
         get() {
