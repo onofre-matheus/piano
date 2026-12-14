@@ -19,6 +19,7 @@ import io.github.onofrematheus.piano.core.teste.Perturbacao.DedoFraco
 import io.github.onofrematheus.piano.core.teste.Perturbacao.MaosDesencontradas
 import io.github.onofrematheus.piano.core.teste.Perturbacao.NotaExtra
 import io.github.onofrematheus.piano.core.teste.Perturbacao.NotasErradas
+import io.github.onofrematheus.piano.core.teste.RESSINCRONIA
 import io.github.onofrematheus.piano.core.teste.blocosDoPiano
 import io.github.onofrematheus.piano.core.teste.receberComoOApp
 import kotlin.test.Test
@@ -55,7 +56,7 @@ class RelatorioTest {
         val notas = gerarNotas(hanon1, fase.trecho, fase.maos)
         val (recebidos, _) = receberComoOApp(blocosDoPiano(PerformanceSynth().tocar(notas, *perturbacoes)))
         val gravador = GravadorMidi(inicioNs = 4_000_000_000)
-        val alinhador = AlinhadorModoEspera(notas)
+        val alinhador = AlinhadorModoEspera(notas, RESSINCRONIA)
         recebidos.filterIndexed { i, _ -> !(perderUmBloco && i == 10) }
             .forEach { recebido -> gravador.receber(recebido).forEach { alinhador.receber(it) } }
         val salva = repositorio.salvarDoModoEspera(

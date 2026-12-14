@@ -3,6 +3,8 @@
   "duracao_maxima_da_execucao_min": 10,
   "mostrar_a_nota_apos_erradas": 2,
   "arredondar_volume_pct": 5,
+  "ressincronizar_apos_passos": 3,
+  "ressincronizar_ate_passos_perdidos": 2,
   "fases": [
     {
       "numero": 1,

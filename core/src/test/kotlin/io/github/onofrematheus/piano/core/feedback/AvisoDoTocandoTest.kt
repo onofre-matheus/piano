@@ -10,6 +10,7 @@ import io.github.onofrematheus.piano.core.model.Mao
 import io.github.onofrematheus.piano.core.model.Maos
 import io.github.onofrematheus.piano.core.model.NotaEsperada
 import io.github.onofrematheus.piano.core.progressao.lerProgressao
+import io.github.onofrematheus.piano.core.teste.RESSINCRONIA
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -23,7 +24,7 @@ class AvisoDoTocandoTest {
 
     /** Uma execução em curso: o alinhador e o aviso, como na tela Tocando. */
     private inner class Cena(notas: List<NotaEsperada>, maos: Maos) {
-        val alinhador = AlinhadorModoEspera(notas)
+        val alinhador = AlinhadorModoEspera(notas, RESSINCRONIA)
         val aviso = AvisoDoTocando(textos, maos, progressao.mostrarANotaAposErradas, textos.comece(notas))
         private var instanteNs = 1_000_000_000L
 

@@ -23,6 +23,7 @@ import io.github.onofrematheus.piano.core.progressao.lerProgressao
 import io.github.onofrematheus.piano.core.teste.PerformanceSynth
 import io.github.onofrematheus.piano.core.teste.Perturbacao
 import io.github.onofrematheus.piano.core.teste.Perturbacao.NotasErradas
+import io.github.onofrematheus.piano.core.teste.RESSINCRONIA
 import io.github.onofrematheus.piano.core.teste.blocosDoPiano
 import io.github.onofrematheus.piano.core.teste.receberComoOApp
 import kotlin.test.Test
@@ -60,7 +61,7 @@ class ExecucaoTest {
         val notas = gerarNotas(hanon1, fase.trecho, fase.maos)
         val (recebidos, _) = receberComoOApp(blocosDoPiano(PerformanceSynth().tocar(notas, *perturbacoes)))
         val gravador = GravadorMidi(inicioNs = 4_000_000_000)
-        val alinhador = AlinhadorModoEspera(notas)
+        val alinhador = AlinhadorModoEspera(notas, RESSINCRONIA)
         recebidos.filterIndexed { i, _ -> !(perderUmBloco && i == 10) }
             .forEach { recebido -> gravador.receber(recebido).forEach { alinhador.receber(it) } }
         return Tentativa(alinhador.resultado(), gravador.concluir())
@@ -163,7 +164,7 @@ class ExecucaoTest {
         val execucao = tocar(fase3, NotasErradas(setOf(10)))
         val gravacao = FormatoMidiBruto.decodificar(execucao.eventosBrutos)
 
-        val alinhador = AlinhadorModoEspera(gerarNotas(hanon1, fase3.trecho, fase3.maos))
+        val alinhador = AlinhadorModoEspera(gerarNotas(hanon1, fase3.trecho, fase3.maos), RESSINCRONIA)
         reproduzir(gravacao).forEach { alinhador.receber(it) }
         assertEquals(execucao.resumo, resumir(alinhador.resultado(), fase3))
     }
@@ -174,7 +175,7 @@ class ExecucaoTest {
         val notas = gerarNotas(hanon1, fase3.trecho, fase3.maos)
         val (recebidos, _) = receberComoOApp(blocosDoPiano(PerformanceSynth().tocar(notas, NotasErradas(setOf(4)))))
         val gravador = GravadorMidi(inicioNs = 4_000_000_000)
-        val alinhador = AlinhadorModoEspera(notas)
+        val alinhador = AlinhadorModoEspera(notas, RESSINCRONIA)
         // O piano desconecta no meio da 2ª repetição.
         for (recebido in recebidos.take(recebidos.size / 3)) gravador.receber(recebido).forEach { alinhador.receber(it) }
         assertFalse(alinhador.terminou)
@@ -199,7 +200,7 @@ class ExecucaoTest {
         assertEquals(1, salva.resumo.notasErradas)
 
         // Os eventos brutos guardados reproduzem o mesmo resumo parcial.
-        val reproduzido = AlinhadorModoEspera(notas)
+        val reproduzido = AlinhadorModoEspera(notas, RESSINCRONIA)
         reproduzir(FormatoMidiBruto.decodificar(checkNotNull(repositorio.eventosBrutos(salva.id)))).forEach { reproduzido.receber(it) }
         assertEquals(salva.resumo, resumir(checkNotNull(reproduzido.resultadoAteAgora()), fase3))
 

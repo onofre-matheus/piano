@@ -85,7 +85,7 @@ class TentativaNoModoEspera internal constructor(
     val cabecalho: CabecalhoDaFase = textos.cabecalho(fase)
 
     private val repeticoes = repeticoesDoTrecho(fase)
-    private val alinhador = AlinhadorModoEspera(notas)
+    private val alinhador = AlinhadorModoEspera(notas, progressao.ressincronia)
     private val gravador = GravadorMidi(inicioNs)
     private val aviso = AvisoDoTocando(textos, fase.maos, progressao.mostrarANotaAposErradas, textos.comece(notas))
     private var pedalAbaixado = false
@@ -157,7 +157,7 @@ class TentativaNoModoEspera internal constructor(
         if (evento !is MidiEvent.NotaLigada) return
         val devidas = alinhador.devidas
         val resposta = alinhador.receber(evento)
-        if (resposta is RespostaDoAlinhador.NotaCerta && pedalAbaixado) usouOPedal = true
+        if (pedalAbaixado && resposta.temNotaCerta()) usouOPedal = true
         aviso.aoResponder(devidas, resposta)
     }
 
@@ -192,6 +192,12 @@ class TentativaNoModoEspera internal constructor(
         gravador.concluir()
         paraSalvar = null
         estado = EstadoDaTentativa.Encerrada(texto)
+    }
+
+    private fun RespostaDoAlinhador.temNotaCerta(): Boolean = when (this) {
+        is RespostaDoAlinhador.NotaCerta -> true
+        is RespostaDoAlinhador.Reavaliadas -> avaliadas.any { it.resposta is RespostaDoAlinhador.NotaCerta }
+        else -> false
     }
 
     companion object {

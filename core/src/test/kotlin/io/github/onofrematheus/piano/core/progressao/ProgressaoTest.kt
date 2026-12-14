@@ -1,6 +1,7 @@
 package io.github.onofrematheus.piano.core.progressao
 
 import io.github.onofrematheus.piano.core.Recursos
+import io.github.onofrematheus.piano.core.alinhamento.RegraDeRessincronia
 import io.github.onofrematheus.piano.core.model.DadosInvalidosException
 import io.github.onofrematheus.piano.core.model.LimitesDeSincronia
 import io.github.onofrematheus.piano.core.model.Maos
@@ -333,7 +334,8 @@ class ProgressaoTest {
         assertTrue(
             "nenhuma fase" in erroAoLer(
                 "{ \"consolidar_apos_reprovadas_seguidas\": 3, \"duracao_maxima_da_execucao_min\": 10, " +
-                    "\"mostrar_a_nota_apos_erradas\": 2, \"arredondar_volume_pct\": 5, \"fases\": [] }",
+                    "\"mostrar_a_nota_apos_erradas\": 2, \"arredondar_volume_pct\": 5, \"ressincronizar_apos_passos\": 3, " +
+                    "\"ressincronizar_ate_passos_perdidos\": 2, \"fases\": [] }",
             ),
         )
     }
@@ -345,6 +347,7 @@ class ProgressaoTest {
         assertEquals(600_000_000_000L, progressao.duracaoMaximaDaExecucaoNs)
         assertEquals(2, progressao.mostrarANotaAposErradas)
         assertEquals(5, progressao.arredondarVolumePct)
+        assertEquals(RegraDeRessincronia(aposPassos = 3, atePassosPerdidos = 2), progressao.ressincronia)
         assertFalse(progressao.sugereConsolidar(situacao(aprovadas = 0, reprovadas = 2)))
         assertTrue(progressao.sugereConsolidar(situacao(aprovadas = 0, reprovadas = 3)))
         assertTrue(progressao.sugereConsolidar(situacao(aprovadas = 0, reprovadas = 5)))
@@ -365,6 +368,15 @@ class ProgressaoTest {
             "progression.json inválido: arredondar_volume_pct: deve estar entre 1 e 100: 0",
             erroAoLer(progressaoCom("\"arredondar_volume_pct\": 5", "\"arredondar_volume_pct\": 0")),
         )
+        assertEquals(
+            "progression.json inválido: ressincronizar_apos_passos: deve ser pelo menos 1: 0",
+            erroAoLer(progressaoCom("\"ressincronizar_apos_passos\": 3", "\"ressincronizar_apos_passos\": 0")),
+        )
+        assertEquals(
+            "progression.json inválido: ressincronizar_ate_passos_perdidos: deve ser pelo menos 1: 0",
+            erroAoLer(progressaoCom("\"ressincronizar_ate_passos_perdidos\": 2", "\"ressincronizar_ate_passos_perdidos\": 0")),
+        )
+        assertTrue("ressincronizar_apos_passos" in erroAoLer(progressaoCom("\"ressincronizar_apos_passos\": 3,", "")))
     }
 
     @Test

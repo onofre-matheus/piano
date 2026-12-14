@@ -1,5 +1,6 @@
 package io.github.onofrematheus.piano.core.progressao
 
+import io.github.onofrematheus.piano.core.alinhamento.RegraDeRessincronia
 import io.github.onofrematheus.piano.core.dados.lerDados
 import io.github.onofrematheus.piano.core.dados.noCampo
 import io.github.onofrematheus.piano.core.model.DadosInvalidosException
@@ -16,7 +17,7 @@ import kotlinx.serialization.Serializable
 /**
  * Lê as fases do `progression.json` a partir do texto [json] (PLANO §5).
  *
- * Antes das fases, quatro números que valem para todas:
+ * Antes das fases, seis números que valem para todas:
  * - `consolidar_apos_reprovadas_seguidas`: depois de quantas reprovadas seguidas o relatório sugere
  *   consolidar (PLANO §5, "recuo sem punição");
  * - `duracao_maxima_da_execucao_min`: a execução que passa disso é encerrada e descartada (de 1 a 10:
@@ -24,7 +25,10 @@ import kotlinx.serialization.Serializable
  * - `mostrar_a_nota_apos_erradas`: no modo espera, depois de quantas teclas erradas na mesma nota a
  *   tela Tocando diz qual é a nota e o dedo;
  * - `arredondar_volume_pct`: o volume de cada dedo, no relatório, vai arredondado ao múltiplo mais
- *   próximo deste número (5: 79% vira 80%), de 1 a 100.
+ *   próximo deste número (5: 79% vira 80%), de 1 a 100;
+ * - `ressincronizar_apos_passos` e `ressincronizar_ate_passos_perdidos`: no modo espera, depois de uma
+ *   tecla errada, o app acompanha o aluno que segue tocando tantos passos seguidos do trecho,
+ *   começando até tantos passos adiante (os dois pelo menos 1; docs/decisoes/0004-alinhamento-modo-espera.md).
  *
  * Formato de cada fase: `numero`, `nome`, `trecho` (`{"tipo": "primeiro_grupo", "repeticoes": 4}`,
  * `{"tipo": "subida"}` ou `{"tipo": "completo"}`), `maos` (`direita`, `esquerda` ou `juntas`),
@@ -63,6 +67,16 @@ fun lerProgressao(json: String): Progressao =
                 require(lido.arredondarVolumePct in 1..100) { "deve estar entre 1 e 100: ${lido.arredondarVolumePct}" }
                 lido.arredondarVolumePct
             },
+            ressincronia = RegraDeRessincronia(
+                aposPassos = noCampo("ressincronizar_apos_passos") {
+                    require(lido.ressincronizarAposPassos >= 1) { "deve ser pelo menos 1: ${lido.ressincronizarAposPassos}" }
+                    lido.ressincronizarAposPassos
+                },
+                atePassosPerdidos = noCampo("ressincronizar_ate_passos_perdidos") {
+                    require(lido.ressincronizarAtePassosPerdidos >= 1) { "deve ser pelo menos 1: ${lido.ressincronizarAtePassosPerdidos}" }
+                    lido.ressincronizarAtePassosPerdidos
+                },
+            ),
         )
     }
 
@@ -72,6 +86,8 @@ private class ProgressaoJson(
     @SerialName("duracao_maxima_da_execucao_min") val duracaoMaximaDaExecucaoMin: Int,
     @SerialName("mostrar_a_nota_apos_erradas") val mostrarANotaAposErradas: Int,
     @SerialName("arredondar_volume_pct") val arredondarVolumePct: Int,
+    @SerialName("ressincronizar_apos_passos") val ressincronizarAposPassos: Int,
+    @SerialName("ressincronizar_ate_passos_perdidos") val ressincronizarAtePassosPerdidos: Int,
     val fases: List<FaseJson>,
 )
 

@@ -1,5 +1,6 @@
 package io.github.onofrematheus.piano.core.progressao
 
+import io.github.onofrematheus.piano.core.alinhamento.RegraDeRessincronia
 import io.github.onofrematheus.piano.core.model.Fase
 
 /**
@@ -22,6 +23,8 @@ data class Progressao(
     val mostrarANotaAposErradas: Int,
     /** O volume de cada dedo, no relatório, vai arredondado ao múltiplo mais próximo deste número (em %). */
     val arredondarVolumePct: Int,
+    /** No modo espera, quando o app acompanha o aluno que errou e seguiu em frente (a ressincronia). */
+    val ressincronia: RegraDeRessincronia,
 ) {
     init {
         require(fases.isNotEmpty()) { "nenhuma fase" }

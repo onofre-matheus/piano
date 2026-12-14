@@ -8,6 +8,7 @@ import io.github.onofrematheus.piano.core.model.Mao
 import io.github.onofrematheus.piano.core.model.Maos
 import io.github.onofrematheus.piano.core.model.NotaEsperada
 import io.github.onofrematheus.piano.core.model.Trecho
+import io.github.onofrematheus.piano.core.teste.RESSINCRONIA
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -76,7 +77,7 @@ class AlinhadorNaoTravaTest {
     fun `depois de um comeco torto, o exercicio escrito sempre termina, sem erro`() {
         val casos = casos()
         val problemas = casos.mapNotNull { caso ->
-            val alinhador = AlinhadorModoEspera(caso.notas)
+            val alinhador = AlinhadorModoEspera(caso.notas, RESSINCRONIA)
             caso.teclas.forEachIndexed { i, tecla -> alinhador.receber(MidiEvent.NotaLigada(tecla, 64, 0, (i + 1) * 1_000_000L)) }
             if (!alinhador.terminou) return@mapNotNull "${caso.nome}: não terminou (grupo ${alinhador.grupoAtual})"
             val resultado = alinhador.resultado()

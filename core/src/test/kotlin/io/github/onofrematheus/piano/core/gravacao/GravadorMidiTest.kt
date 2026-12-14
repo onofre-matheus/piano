@@ -18,6 +18,7 @@ import io.github.onofrematheus.piano.core.teste.Perturbacao.MaosDesencontradas
 import io.github.onofrematheus.piano.core.teste.Perturbacao.NotaExtra
 import io.github.onofrematheus.piano.core.teste.Perturbacao.NotasErradas
 import io.github.onofrematheus.piano.core.teste.Perturbacao.OitavaDeslocada
+import io.github.onofrematheus.piano.core.teste.RESSINCRONIA
 import io.github.onofrematheus.piano.core.teste.blocosDoPiano
 import io.github.onofrematheus.piano.core.teste.receberComoOApp
 import kotlin.test.Test
@@ -77,7 +78,7 @@ class GravadorMidiTest {
         val (recebidos, _) = receberComoOApp(blocos)
         val inicioNs = 6_500_000_000
         val gravador = GravadorMidi(inicioNs)
-        val aoVivo = AlinhadorModoEspera(notasDaFase3)
+        val aoVivo = AlinhadorModoEspera(notasDaFase3, RESSINCRONIA)
         for (recebido in recebidos) {
             for (evento in gravador.receber(recebido)) aoVivo.receber(evento)
         }
@@ -85,7 +86,7 @@ class GravadorMidiTest {
         val gravacao = idaEVolta(gravador.concluir())
 
         fun recalcular(origemNs: Long): ResultadoModoEspera {
-            val alinhador = AlinhadorModoEspera(notasDaFase3)
+            val alinhador = AlinhadorModoEspera(notasDaFase3, RESSINCRONIA)
             reproduzir(gravacao, origemNs).forEach { alinhador.receber(it) }
             return alinhador.resultado()
         }
@@ -95,7 +96,7 @@ class GravadorMidiTest {
         // Em outro boot do celular o início é outro: muda só o instante absoluto de cada nota.
         val emOutroBoot = recalcular(0)
         assertNotEquals(resultado, emOutroBoot)
-        assertEquals(resultado.notas.map { it.copy(instanteNs = it.instanteNs - inicioNs) }, emOutroBoot.notas)
+        assertEquals(resultado.notas.map { it.copy(instanteNs = checkNotNull(it.instanteNs) - inicioNs) }, emOutroBoot.notas)
         assertEquals(resumir(resultado, fase3), resumir(emOutroBoot, fase3))
     }
 

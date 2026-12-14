@@ -20,6 +20,7 @@ import io.github.onofrematheus.piano.core.teste.Perturbacao.MaosDesencontradas
 import io.github.onofrematheus.piano.core.teste.Perturbacao.NotaExtra
 import io.github.onofrematheus.piano.core.teste.Perturbacao.NotasErradas
 import io.github.onofrematheus.piano.core.teste.Perturbacao.OitavaDeslocada
+import io.github.onofrematheus.piano.core.teste.RESSINCRONIA
 import kotlin.math.sqrt
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -42,7 +43,7 @@ class AlinhadorComSynthTest {
 
     /** Passa os [eventos] pelo alinhador um a um e devolve as respostas e o resultado. */
     private fun alinhar(notas: List<NotaEsperada>, eventos: List<MidiEvent>): Pair<List<RespostaDoAlinhador>, ResultadoModoEspera> {
-        val alinhador = AlinhadorModoEspera(notas)
+        val alinhador = AlinhadorModoEspera(notas, RESSINCRONIA)
         val respostas = eventos.map { alinhador.receber(it) }
         assertTrue(alinhador.terminou, "a execução sintética não terminou")
         return respostas to alinhador.resultado()

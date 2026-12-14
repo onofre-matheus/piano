@@ -17,7 +17,9 @@ import io.github.onofrematheus.piano.core.model.NotaEsperada
  *   se já tinha tocado, ela "não esperou" a outra mão.
  * - Teclas antes de começar, repetições e mudanças de oitava não geram aviso (o alinhador as
  *   responde como ignoradas ou certas).
- * - Qualquer nota certa apaga o aviso.
+ * - As teclas de uma sequência que pode ressincronizar (pendentes) não mudam o aviso nem contam para
+ *   mostrar a nota. Se a sequência quebra, elas chegam de novo, uma a uma, e contam como hoje.
+ * - Qualquer nota certa apaga o aviso, também a que ressincroniza.
  *
  * [inicial] é o texto antes da primeira tecla ("Comece quando quiser, pelo dó."). Tem estado: uma
  * instância por execução, chamada pela mesma thread do alinhador.
@@ -45,9 +47,10 @@ class AvisoDoTocando(
      */
     fun aoResponder(devidasAntes: List<NotaEsperada>, resposta: RespostaDoAlinhador) {
         when (resposta) {
-            RespostaDoAlinhador.Ignorado -> Unit
+            RespostaDoAlinhador.Ignorado, RespostaDoAlinhador.Pendente -> Unit
             is RespostaDoAlinhador.NotaCerta -> texto = null
             is RespostaDoAlinhador.NotaErrada -> texto = teclaErrada(devidasAntes, resposta) ?: texto
+            is RespostaDoAlinhador.Reavaliadas -> for (avaliada in resposta.avaliadas) aoResponder(avaliada.devidasAntes, avaliada.resposta)
         }
     }
 
