@@ -329,6 +329,18 @@ Regras revistas pelo professor e pelo senior nos ciclos 2 e 3 do PR (letras A a 
   aceita até um passo a mais ou a menos nesses casos). E três passos certos seguidos depois de um erro
   sempre ressincronizam, mesmo que o aluno quisesse voltar: se o professor vir muitas ressincronias
   falsas nos dados reais, `ressincronizar_apos_passos` sobe.
+- **Dois erros próximos (senior, PR #6, ciclo 3):** se o aluno erra, toca uma ou duas notas certas e
+  erra de novo antes de completar os 3 passos, a sequência quebra e o app volta à espera estrita,
+  como antes da ressincronia: fica para trás do aluno que segue lendo (no fuzz da fase 1, 54 de 81
+  casos assim não terminam junto com o aluno). Não é regressão, mas o texto "Se errar, siga em
+  frente, sem voltar: o app acompanha você." promete mais que isso. Em aberto no ADR 0007, para
+  decidir depois do teste do Matheus no piano.
+- **Erro na última nota:** se o passo devido é o último, a espera continua estrita; o aluno que
+  "acabou o livro" vê a tela parada até tocar a nota que falta (ADR 0007).
+- **Adiantar a última nota termina na hora:** no penúltimo passo, tocar a última nota no lugar da
+  devida completa a sequência (a adiantada é o primeiro passo dela e, perto do fim, bastam os passos
+  que faltam): o Relatório abre enquanto o aluno corrige. O resultado não o prejudica (uma nota
+  perdida), mas surpreende.
 - **Mão de cada tecla:** o app não sabe que mão tocou a tecla; adivinha pela altura. Com as mãos
   cruzadas (a esquerda acima da direita), as teclas vão para a mão errada, e o par põe a mais grave
   na esquerda.

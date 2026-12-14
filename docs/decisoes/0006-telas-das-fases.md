@@ -1,7 +1,7 @@
 # 0006 — Telas das fases 1 a 3: tentativa, aviso, relatório e o que se salva
 
 - **Status:** proposta
-- **Data:** 2026-12-12 (revista em 2026-12-14, ciclo 2 da revisão)
+- **Data:** 2026-12-12 (revista em 2026-12-14, ciclos 2 e 3 da revisão)
 - **Iteração:** 2, parte C (US-02 a US-05)
 
 ## Contexto
@@ -40,7 +40,7 @@
   primeira nota certa, a execução ainda não começou (ADR 0004): nada é salvo, e o texto não fala em
   "não conta" nem na repetição ("O piano desconectou. Quando ele voltar, toque em Começar de
   novo."; nos blocos perdidos, "Parte do que você tocou não chegou ao app (não foi erro seu).
-  Quando quiser, toque em Começar de novo.", professor, ciclo 3).
+  Quando quiser, toque em Começar de novo.", texto do professor no ciclo 2, aplicado no ciclo 3).
 - Texto e salvar usam **o mesmo critério** de "começou" (senior, ciclo 3): há nota para guardar
   (`resultadoAteAgora` não é `null`). Nas mãos juntas, a primeira tecla do primeiro par já conta:
   entra como a nota da mão mais perto dela. Antes, o texto seguia `comecou` e o salvar, o resultado,

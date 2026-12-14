@@ -57,6 +57,13 @@ Legenda: US = história de usuário · T = história técnica · [ ] pendente ·
   - [ ] Testes de tela: trocar `createComposeRule` (obsoleto) e girar de verdade com `ActivityScenario.recreate()`.
   - [ ] Revisão depois das fases concluídas: dizer qual fase revisar e o que é uma revisão “curta” (relato do agente usuario); o professor decide o texto.
   - [ ] Calibrar com execuções reais do Matheus os valores da ressincronia (`ressincronizar_apos_passos: 3`, `ressincronizar_ate_passos_perdidos: 2`).
+  - [ ] Dois erros próximos e erro na última nota: o app volta a ficar para trás do aluno que segue lendo (ADR 0007, em aberto; o Matheus decide depois do teste).
+  - [ ] Observar no teste se “Confira no livro.” e “É o mi, dedo 2.” fazem o aluno voltar em vez de seguir; só mudar o texto se ele travar (professor).
+  - [ ] Volume por dedo: tirar a nota do primeiro passo de uma ressincronia, como já sai da sincronia (regra E do ADR 0004; professor).
+  - [ ] Se o Matheus ler “o app espera” como “espera a nota certa”: `preparacao.sem_metronomo` → “Sem metrônomo: o app espera você, no seu tempo.” e, no consolidar de uma mão, “…e toque bem devagar, no seu tempo.” (professor).
+  - [ ] Alinhador (senior): não abrir candidata repetida com o mesmo começo; só aceitar a vencedora se ela estiver à frente da espera estrita; tirar `Candidata.indice`, sem uso; decidir se adiantar a última nota pode encerrar a execução na hora.
+  - [ ] Tocando (agente usuario): “pelo dó” não diz qual dó (fase 2, mão esquerda); “Nota 3 de 8” não deixa claro se é a próxima nota; não diz se Parar conta como não aprovada; “depois, as duas juntas” não diz em que nota seguir.
+  - [ ] Início: o bloco “Hoje” chega depois e empurra o botão Testar o piano para baixo (risco de toque sem querer).
 
 ## Iteração 3 — Metrônomo e o chefão
 - [ ] T3.1 Metrônomo de baixa latência no relógio do MIDI, com compasso de contagem.
