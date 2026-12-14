@@ -38,10 +38,10 @@ enum class Texto(val chave: String, vararg marcadores: String) {
     FALTA_UMA("progresso.falta_uma", "aprovadas", "exigidas"),
     REVISAO("progresso.revisao"),
     FASE_CONCLUIDA("progresso.fase_concluida", "fase", "proxima", "nome"),
-    ULTIMA_FASE_CONCLUIDA("progresso.ultima_fase_concluida", "fase"),
 
     O_QUE_TOCAR("preparacao.o_que_tocar", "notas", "repeticoes"),
     PARA_PASSAR_DE_FASE("preparacao.para_aprovar", "minimo", "total", "exigidas"),
+    PARA_PASSAR_DE_FASE_MAOS_JUNTAS("preparacao.para_aprovar_maos_juntas", "minimo", "total", "exigidas"),
     SEM_METRONOMO("preparacao.sem_metronomo"),
     SE_ERRAR("preparacao.se_errar"),
     CONTRA_TENSAO("preparacao.contra_tensao"),
@@ -61,6 +61,7 @@ enum class Texto(val chave: String, vararg marcadores: String) {
     DESCONECTOU_ANTES_DE_COMECAR("tocando.desconectou_antes_de_comecar"),
     EVENTOS_PERDIDOS("tocando.eventos_perdidos", "aprovadas", "exigidas"),
     EVENTOS_PERDIDOS_NA_REVISAO("tocando.eventos_perdidos_na_revisao"),
+    EVENTOS_PERDIDOS_ANTES_DE_COMECAR("tocando.eventos_perdidos_antes_de_comecar"),
     TEMPO_ESGOTADO("tocando.tempo_esgotado", "minutos"),
     LONGA_DEMAIS("tocando.longa_demais"),
 

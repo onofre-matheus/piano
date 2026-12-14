@@ -102,7 +102,7 @@ class TentativaNoModoEsperaTest {
             EstadoDaTentativa.Interrompida(
                 MotivoDeNaoContar.EVENTOS_PERDIDOS,
                 "Parte do que você tocou não chegou ao app (não foi erro seu). Esta execução não conta, nem a favor nem contra: " +
-                    "você continua com 1 de 3. Quando quiser, toque em Começar de novo.",
+                    "você continua com 1 de 3 aprovadas seguidas. Quando quiser, toque em Começar de novo.",
             ),
             tentativa.estado,
         )
@@ -174,7 +174,7 @@ class TentativaNoModoEsperaTest {
         tentativa.tocando()
         tentativa.verificarTempo(inicioNs + 10 * 60_000_000_000L)
         assertEquals(
-            EstadoDaTentativa.Encerrada("A execução passou de 10 minutos e foi encerrada. Faça uma pausa e comece de novo quando quiser."),
+            EstadoDaTentativa.Encerrada("A execução passou de 10 minutos e foi encerrada. Faça uma pausa; quando quiser, toque em Começar."),
             tentativa.estado,
         )
         assertNull(tentativa.paraSalvar)
@@ -199,7 +199,7 @@ class TentativaNoModoEsperaTest {
             tentativa.receber(BlocoRecebido(sequencia, BlocoMidi(activeSensing, inicioNs + sequencia * 1_000_000), EstadoDoLeitorMidi.INICIAL))
         }
         assertEquals(
-            EstadoDaTentativa.Encerrada("A execução ficou grande demais para o app guardar e foi encerrada. Faça uma pausa e comece de novo quando quiser."),
+            EstadoDaTentativa.Encerrada("A execução ficou grande demais para o app guardar e foi encerrada. Faça uma pausa; quando quiser, toque em Começar."),
             tentativa.estado,
         )
         // Cada bloco ocupa 1005 bytes no formato: o tamanho (2), o delta de 1 ms (3) e os 1000 bytes.

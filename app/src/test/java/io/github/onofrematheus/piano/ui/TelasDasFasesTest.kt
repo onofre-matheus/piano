@@ -90,9 +90,9 @@ class TelasDasFasesTest {
         regra.onNodeWithText(
             "No livro: só as 8 primeiras notas, 4 vezes seguidas. Depois da 8ª, volte à primeira, sem seguir para as próximas notas do livro.",
         ).assertExists()
-        regra.onNodeWithText("Para passar de fase: pelo menos 31 das 32 notas certas de primeira, 3 vezes seguidas.").assertExists()
+        regra.onNodeWithText("Aprovada: pelo menos 31 das 32 notas certas de primeira. Para passar de fase: 3 aprovadas seguidas.").assertExists()
         regra.onNodeWithText("Sem metrônomo: o app espera cada nota.").assertExists()
-        regra.onNodeWithText("Se errar, toque a nota certa e siga: o app só avança com ela.").assertExists()
+        regra.onNodeWithText("Se errar, siga em frente, sem voltar: o app acompanha você.").assertExists()
         regra.onNodeWithText("Comece quando quiser, pelo dó.").assertDoesNotExist()
         tocarEm("Começar")
         esperar("Repetição 1 de 4")
@@ -122,7 +122,7 @@ class TelasDasFasesTest {
         tocar(1, de = 20)
         esperar("Aprovada")
         // 32 de 32: nenhuma nota se perdeu nem chegou em dobro com o giro.
-        regra.onNodeWithText("32 de 32 notas de primeira.").assertExists()
+        regra.onNodeWithText("32 de 32 notas certas de primeira.").assertExists()
         regra.onAllNodesWithText("Algumas notas foram tocadas de novo", substring = true).assertCountEquals(0)
         regra.onNodeWithText("Aprovadas seguidas: 1 de 3").performScrollTo()
         val salva = repositorio.execucoes.single()

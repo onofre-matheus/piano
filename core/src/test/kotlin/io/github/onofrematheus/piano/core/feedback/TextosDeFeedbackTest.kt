@@ -65,11 +65,11 @@ class TextosDeFeedbackTest {
         )
         assertEquals(
             "Parte do que você tocou não chegou ao app (não foi erro seu). Esta execução não conta, nem a favor nem " +
-                "contra: você continua com 1 de 3. Quando quiser, toque em Começar de novo.",
+                "contra: você continua com 1 de 3 aprovadas seguidas. Quando quiser, toque em Começar de novo.",
             textos.formatar(Texto.EVENTOS_PERDIDOS, "aprovadas" to 1, "exigidas" to 3),
         )
         assertEquals(
-            "A execução passou de 10 minutos e foi encerrada. Faça uma pausa e comece de novo quando quiser.",
+            "A execução passou de 10 minutos e foi encerrada. Faça uma pausa; quando quiser, toque em Começar.",
             textos.formatar(Texto.TEMPO_ESGOTADO, "minutos" to 10),
         )
         assertEquals("Aprovadas seguidas: 1 de 3", textos.formatar(Texto.APROVADAS_SEGUIDAS, "aprovadas" to 1, "exigidas" to 3))

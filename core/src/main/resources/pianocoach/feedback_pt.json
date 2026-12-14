@@ -28,14 +28,14 @@
     "aprovadas_seguidas": "Aprovadas seguidas: {aprovadas} de {exigidas}",
     "falta_uma": "Você tem {aprovadas} aprovadas seguidas e a fase agora pede {exigidas}: a próxima aprovada conclui a fase.",
     "revisao": "Revisão: esta fase já está concluída.",
-    "fase_concluida": "Fase {fase} concluída. Próxima: Fase {proxima} · {nome}.",
-    "ultima_fase_concluida": "Fase {fase} concluída."
+    "fase_concluida": "Fase {fase} concluída. Próxima: Fase {proxima} · {nome}."
   },
   "preparacao": {
     "o_que_tocar": "No livro: só as {notas} primeiras notas, {repeticoes} vezes seguidas. Depois da {notas}ª, volte à primeira, sem seguir para as próximas notas do livro.",
-    "para_aprovar": "Para passar de fase: pelo menos {minimo} das {total} notas certas de primeira, {exigidas} vezes seguidas.",
+    "para_aprovar": "Aprovada: pelo menos {minimo} das {total} notas certas de primeira. Para passar de fase: {exigidas} aprovadas seguidas.",
+    "para_aprovar_maos_juntas": "Aprovada: pelo menos {minimo} das {total} notas certas de primeira, somando as duas mãos. Para passar de fase: {exigidas} aprovadas seguidas.",
     "sem_metronomo": "Sem metrônomo: o app espera cada nota.",
-    "se_errar": "Se errar, toque a nota certa e siga: o app só avança com ela.",
+    "se_errar": "Se errar, siga em frente, sem voltar: o app acompanha você.",
     "contra_tensao": "Devagar, sem pressa. Dedos perto das teclas, punho e ombros soltos. Depois de tocar, deixe a tecla subir; não precisa apertar o fundo.",
     "quando_pronto": "Quando estiver pronto, toque em Começar."
   },
@@ -49,19 +49,20 @@
     "e_a_nota_da_mao": "Mão {mao}: é o {nota}, dedo {dedo}.",
     "e_a_nota_sem_dedo": "É o {nota}.",
     "pulou": "Pulou o {nota}.",
-    "nao_esperou": "A mão {mao} não esperou a {outra}.",
+    "nao_esperou": "A mão {mao} não esperou a {outra}. Toque a {outra}; depois, as duas juntas.",
     "piano_desconectou": "O piano desconectou na {repeticao}ª repetição. Esta execução não conta, nem a favor nem contra. Quando ele voltar, toque em Começar de novo.",
     "desconectou_antes_de_comecar": "O piano desconectou. Quando ele voltar, toque em Começar de novo.",
-    "eventos_perdidos": "Parte do que você tocou não chegou ao app (não foi erro seu). Esta execução não conta, nem a favor nem contra: você continua com {aprovadas} de {exigidas}. Quando quiser, toque em Começar de novo.",
+    "eventos_perdidos": "Parte do que você tocou não chegou ao app (não foi erro seu). Esta execução não conta, nem a favor nem contra: você continua com {aprovadas} de {exigidas} aprovadas seguidas. Quando quiser, toque em Começar de novo.",
     "eventos_perdidos_na_revisao": "Parte do que você tocou não chegou ao app (não foi erro seu). Esta execução não conta, nem a favor nem contra. Quando quiser, toque em Começar de novo.",
-    "tempo_esgotado": "A execução passou de {minutos} minutos e foi encerrada. Faça uma pausa e comece de novo quando quiser.",
-    "longa_demais": "A execução ficou grande demais para o app guardar e foi encerrada. Faça uma pausa e comece de novo quando quiser."
+    "eventos_perdidos_antes_de_comecar": "Parte do que você tocou não chegou ao app (não foi erro seu). Quando quiser, toque em Começar de novo.",
+    "tempo_esgotado": "A execução passou de {minutos} minutos e foi encerrada. Faça uma pausa; quando quiser, toque em Começar.",
+    "longa_demais": "A execução ficou grande demais para o app guardar e foi encerrada. Faça uma pausa; quando quiser, toque em Começar."
   },
   "relatorio": {
     "aprovada": "Aprovada",
     "reprovada": "Não aprovada",
     "reprovada_por_uma": "Não aprovada por uma nota",
-    "acertos": "{acertos} de {total} notas de primeira.",
+    "acertos": "{acertos} de {total} notas certas de primeira.",
     "para_aprovar": "Para aprovar: {minimo} de {total}.",
     "onde_errou": "Onde errou: {repeticoes} repetição.",
     "onde_errou_em_todas": "Onde errou: em todas as repetições.",

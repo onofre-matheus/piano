@@ -94,7 +94,7 @@ class FluxoDasFasesTest {
 
         val relatorio = fluxo.tela<TelaDasFases.Relatorio>().relatorio
         assertEquals("Aprovada", relatorio.titulo)
-        assertEquals(listOf("32 de 32 notas de primeira."), relatorio.resumo)
+        assertEquals(listOf("32 de 32 notas certas de primeira."), relatorio.resumo)
         assertEquals(listOf("Aprovadas seguidas: 1 de 3"), relatorio.progresso)
         assertNull("a fase não foi concluída: De novo e Voltar ao Início", relatorio.proximaFase)
         val salva = repositorio.execucoes.single()
@@ -195,7 +195,7 @@ class FluxoDasFasesTest {
         runCurrent()
         assertEquals(
             "Parte do que você tocou não chegou ao app (não foi erro seu). Esta execução não conta, nem a favor nem contra: " +
-                "você continua com 0 de 3. Quando quiser, toque em Começar de novo.",
+                "você continua com 0 de 3 aprovadas seguidas. Quando quiser, toque em Começar de novo.",
             fluxo.tela<TelaDasFases.Interrompida>().texto,
         )
         assertEquals(SituacaoDaExecucao.NaoConta(MotivoDeNaoContar.EVENTOS_PERDIDOS), repositorio.execucoes.single().situacao)
@@ -232,7 +232,7 @@ class FluxoDasFasesTest {
         advanceTimeBy(1_001)
         runCurrent()
         assertEquals(
-            "A execução passou de 10 minutos e foi encerrada. Faça uma pausa e comece de novo quando quiser.",
+            "A execução passou de 10 minutos e foi encerrada. Faça uma pausa; quando quiser, toque em Começar.",
             fluxo.tela<TelaDasFases.Preparacao>().aviso,
         )
         assertTrue(repositorio.execucoes.isEmpty())
@@ -295,7 +295,7 @@ class FluxoDasFasesTest {
             }
         }
         assertEquals(
-            listOf("Fase 3 concluída.", "Fases 1 a 3 concluídas. As próximas fases chegam numa versão futura; até lá, uma revisão curta por dia basta."),
+            listOf("Fases 1 a 3 concluídas. As próximas fases chegam numa versão futura; até lá, uma revisão curta por dia basta."),
             fluxo.tela<TelaDasFases.Relatorio>().relatorio.progresso,
         )
         assertNull(fluxo.tela<TelaDasFases.Relatorio>().relatorio.proximaFase)

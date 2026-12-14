@@ -2,6 +2,7 @@ package io.github.onofrematheus.piano.core.feedback
 
 import io.github.onofrematheus.piano.core.Recursos
 import io.github.onofrematheus.piano.core.alinhamento.AlinhadorModoEspera
+import io.github.onofrematheus.piano.core.alinhamento.Ressincronia
 import io.github.onofrematheus.piano.core.execucao.ExecucaoSalva
 import io.github.onofrematheus.piano.core.execucao.RepositorioEmMemoria
 import io.github.onofrematheus.piano.core.execucao.progressoDoMundo
@@ -78,7 +79,7 @@ class RelatorioTest {
     @Test
     fun `tecla errada antes da primeira nota certa nao aparece no relatorio`() {
         val antes = relatorio(1, NotasErradas(setOf(0)))
-        assertEquals(listOf("32 de 32 notas de primeira."), antes.resumo)
+        assertEquals(listOf("32 de 32 notas certas de primeira."), antes.resumo)
     }
 
     @Test
@@ -87,7 +88,7 @@ class RelatorioTest {
             Relatorio(
                 fase = "Fase 1 · Reconhecimento",
                 titulo = "Aprovada",
-                resumo = listOf("32 de 32 notas de primeira."),
+                resumo = listOf("32 de 32 notas certas de primeira."),
                 dicaPrincipal = null,
                 outrasDicas = emptyList(),
                 volume = listOf(volumeIgualDaDireita, semCompensar),
@@ -103,8 +104,23 @@ class RelatorioTest {
     fun `aprovada com um erro diz onde errou e continua aprovada`() {
         val umErro = relatorio(1, NotasErradas(setOf(12)))
         assertEquals("Aprovada", umErro.titulo)
-        assertEquals(listOf("31 de 32 notas de primeira.", "Onde errou: na 2ª repetição."), umErro.resumo)
+        assertEquals(listOf("31 de 32 notas certas de primeira.", "Onde errou: na 2ª repetição."), umErro.resumo)
         assertNull(umErro.dicaPrincipal, "aprovada: sem dica de notas")
+    }
+
+    @Test
+    fun `erra e segue - o re no lugar do mi e uma nota so, na 1a repeticao`() {
+        // Dó, ré no lugar do mi, e segue lendo: o app acompanha, sem esperar o mi.
+        val (salva, relatorio) = tocar(1, Perturbacao.ErraESegue(setOf(1), desvioSemitons = -2))
+        assertEquals("Aprovada", checkNotNull(relatorio).titulo)
+        assertEquals(listOf("31 de 32 notas certas de primeira.", "Onde errou: na 1ª repetição."), relatorio.resumo)
+        assertEquals(31, salva.resumo.acertadasNaPrimeira)
+        assertEquals(listOf(Ressincronia(grupo = 1, passo = 2, passosPerdidos = 1, notasPerdidas = 1)), salva.resumo.ressincronias)
+
+        // Nas mãos juntas, o mesmo nas duas mãos: 2 das 64 notas.
+        val (juntas, relatorioDasJuntas) = tocar(3, Perturbacao.ErraESegue(setOf(2, 3), desvioSemitons = -2))
+        assertEquals(listOf("62 de 64 notas certas de primeira.", "Onde errou: na 1ª repetição."), checkNotNull(relatorioDasJuntas).resumo)
+        assertEquals(listOf(Ressincronia(grupo = 1, passo = 2, passosPerdidos = 1, notasPerdidas = 2)), juntas.resumo.ressincronias)
     }
 
     @Test
@@ -112,7 +128,7 @@ class RelatorioTest {
         val porUma = relatorio(1, NotasErradas(setOf(3, 20)))
         assertEquals("Não aprovada por uma nota", porUma.titulo)
         assertEquals(
-            listOf("30 de 32 notas de primeira.", "Para aprovar: 31 de 32.", "Onde errou: na 1ª e na 3ª repetição."),
+            listOf("30 de 32 notas certas de primeira.", "Para aprovar: 31 de 32.", "Onde errou: na 1ª e na 3ª repetição."),
             porUma.resumo,
         )
         assertEquals(dicaDeNotas, porUma.dicaPrincipal)
@@ -125,7 +141,7 @@ class RelatorioTest {
 
         val emTodas = relatorio(1, NotasErradas(setOf(1, 9, 18, 27)))
         assertEquals(
-            listOf("28 de 32 notas de primeira.", "Para aprovar: 31 de 32.", "Onde errou: em todas as repetições."),
+            listOf("28 de 32 notas certas de primeira.", "Para aprovar: 31 de 32.", "Onde errou: em todas as repetições."),
             emTodas.resumo,
         )
     }
@@ -150,7 +166,7 @@ class RelatorioTest {
         relatorio(3)
         val ultima = relatorio(3)
         assertEquals(
-            listOf("Fase 3 concluída.", "Fases 1 a 3 concluídas. As próximas fases chegam numa versão futura; até lá, uma revisão curta por dia basta."),
+            listOf("Fases 1 a 3 concluídas. As próximas fases chegam numa versão futura; até lá, uma revisão curta por dia basta."),
             ultima.progresso,
         )
         assertNull(ultima.proximaFase, "não há fase 4")
@@ -268,7 +284,7 @@ class RelatorioTest {
     fun `repeticoes viram comentario, nao erro`() {
         val repetiu = relatorio(1, NotaExtra(depoisDoIndice = 0, tecla = 60))
         assertEquals("Aprovada", repetiu.titulo)
-        assertEquals("32 de 32 notas de primeira.", repetiu.resumo.single())
+        assertEquals("32 de 32 notas certas de primeira.", repetiu.resumo.single())
         assertEquals(
             listOf("Algumas notas foram tocadas de novo depois de certas. Não precisa: siga em frente mesmo que a nota saia fraca."),
             repetiu.comentarios,
@@ -284,7 +300,7 @@ class RelatorioTest {
         }
         assertEquals(
             "Parte do que você tocou não chegou ao app (não foi erro seu). Esta execução não conta, nem a favor nem contra: " +
-                "você continua com 0 de 3. Quando quiser, toque em Começar de novo.",
+                "você continua com 0 de 3 aprovadas seguidas. Quando quiser, toque em Começar de novo.",
             textos.textoDeEventosPerdidos(depois),
         )
     }

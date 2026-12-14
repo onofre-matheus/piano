@@ -17,7 +17,7 @@ import kotlin.math.roundToInt
  *
  * - [fase]: "Fase 1 · Reconhecimento";
  * - [titulo]: "Aprovada" ou "Não aprovada" (ou "Não aprovada por uma nota", quando é verdade);
- * - [resumo]: "31 de 32 notas de primeira.", na não aprovada "Para aprovar: 31 de 32." e "Onde errou:
+ * - [resumo]: "31 de 32 notas certas de primeira.", na não aprovada "Para aprovar: 31 de 32." e "Onde errou:
  *   na 3ª repetição." (ou "em todas as repetições");
  * - [dicaPrincipal] e [outrasDicas] (até 2), por prioridade: notas (só na não aprovada; nas mãos
  *   juntas, a das duas mãos), sincronia (fase 3), pedal. Depois de reprovadas seguidas
@@ -26,7 +26,8 @@ import kotlin.math.roundToInt
  *   da média dos dedos da mão (arredondado por `arredondar_volume_pct`), só como referência, com a
  *   frase do professor (no modo espera, o volume não gera achado nem dica);
  * - [comentarios]: as repetições, como comentário e não como erro;
- * - [progresso]: "Aprovadas seguidas: 1 de 3", "Fase 1 concluída. Próxima: …" ou "Revisão…";
+ * - [progresso]: "Aprovadas seguidas: 1 de 3", "Fase 1 concluída. Próxima: …" (na última fase, só
+ *   "Fases 1 a 3 concluídas. …") ou "Revisão…";
  * - [proximaFase]: esta execução concluiu a fase e existe uma próxima: o número dela (o botão "Ir para
  *   a fase 2"); `null` nos outros casos.
  *
@@ -117,10 +118,8 @@ fun TextosDeFeedback.relatorioDoModoEspera(
     val progresso = when {
         proxima != null ->
             listOf(formatar(Texto.FASE_CONCLUIDA, "fase" to fase.numero, "proxima" to proxima.numero, "nome" to proxima.nome))
-        execucao.concluiuAFase -> listOf(
-            formatar(Texto.ULTIMA_FASE_CONCLUIDA, "fase" to fase.numero),
-            formatar(Texto.TODAS_CONCLUIDAS, "ultima" to fase.numero),
-        )
+        // Na última fase, "Fases 1 a 3 concluídas." já diz que esta também foi.
+        execucao.concluiuAFase -> listOf(formatar(Texto.TODAS_CONCLUIDAS, "ultima" to fase.numero))
         else -> listOf(linhaDoProgresso(situacaoDepois))
     }
 

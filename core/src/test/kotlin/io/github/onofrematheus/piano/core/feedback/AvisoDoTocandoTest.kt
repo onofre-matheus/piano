@@ -2,6 +2,7 @@ package io.github.onofrematheus.piano.core.feedback
 
 import io.github.onofrematheus.piano.core.Recursos
 import io.github.onofrematheus.piano.core.alinhamento.AlinhadorModoEspera
+import io.github.onofrematheus.piano.core.alinhamento.PosicaoNoGrupo
 import io.github.onofrematheus.piano.core.exercicios.gerarNotas
 import io.github.onofrematheus.piano.core.exercicios.lerExercicio
 import io.github.onofrematheus.piano.core.midi.MidiEvent
@@ -89,11 +90,46 @@ class AvisoDoTocandoTest {
     }
 
     @Test
+    fun `erra e segue - as teclas da sequencia nao mudam o aviso, e a ressincronia o apaga e pula a posicao`() {
+        val cena = fase(1)
+        cena.tocar("C4")
+        assertEquals("Não é o ré. Confira no livro.", cena.tocar("D4"))
+        // O aluno seguiu em frente: enquanto não se sabe, o aviso fica o da primeira errada, sem "É o mi, dedo 2.".
+        assertEquals("Não é o ré. Confira no livro.", cena.tocar("F4"))
+        assertEquals(PosicaoNoGrupo(2, 8), cena.alinhador.posicaoNoGrupo)
+        assertEquals("Não é o ré. Confira no livro.", cena.tocar("G4"))
+        // Três passos seguidos: o app acompanha. Conta como nota certa (o aviso some) e a posição pula.
+        assertNull(cena.tocar("A4"))
+        assertEquals(PosicaoNoGrupo(6, 8), cena.alinhador.posicaoNoGrupo)
+        assertNull(cena.tocar("G4 F4 E4"))
+    }
+
+    @Test
+    fun `erra e segue - se a sequencia quebra, as teclas dela contam como erradas`() {
+        val cena = fase(1)
+        cena.tocar("C4 D4 F4")
+        assertEquals("Não é o ré. Confira no livro.", cena.tocar("G4"))
+        // O si não é o lá: não era "seguir em frente". O fá e o sol foram erradas no mi.
+        assertEquals("É o mi, dedo 2.", cena.tocar("B4"))
+        assertEquals(PosicaoNoGrupo(2, 8), cena.alinhador.posicaoNoGrupo)
+        assertNull(cena.tocar("E4"))
+    }
+
+    @Test
+    fun `pulou a nota e seguiu - o aviso do pulo fica ate o app acompanhar`() {
+        val cena = fase(1)
+        assertEquals("Pulou o mi.", cena.tocar("C4 F4"))
+        assertEquals("Pulou o mi.", cena.tocar("G4"))
+        assertNull(cena.tocar("A4"))
+        assertEquals(PosicaoNoGrupo(6, 8), cena.alinhador.posicaoNoGrupo)
+    }
+
+    @Test
     fun `maos juntas, pulou a nota, nao esperou a outra mao e a nota com a mao`() {
         val cena = fase(3)
         assertNull(cena.tocar("C4 C3"))
         // A direita tocou o mi e já foi para o fá, antes de a esquerda tocar o mi dela.
-        assertEquals("A mão direita não esperou a esquerda.", cena.tocar("E4 F4"))
+        assertEquals("A mão direita não esperou a esquerda. Toque a esquerda; depois, as duas juntas.", cena.tocar("E4 F4"))
         assertNull(cena.tocar("E3"))
         // A direita pulou o fá.
         assertEquals("Pulou o fá.", cena.tocar("G4"))

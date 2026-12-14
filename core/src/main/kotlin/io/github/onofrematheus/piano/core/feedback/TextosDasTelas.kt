@@ -132,7 +132,7 @@ fun TextosDeFeedback.preparacao(fase: Fase, exercicio: Exercicio, notas: List<No
         null
     } else {
         formatar(
-            Texto.PARA_PASSAR_DE_FASE,
+            if (fase.maos == Maos.JUNTAS) Texto.PARA_PASSAR_DE_FASE_MAOS_JUNTAS else Texto.PARA_PASSAR_DE_FASE,
             "minimo" to fase.acertosParaAprovar(notas.size),
             "total" to notas.size,
             "exigidas" to fase.aprovacao.execucoesSeguidas,

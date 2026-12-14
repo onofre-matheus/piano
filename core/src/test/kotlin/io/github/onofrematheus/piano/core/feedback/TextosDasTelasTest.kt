@@ -78,9 +78,9 @@ class TextosDasTelasTest {
                 revisao = null,
                 oQueTocar = "No livro: só as 8 primeiras notas, 4 vezes seguidas. Depois da 8ª, volte à primeira, sem seguir para as " +
                     "próximas notas do livro.",
-                paraAprovar = "Para passar de fase: pelo menos 31 das 32 notas certas de primeira, 3 vezes seguidas.",
+                paraAprovar = "Aprovada: pelo menos 31 das 32 notas certas de primeira. Para passar de fase: 3 aprovadas seguidas.",
                 semMetronomo = "Sem metrônomo: o app espera cada nota.",
-                seErrar = "Se errar, toque a nota certa e siga: o app só avança com ela.",
+                seErrar = "Se errar, siga em frente, sem voltar: o app acompanha você.",
                 contraTensao = "Devagar, sem pressa. Dedos perto das teclas, punho e ombros soltos. Depois de tocar, deixe a " +
                     "tecla subir; não precisa apertar o fundo.",
                 quandoPronto = "Quando estiver pronto, toque em Começar.",
@@ -90,7 +90,7 @@ class TextosDasTelasTest {
         val fase3 = progressao.fase(3)
         val notas3 = gerarNotas(hanon1, fase3.trecho, fase3.maos)
         assertEquals(
-            "Para passar de fase: pelo menos 61 das 64 notas certas de primeira, 3 vezes seguidas.",
+            "Aprovada: pelo menos 61 das 64 notas certas de primeira, somando as duas mãos. Para passar de fase: 3 aprovadas seguidas.",
             textos.preparacao(fase3, hanon1, notas3, SituacaoDaFase(1, 0, 3, concluida = false)).paraAprovar,
         )
         val revisao = textos.preparacao(fase3, hanon1, notas3, SituacaoDaFase(0, 0, 3, concluida = true))
