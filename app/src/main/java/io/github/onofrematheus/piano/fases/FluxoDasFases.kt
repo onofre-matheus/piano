@@ -17,10 +17,12 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -50,6 +52,10 @@ interface Relogio {
  * blocos têm um só coletor (nenhum evento em dobro). Tudo roda no dispatcher do [escopo] (no app, a
  * main thread), inclusive a tentativa: alinhar uma nota é rápido. Só salvar e ler o banco vão para
  * [io]. Os métodos públicos são chamados pela interface, nessa mesma thread.
+ *
+ * Salvar não é cancelado: depois de começar, termina mesmo que o aluno saia da tela ou o ViewModel
+ * acabe. Se salvou mas o relatório não pôde ser montado (ler o progresso falhou), a tela diz isso, e
+ * não que a execução não conta.
  */
 class FluxoDasFases(
     private val escopo: CoroutineScope,
@@ -78,9 +84,6 @@ class FluxoDasFases(
     private var situacao: SituacaoDaFase? = null
 
     private var acompanhamento: Job? = null
-
-    /** Depois de salvar: para onde vai o Continuar (`null` = Início, todas as fases concluídas). */
-    private var continuarEm: Fase? = null
 
     init {
         abrirInicio()
@@ -142,18 +145,10 @@ class FluxoDasFases(
         if (_tela.value is TelaDasFases.Interrompida) tocar()
     }
 
-    /** O Continuar do Relatório: a Preparação da fase atual (talvez a seguinte) ou, se todas foram concluídas, o Início. */
-    fun continuar() {
-        val mundo = mundo ?: return
-        if (_tela.value !is TelaDasFases.Relatorio) return
-        val proxima = continuarEm ?: return abrirInicio()
-        val minha = geracao
-        escopo.launch {
-            val situacao = carregar { withContext(io) { mundo.progresso(repositorio) }.situacoes.getValue(proxima.numero) }
-            if (minha != geracao) return@launch
-            if (situacao == null) return@launch falhouAoCarregar()
-            abrirPreparacao(mundo, proxima, situacao, aviso = null)
-        }
+    /** O "Ir para a fase N" do Relatório, quando esta execução concluiu a fase: a Preparação da seguinte. */
+    fun irParaAProximaFase() {
+        val proxima = (_tela.value as? TelaDasFases.Relatorio)?.relatorio?.proximaFase ?: return
+        prepararFase(proxima)
     }
 
     /** O voltar do sistema. */
@@ -164,7 +159,7 @@ class FluxoDasFases(
             // Salvando: espera o relatório (o voltar não interrompe o salvamento).
             is TelaDasFases.Salvando -> Unit
             TelaDasFases.TestarPiano, is TelaDasFases.Preparacao, is TelaDasFases.Interrompida,
-            is TelaDasFases.NaoSalvou, is TelaDasFases.Relatorio,
+            is TelaDasFases.NaoSalvou, is TelaDasFases.SemRelatorio, is TelaDasFases.Relatorio,
             -> abrirInicio()
         }
     }
@@ -211,24 +206,27 @@ class FluxoDasFases(
         )
         val tentativa = emCurso.tentativa
         mostrar(tentativa)
+        // O Job existe (e está em acompanhamento) antes de os coletores rodarem: se um deles trocar de
+        // tela já na inscrição, trocarDeTela cancela este Job, e não um anterior.
+        val job = Job(escopo.coroutineContext.job)
+        acompanhamento = job
+        val noJob = CoroutineScope(escopo.coroutineContext + job)
         // UNDISPATCHED: os coletores se inscrevem já, antes de o Tocando aparecer; os blocos não têm
         // replay, e uma nota tocada antes da inscrição se perderia.
-        acompanhamento = escopo.launch(start = CoroutineStart.UNDISPATCHED) {
-            launch(start = CoroutineStart.UNDISPATCHED) { piano.blocos.collect { tentativa.receber(it); aoMudar(emCurso) } }
-            launch(start = CoroutineStart.UNDISPATCHED) {
-                piano.estado.collect { estado ->
-                    if (estado !is EstadoDoPiano.Conectado) {
-                        tentativa.pianoDesconectou()
-                        aoMudar(emCurso)
-                    }
-                }
-            }
-            launch {
-                while (true) {
-                    delay(intervaloDoRelogioMs)
-                    tentativa.verificarTempo(relogio.agoraNs())
+        noJob.launch(start = CoroutineStart.UNDISPATCHED) { piano.blocos.collect { tentativa.receber(it); aoMudar(emCurso) } }
+        noJob.launch(start = CoroutineStart.UNDISPATCHED) {
+            piano.estado.collect { estado ->
+                if (estado !is EstadoDoPiano.Conectado) {
+                    tentativa.pianoDesconectou()
                     aoMudar(emCurso)
                 }
+            }
+        }
+        noJob.launch {
+            while (true) {
+                delay(intervaloDoRelogioMs)
+                tentativa.verificarTempo(relogio.agoraNs())
+                aoMudar(emCurso)
             }
         }
     }
@@ -248,7 +246,7 @@ class FluxoDasFases(
 
     private fun mostrar(tentativa: TentativaNoModoEspera) {
         val estado = tentativa.estado as? EstadoDaTentativa.Tocando ?: return
-        _tela.value = TelaDasFases.Tocando(tentativa.fase.numero, tentativa.titulo, estado.repeticao, estado.aviso)
+        _tela.value = TelaDasFases.Tocando(tentativa.fase.numero, tentativa.cabecalho, estado.repeticao, estado.posicao, estado.aviso)
     }
 
     private fun salvarETerminar(emCurso: EmCurso) {
@@ -256,30 +254,33 @@ class FluxoDasFases(
         val tentativa = emCurso.tentativa
         val paraSalvar = checkNotNull(tentativa.paraSalvar)
         val numero = tentativa.fase.numero
-        val minha = trocarDeTela(TelaDasFases.Salvando(numero, tentativa.titulo))
+        val minha = trocarDeTela(TelaDasFases.Salvando(numero, tentativa.cabecalho))
         escopo.launch {
-            val salvo = carregar {
-                val salva = salvar(emCurso, paraSalvar)
-                val progresso = withContext(io) { mundo.progresso(repositorio) }
-                val depois = progresso.situacoes.getValue(numero)
-                Salvo(checkNotNull(mundo.relatorio(salva, depois, paraSalvar.usouOPedal)), depois, progresso.ultimaFaseConcluida, progresso.faseAtual)
-            }
-            if (minha != geracao) return@launch
-            if (salvo == null) {
-                _tela.value = TelaDasFases.NaoSalvou(numero, tentativa.titulo)
+            val salva = carregar { salvar(emCurso, paraSalvar) }
+            if (salva == null) {
+                if (minha == geracao) _tela.value = TelaDasFases.NaoSalvou(numero, tentativa.cabecalho)
                 return@launch
             }
-            situacao = salvo.situacaoDepois
-            continuarEm = if (salvo.todasConcluidas) null else salvo.faseAtual
-            _tela.value = TelaDasFases.Relatorio(numero, salvo.relatorio)
+            // Já está salva: daqui em diante, uma falha só impede o relatório.
+            val montado = carregar {
+                val depois = withContext(io) { mundo.progresso(repositorio) }.situacoes.getValue(numero)
+                Montado(checkNotNull(mundo.relatorio(salva, depois, paraSalvar.usouOPedal)), depois)
+            }
+            if (minha != geracao) return@launch
+            if (montado == null) {
+                _tela.value = TelaDasFases.SemRelatorio(numero, tentativa.cabecalho)
+                return@launch
+            }
+            situacao = montado.situacaoDepois
+            _tela.value = TelaDasFases.Relatorio(numero, montado.relatorio)
         }
     }
 
-    private class Salvo(val relatorio: Relatorio, val situacaoDepois: SituacaoDaFase, val todasConcluidas: Boolean, val faseAtual: Fase)
+    private class Montado(val relatorio: Relatorio, val situacaoDepois: SituacaoDaFase)
 
     private fun interromper(emCurso: EmCurso, texto: String) {
         val tentativa = emCurso.tentativa
-        val tela = TelaDasFases.Interrompida(tentativa.fase.numero, tentativa.titulo, texto)
+        val tela = TelaDasFases.Interrompida(tentativa.fase.numero, tentativa.cabecalho, texto)
         val minha = trocarDeTela(tela)
         val paraSalvar = tentativa.paraSalvar ?: return
         escopo.launch {
@@ -289,9 +290,12 @@ class FluxoDasFases(
         }
     }
 
-    /** Salva uma de cada vez, fora da main thread (comprimir os eventos e o banco). */
+    /**
+     * Salva uma de cada vez, fora da main thread (comprimir os eventos e o banco). Depois de começar,
+     * não é cancelado: uma execução tocada até o fim não se perde porque o aluno saiu da tela.
+     */
     private suspend fun salvar(emCurso: EmCurso, paraSalvar: ExecucaoParaSalvar): ExecucaoSalva = salvando.withLock {
-        withContext(io) { paraSalvar.salvarEm(repositorio, emCurso.inicioEpochMs, versaoDoApp, emCurso.aparelho) }
+        withContext(NonCancellable + io) { paraSalvar.salvarEm(repositorio, emCurso.inicioEpochMs, versaoDoApp, emCurso.aparelho) }
     }
 
     /**

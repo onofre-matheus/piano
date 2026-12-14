@@ -14,17 +14,20 @@ import io.github.onofrematheus.piano.core.midi.EstadoDoPiano
 import io.github.onofrematheus.piano.fases.TelaDasFases
 
 /**
- * Tela Relatório: o veredito, as notas de primeira e onde errou, a dica principal e até duas outras,
- * a força dos dedos (só referência), os comentários, o progresso e a sugestão de consolidar. Só
- * texto, sem cor de vitória. De novo (a mesma fase, direto no Tocando; só com o piano conectado) e
- * Continuar.
+ * Tela Relatório: o veredito, as notas de primeira, quanto aprova e onde errou, a dica principal (ou a
+ * sugestão de consolidar) e até duas outras, o volume dos dedos (só referência, na aprovada), os
+ * comentários e o progresso. Só texto, sem cor de vitória. Os botões:
+ * - a execução concluiu a fase e há uma próxima: "Ir para a fase N" (principal) e De novo;
+ * - nos outros casos: De novo (principal) e Voltar ao Início.
+ * O De novo (a mesma fase, direto no Tocando) só funciona com o piano conectado.
  */
 @Composable
 fun TelaRelatorio(
     tela: TelaDasFases.Relatorio,
     estado: EstadoDoPiano,
     aoDeNovo: () -> Unit,
-    aoContinuar: () -> Unit,
+    aoIrParaAProximaFase: () -> Unit,
+    aoVoltarAoInicio: () -> Unit,
 ) {
     val relatorio = tela.relatorio
     ColunaDaTela {
@@ -43,17 +46,27 @@ fun TelaRelatorio(
                 Paragrafos(relatorio.outrasDicas)
             }
         }
-        Paragrafos(relatorio.forca)
+        Paragrafos(relatorio.volume)
         Paragrafos(relatorio.comentarios)
         Paragrafos(relatorio.progresso)
-        relatorio.consolidar?.let { TextoDaTela(it) }
         // O De novo precisa do piano: sem ele, o estado diz por quê.
-        if (estado !is EstadoDoPiano.Conectado) PianoComAjuda(estado)
-        OutlinedButton(onClick = aoDeNovo, enabled = estado is EstadoDoPiano.Conectado) {
-            Text(stringResource(R.string.botao_de_novo))
-        }
-        Button(onClick = aoContinuar) {
-            Text(stringResource(R.string.botao_continuar))
+        val conectado = estado is EstadoDoPiano.Conectado
+        if (!conectado) PianoComAjuda(estado)
+        val proxima = relatorio.proximaFase
+        if (proxima != null) {
+            Button(onClick = aoIrParaAProximaFase) {
+                Text(stringResource(R.string.botao_ir_para_fase, proxima))
+            }
+            OutlinedButton(onClick = aoDeNovo, enabled = conectado) {
+                Text(stringResource(R.string.botao_de_novo))
+            }
+        } else {
+            Button(onClick = aoDeNovo, enabled = conectado) {
+                Text(stringResource(R.string.botao_de_novo))
+            }
+            OutlinedButton(onClick = aoVoltarAoInicio) {
+                Text(stringResource(R.string.botao_voltar_ao_inicio))
+            }
         }
     }
 }

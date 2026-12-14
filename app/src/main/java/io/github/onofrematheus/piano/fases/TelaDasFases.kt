@@ -1,5 +1,6 @@
 package io.github.onofrematheus.piano.fases
 
+import io.github.onofrematheus.piano.core.feedback.CabecalhoDaFase
 import io.github.onofrematheus.piano.core.feedback.Relatorio as RelatorioDoNucleo
 import io.github.onofrematheus.piano.core.feedback.TextoDaPreparacao
 import io.github.onofrematheus.piano.core.feedback.TextoDoInicio
@@ -19,20 +20,32 @@ sealed interface TelaDasFases {
     /** Preparação da fase [fase]. [aviso] é o motivo de a última tentativa ter sido encerrada, se foi. */
     data class Preparacao(val fase: Int, val texto: TextoDaPreparacao, val aviso: String? = null) : TelaDasFases
 
-    /** Tocando, em curso: "Fase 1 · Mão direita", "Repetição 1 de 4" e o aviso discreto (ou nada). */
-    data class Tocando(val fase: Int, val titulo: String, val repeticao: String, val aviso: String?) : TelaDasFases
+    /**
+     * Tocando, em curso: o [cabecalho] ("Fase 1 · Reconhecimento", "Mão direita"), "Repetição 1 de 4",
+     * "Nota 1 de 8" e o aviso discreto (ou nada).
+     */
+    data class Tocando(
+        val fase: Int,
+        val cabecalho: CabecalhoDaFase,
+        val repeticao: String,
+        val posicao: String,
+        val aviso: String?,
+    ) : TelaDasFases
 
     /** A execução terminou e está sendo salva; logo vem o relatório. */
-    data class Salvando(val fase: Int, val titulo: String) : TelaDasFases
+    data class Salvando(val fase: Int, val cabecalho: CabecalhoDaFase) : TelaDasFases
 
     /**
      * A execução foi interrompida e não conta ([texto], do professor). [naoGuardou]: os eventos dela
      * não puderam ser guardados.
      */
-    data class Interrompida(val fase: Int, val titulo: String, val texto: String, val naoGuardou: Boolean = false) : TelaDasFases
+    data class Interrompida(val fase: Int, val cabecalho: CabecalhoDaFase, val texto: String, val naoGuardou: Boolean = false) : TelaDasFases
 
     /** A execução terminou, mas não foi possível salvá-la. */
-    data class NaoSalvou(val fase: Int, val titulo: String) : TelaDasFases
+    data class NaoSalvou(val fase: Int, val cabecalho: CabecalhoDaFase) : TelaDasFases
+
+    /** A execução foi salva, mas não foi possível montar o relatório (ler o progresso falhou). */
+    data class SemRelatorio(val fase: Int, val cabecalho: CabecalhoDaFase) : TelaDasFases
 
     /** O relatório da execução que acabou de ser salva. */
     data class Relatorio(val fase: Int, val relatorio: RelatorioDoNucleo) : TelaDasFases

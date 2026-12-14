@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -12,6 +13,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import io.github.onofrematheus.piano.ExtrasDeTeste
+import io.github.onofrematheus.piano.core.gravacao.FormatoMidiBruto
 import io.github.onofrematheus.piano.core.midi.MidiEvent
 import io.github.onofrematheus.piano.core.progressao.MotivoDeNaoContar
 import io.github.onofrematheus.piano.core.progressao.SituacaoDaExecucao
@@ -20,6 +22,7 @@ import io.github.onofrematheus.piano.fases.PianoDeTeste
 import io.github.onofrematheus.piano.fases.RepositorioDeTeste
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
@@ -79,15 +82,23 @@ class TelasDasFasesTest {
     /** Do Início até o Tocando da fase 1. */
     private fun comecarFase1() {
         esperar("Aprovadas seguidas: 0 de 3")
+        regra.onNodeWithText("Hoje").assertExists()
         regra.onNodeWithText("Mundo 1 · Hanon nº 1").assertExists()
         regra.onNodeWithText("Fase 1 · Reconhecimento").assertExists()
-        tocarEm("Começar")
-        esperar("Comece quando quiser, pelo dó.")
-        regra.onNodeWithText("No livro: só as 8 primeiras notas, 4 vezes seguidas. Depois da 8ª, volte à primeira, sem seguir para as próximas notas do livro.").assertExists()
+        tocarEm("Abrir a fase 1")
+        esperar("Quando estiver pronto, toque em Começar.")
+        regra.onNodeWithText(
+            "No livro: só as 8 primeiras notas, 4 vezes seguidas. Depois da 8ª, volte à primeira, sem seguir para as próximas notas do livro.",
+        ).assertExists()
+        regra.onNodeWithText("Para passar de fase: pelo menos 31 das 32 notas certas de primeira, 3 vezes seguidas.").assertExists()
         regra.onNodeWithText("Sem metrônomo: o app espera cada nota.").assertExists()
+        regra.onNodeWithText("Se errar, toque a nota certa e siga: o app só avança com ela.").assertExists()
+        regra.onNodeWithText("Comece quando quiser, pelo dó.").assertDoesNotExist()
         tocarEm("Começar")
         esperar("Repetição 1 de 4")
-        regra.onNodeWithText("Fase 1 · Mão direita").assertExists()
+        regra.onNodeWithText("Fase 1 · Reconhecimento").assertExists()
+        regra.onNodeWithText("Mão direita").assertExists()
+        regra.onNodeWithText("Nota 1 de 8").assertExists()
         regra.onNodeWithText("Comece quando quiser, pelo dó.").assertExists()
     }
 
@@ -96,22 +107,34 @@ class TelasDasFasesTest {
         comecarFase1()
         tocar(1, ate = 12)
         regra.onNodeWithText("Repetição 2 de 4").assertExists()
+        regra.onNodeWithText("Nota 5 de 8").assertExists()
 
-        // "Gira o celular": a interface sai e volta; a execução continua no ViewModel.
+        // "Gira o celular": a interface sai e, enquanto está fora, o aluno continua tocando; a
+        // execução segue no ViewModel, com um só coletor dos blocos.
         naTela = false
         regra.waitForIdle()
+        tocar(1, de = 12, ate = 20)
         naTela = true
         regra.waitForIdle()
-        regra.onNodeWithText("Repetição 2 de 4").assertExists()
+        regra.onNodeWithText("Repetição 3 de 4").assertExists()
+        regra.onNodeWithText("Nota 5 de 8").assertExists()
 
-        tocar(1, de = 12)
+        tocar(1, de = 20)
         esperar("Aprovada")
-        // 32 de 32: nenhuma nota se perdeu nem chegou em dobro depois do giro.
+        // 32 de 32: nenhuma nota se perdeu nem chegou em dobro com o giro.
         regra.onNodeWithText("32 de 32 notas de primeira.").assertExists()
+        regra.onAllNodesWithText("Algumas notas foram tocadas de novo", substring = true).assertCountEquals(0)
         regra.onNodeWithText("Aprovadas seguidas: 1 de 3").performScrollTo()
-        assertEquals(listOf<SituacaoDaExecucao>(SituacaoDaExecucao.Aprovada), repositorio.execucoes.map { it.situacao })
+        val salva = repositorio.execucoes.single()
+        assertEquals(SituacaoDaExecucao.Aprovada, salva.situacao)
+        assertEquals(0, salva.resumo.repeticoesIgnoradas)
+        // Cada tecla é um bloco ao abaixar e outro ao soltar; a gravação para na última nota certa,
+        // antes de a última tecla subir: 63 blocos, nenhum em dobro.
+        val brutos = checkNotNull(runBlocking { repositorio.eventosBrutos(salva.id) })
+        assertEquals(63, FormatoMidiBruto.decodificar(brutos).blocos.size)
 
-        // De novo: direto no Tocando da mesma fase.
+        // Fase não concluída: De novo (direto no Tocando da mesma fase) e Voltar ao Início.
+        regra.onNodeWithText("Voltar ao Início").assertExists()
         tocarEm("De novo")
         esperar("Repetição 1 de 4")
     }
@@ -127,6 +150,8 @@ class TelasDasFasesTest {
         )
         regra.onNodeWithText("Começar de novo").performScrollTo().assertIsNotEnabled()
         regra.onNodeWithText("Voltar ao Início").assertExists()
+        // Só a linha do estado do piano, sem a ajuda do cabo.
+        regra.onNodeWithText("Se o piano não aparecer:").assertDoesNotExist()
         regra.waitUntil(timeoutMillis = 5_000) { repositorio.execucoes.isNotEmpty() }
         assertEquals(SituacaoDaExecucao.NaoConta(MotivoDeNaoContar.PIANO_DESCONECTADO), repositorio.execucoes.single().situacao)
 
@@ -142,7 +167,7 @@ class TelasDasFasesTest {
         comecarFase1()
         tocar(1, ate = 5)
         tocarEm("Parar")
-        esperar("Comece quando quiser, pelo dó.")
+        esperar("Quando estiver pronto, toque em Começar.")
         regra.onNodeWithText("Repetição 1 de 4").assertDoesNotExist()
         tocarEm("Voltar")
         esperar("Aprovadas seguidas: 0 de 3")

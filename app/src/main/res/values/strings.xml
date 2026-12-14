@@ -29,10 +29,14 @@
     <string name="botao_comecar_de_novo">Começar de novo</string>
     <string name="botao_voltar_ao_inicio">Voltar ao Início</string>
     <string name="botao_de_novo">De novo</string>
-    <string name="botao_continuar">Continuar</string>
+    <!-- %1$d é o número da fase. -->
+    <string name="botao_abrir_fase">Abrir a fase %1$d</string>
+    <string name="botao_revisar_fase">Revisar a fase %1$d</string>
+    <string name="botao_ir_para_fase">Ir para a fase %1$d</string>
 
-    <!-- Início -->
+    <!-- Início. O bloco se chama "Revisão" quando todas as fases que existem foram concluídas. -->
     <string name="inicio_hoje">Hoje</string>
+    <string name="inicio_revisao">Revisão</string>
     <string name="inicio_nao_abriu">Não foi possível abrir os exercícios. Feche o app e abra de novo.</string>
     <string name="inicio_testar_piano">Testar o piano</string>
     <string name="inicio_versao">Versão instalada: %1$s</string>
@@ -42,7 +46,8 @@
     <!-- Tocando -->
     <string name="tocando_salvando">Salvando…</string>
     <string name="tocando_nao_guardou">Não foi possível guardar o que você tocou nesta execução.</string>
-    <string name="tocando_nao_salvou">Não foi possível salvar esta execução, então ela não conta. Toque de novo quando quiser.</string>
+    <string name="tocando_nao_salvou">Não foi possível salvar esta execução, então ela não conta.</string>
+    <string name="tocando_sem_relatorio">A execução foi salva, mas não foi possível montar o relatório. Volte ao Início para ver o seu progresso.</string>
 
     <!-- Relatório -->
     <string name="relatorio_dica_principal">Dica principal</string>

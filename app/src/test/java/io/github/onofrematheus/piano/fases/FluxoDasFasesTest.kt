@@ -1,5 +1,7 @@
 package io.github.onofrematheus.piano.fases
 
+import io.github.onofrematheus.piano.core.feedback.CabecalhoDaFase
+import io.github.onofrematheus.piano.core.gravacao.FormatoMidiBruto
 import io.github.onofrematheus.piano.core.progressao.MotivoDeNaoContar
 import io.github.onofrematheus.piano.core.progressao.SituacaoDaExecucao
 import io.github.onofrematheus.piano.core.sessao.Mundo
@@ -9,7 +11,10 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -33,6 +38,8 @@ class FluxoDasFasesTest {
 
     private val relogio = RelogioAdiantavel()
 
+    private val fase1 = CabecalhoDaFase("Fase 1 · Reconhecimento", "Mão direita")
+
     private fun TestScope.fluxo(): FluxoDasFases = FluxoDasFases(
         escopo = backgroundScope,
         piano = piano,
@@ -47,6 +54,14 @@ class FluxoDasFasesTest {
     private fun TestScope.tocar(numero: Int, de: Int = 0, ate: Int = Int.MAX_VALUE) {
         val notas = mundo.notas(mundo.progressao.fase(numero))
         for (nota in notas.subList(de, minOf(ate, notas.size))) piano.tocar(nota.alturaMidi) { runCurrent() }
+    }
+
+    /** Toca a fase [numero] inteira, com uma tecla errada (o dó sustenido, fora do padrão) antes de cada nota de [erros]. */
+    private fun TestScope.tocarComErros(numero: Int, erros: Set<Int>) {
+        mundo.notas(mundo.progressao.fase(numero)).forEachIndexed { i, nota ->
+            if (i in erros) piano.tocar(61) { runCurrent() }
+            piano.tocar(nota.alturaMidi) { runCurrent() }
+        }
     }
 
     private inline fun <reified T : TelaDasFases> FluxoDasFases.tela(): T {
@@ -65,12 +80,15 @@ class FluxoDasFasesTest {
         fluxo.prepararFase(1)
         runCurrent()
         val preparacao = fluxo.tela<TelaDasFases.Preparacao>()
-        assertEquals("Comece quando quiser, pelo dó.", preparacao.texto.comece)
+        assertEquals("Quando estiver pronto, toque em Começar.", preparacao.texto.quandoPronto)
 
         fluxo.comecar()
-        assertEquals(TelaDasFases.Tocando(1, "Fase 1 · Mão direita", "Repetição 1 de 4", "Comece quando quiser, pelo dó."), fluxo.tela.value)
+        assertEquals(
+            TelaDasFases.Tocando(1, fase1, "Repetição 1 de 4", "Nota 1 de 8", "Comece quando quiser, pelo dó."),
+            fluxo.tela.value,
+        )
         tocar(1, ate = 9)
-        assertEquals(TelaDasFases.Tocando(1, "Fase 1 · Mão direita", "Repetição 2 de 4", null), fluxo.tela.value)
+        assertEquals(TelaDasFases.Tocando(1, fase1, "Repetição 2 de 4", "Nota 2 de 8", null), fluxo.tela.value)
         tocar(1, de = 9)
         runCurrent()
 
@@ -78,21 +96,23 @@ class FluxoDasFasesTest {
         assertEquals("Aprovada", relatorio.titulo)
         assertEquals(listOf("32 de 32 notas de primeira."), relatorio.resumo)
         assertEquals(listOf("Aprovadas seguidas: 1 de 3"), relatorio.progresso)
-        assertEquals(listOf<SituacaoDaExecucao>(SituacaoDaExecucao.Aprovada), repositorio.execucoes.map { it.situacao })
-        assertEquals("build-42", repositorio.execucoes.single().metadados.versaoDoApp)
-        assertEquals("Piano de teste", repositorio.execucoes.single().metadados.aparelhoMidi)
+        assertNull("a fase não foi concluída: De novo e Voltar ao Início", relatorio.proximaFase)
+        val salva = repositorio.execucoes.single()
+        assertEquals(SituacaoDaExecucao.Aprovada, salva.situacao)
+        assertEquals("build-42", salva.metadados.versaoDoApp)
+        assertEquals("Piano de teste", salva.metadados.aparelhoMidi)
+        // Cada tecla é um bloco ao abaixar e outro ao soltar; a gravação para na última nota certa,
+        // antes de a última tecla subir.
+        assertEquals(63, FormatoMidiBruto.decodificar(checkNotNull(runBlocking { repositorio.eventosBrutos(salva.id) })).blocos.size)
 
-        // Continuar: a Preparação da fase atual, ainda a 1. Voltar: o Início com o 1 de 3.
-        fluxo.continuar()
-        runCurrent()
-        assertEquals(1, fluxo.tela<TelaDasFases.Preparacao>().fase)
-        fluxo.voltar()
+        // Voltar ao Início: o 1 de 3.
+        fluxo.abrirInicio()
         runCurrent()
         assertEquals("Aprovadas seguidas: 1 de 3", fluxo.tela<TelaDasFases.Inicio>().hoje?.progresso)
     }
 
     @Test
-    fun `De novo vai direto ao Tocando, e a terceira aprovada leva o Continuar a fase 2`() = runTest {
+    fun `De novo vai direto ao Tocando, e a terceira aprovada leva o Ir para a fase 2 a Preparacao dela`() = runTest {
         val fluxo = fluxo()
         fluxo.prepararFase(1)
         runCurrent()
@@ -105,8 +125,10 @@ class FluxoDasFasesTest {
             tocar(1)
             runCurrent()
         }
-        assertEquals(listOf("Fase 1 concluída. Próxima: Fase 2 · Espelho."), fluxo.tela<TelaDasFases.Relatorio>().relatorio.progresso)
-        fluxo.continuar()
+        val relatorio = fluxo.tela<TelaDasFases.Relatorio>().relatorio
+        assertEquals(listOf("Fase 1 concluída. Próxima: Fase 2 · Espelho."), relatorio.progresso)
+        assertEquals(2, relatorio.proximaFase)
+        fluxo.irParaAProximaFase()
         runCurrent()
         val fase2 = fluxo.tela<TelaDasFases.Preparacao>()
         assertEquals(2, fase2.fase)
@@ -125,7 +147,7 @@ class FluxoDasFasesTest {
         assertEquals(
             TelaDasFases.Interrompida(
                 1,
-                "Fase 1 · Mão direita",
+                fase1,
                 "O piano desconectou na 2ª repetição. Esta execução não conta, nem a favor nem contra. " +
                     "Quando ele voltar, toque em Começar de novo.",
             ),
@@ -143,6 +165,22 @@ class FluxoDasFasesTest {
         tocar(1)
         runCurrent()
         assertEquals(listOf("Aprovadas seguidas: 1 de 3"), fluxo.tela<TelaDasFases.Relatorio>().relatorio.progresso)
+    }
+
+    @Test
+    fun `o piano desconecta antes da primeira nota certa, e a execucao nem comecou`() = runTest {
+        val fluxo = fluxo()
+        fluxo.prepararFase(1)
+        runCurrent()
+        fluxo.comecar()
+        piano.tocar(62) { runCurrent() } // antes de começar: não conta
+        piano.desconectar()
+        runCurrent()
+        assertEquals(
+            TelaDasFases.Interrompida(1, fase1, "O piano desconectou. Quando ele voltar, toque em Começar de novo."),
+            fluxo.tela.value,
+        )
+        assertTrue(repositorio.execucoes.isEmpty())
     }
 
     @Test
@@ -219,14 +257,30 @@ class FluxoDasFasesTest {
         fluxo.comecar()
         tocar(1)
         runCurrent()
-        assertEquals(TelaDasFases.NaoSalvou(1, "Fase 1 · Mão direita"), fluxo.tela.value)
+        assertEquals(TelaDasFases.NaoSalvou(1, fase1), fluxo.tela.value)
         fluxo.voltar()
         runCurrent()
         fluxo.tela<TelaDasFases.Inicio>()
     }
 
     @Test
-    fun `com as tres fases concluidas, o Inicio oferece revisar e o Continuar volta ao Inicio`() = runTest {
+    fun `se salvou mas o relatorio falhou, a tela nao diz que a execucao nao conta`() = runTest {
+        val fluxo = fluxo()
+        fluxo.prepararFase(1)
+        runCurrent()
+        repositorio.falharDepoisDeSalvar = true
+        fluxo.comecar()
+        tocar(1)
+        runCurrent()
+        assertEquals(TelaDasFases.SemRelatorio(1, fase1), fluxo.tela.value)
+        assertEquals(listOf<SituacaoDaExecucao>(SituacaoDaExecucao.Aprovada), repositorio.execucoes.map { it.situacao })
+        fluxo.voltar()
+        runCurrent()
+        fluxo.tela<TelaDasFases.Inicio>()
+    }
+
+    @Test
+    fun `com as tres fases concluidas, o Relatorio nao oferece proxima fase e o Inicio oferece revisar`() = runTest {
         val fluxo = fluxo()
         for (numero in 1..3) {
             fluxo.prepararFase(numero)
@@ -244,10 +298,50 @@ class FluxoDasFasesTest {
             listOf("Fase 3 concluída.", "Fases 1 a 3 concluídas. As próximas fases chegam numa versão futura; até lá, uma revisão curta por dia basta."),
             fluxo.tela<TelaDasFases.Relatorio>().relatorio.progresso,
         )
-        fluxo.continuar()
+        assertNull(fluxo.tela<TelaDasFases.Relatorio>().relatorio.proximaFase)
+        fluxo.irParaAProximaFase() // não há fase 4: nada muda
+        fluxo.tela<TelaDasFases.Relatorio>()
+        fluxo.abrirInicio()
         runCurrent()
         val hoje = checkNotNull(fluxo.tela<TelaDasFases.Inicio>().hoje)
         assertEquals(null, hoje.faseAtual)
-        assertEquals(listOf(1, 2, 3), hoje.revisar.map { it.numero })
+        assertEquals(listOf(1, 2, 3), hoje.revisar)
+    }
+
+    @Test
+    fun `revisar a fase 1 com tres reprovadas nao sugere consolidar e o Inicio continua na fase 2`() = runTest {
+        val fluxo = fluxo()
+        fluxo.prepararFase(1)
+        runCurrent()
+        fluxo.comecar()
+        tocar(1)
+        runCurrent()
+        repeat(2) {
+            fluxo.deNovo()
+            tocar(1)
+            runCurrent()
+        }
+        assertEquals(2, fluxo.tela<TelaDasFases.Relatorio>().relatorio.proximaFase)
+
+        // De volta à fase 1 (revisão), três reprovadas seguidas: 29 de 32 cada.
+        repeat(3) {
+            fluxo.deNovo()
+            tocarComErros(1, setOf(1, 9, 18))
+            runCurrent()
+            val relatorio = fluxo.tela<TelaDasFases.Relatorio>().relatorio
+            assertEquals("Não aprovada", relatorio.titulo)
+            assertEquals(listOf("Revisão: esta fase já está concluída."), relatorio.progresso)
+            assertNull(relatorio.proximaFase)
+            assertTrue(checkNotNull(relatorio.dicaPrincipal).startsWith("Antes de tocar de novo, leia o trecho no livro"))
+            assertTrue((listOfNotNull(relatorio.dicaPrincipal) + relatorio.outrasDicas).none { it.startsWith("Vamos consolidar") })
+        }
+        assertEquals(6, repositorio.execucoes.size)
+
+        fluxo.voltar()
+        runCurrent()
+        val hoje = checkNotNull(fluxo.tela<TelaDasFases.Inicio>().hoje)
+        assertEquals(2, hoje.faseAtual?.numero) // o botão principal: "Abrir a fase 2"
+        assertEquals("Aprovadas seguidas: 0 de 3", hoje.progresso)
+        assertNotEquals(null, hoje.maos)
     }
 }

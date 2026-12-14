@@ -18,7 +18,8 @@ import io.github.onofrematheus.piano.fases.TelaDasFases
 
 /**
  * Tela Início: estado do piano (com a ajuda do cabo enquanto ele não chega), o bloco "Hoje" (a fase
- * atual e o botão Começar, ou as fases para revisar), o botão Testar o piano e a versão instalada.
+ * atual e o botão "Abrir a fase N") ou, com todas as fases concluídas, o bloco "Revisão" (um botão
+ * "Revisar a fase N" por fase), o botão Testar o piano e a versão instalada.
  */
 @Composable
 fun TelaInicio(
@@ -36,7 +37,7 @@ fun TelaInicio(
         StatusDoPiano(estado)
         if (estado.precisaDeAjudaComOCabo()) AjudaComOCabo()
         Text(
-            text = stringResource(R.string.inicio_hoje),
+            text = stringResource(if (inicio.hoje?.todasConcluidas != null) R.string.inicio_revisao else R.string.inicio_hoje),
             style = MaterialTheme.typography.titleLarge,
         )
         if (inicio.falhou) TextoDaTela(stringResource(R.string.inicio_nao_abriu))
@@ -65,7 +66,7 @@ fun TelaInicio(
     }
 }
 
-/** "Mundo 1 · Hanon nº 1", a fase atual com o Começar ou, com todas concluídas, um botão por fase. */
+/** "Mundo 1 · Hanon nº 1", a fase atual com o "Abrir a fase N" ou, com todas concluídas, um "Revisar a fase N" por fase. */
 @Composable
 private fun BlocoHoje(hoje: TextoDoInicio, aoAbrirFase: (Int) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -75,13 +76,13 @@ private fun BlocoHoje(hoje: TextoDoInicio, aoAbrirFase: (Int) -> Unit) {
             hoje.maos?.let { TextoDaTela(it) }
             hoje.progresso?.let { TextoDaTela(it) }
             Button(onClick = { aoAbrirFase(fase.numero) }) {
-                Text(stringResource(R.string.botao_comecar))
+                Text(stringResource(R.string.botao_abrir_fase, fase.numero))
             }
         }
         hoje.todasConcluidas?.let { TextoDaTela(it) }
-        for (fase in hoje.revisar) {
-            OutlinedButton(onClick = { aoAbrirFase(fase.numero) }) {
-                Text(fase.texto)
+        for (numero in hoje.revisar) {
+            OutlinedButton(onClick = { aoAbrirFase(numero) }) {
+                Text(stringResource(R.string.botao_revisar_fase, numero))
             }
         }
     }

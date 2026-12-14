@@ -6,12 +6,18 @@ import io.github.onofrematheus.piano.core.execucao.MontagemManualDaExecucao
 import io.github.onofrematheus.piano.core.execucao.RepositorioDeExecucoes
 import io.github.onofrematheus.piano.core.progressao.RegistroDeExecucao
 
-/** As execuções numa lista em memória, como o Room as devolveria. Com [falhar], salvar dá erro. */
+/**
+ * As execuções numa lista em memória, como o Room as devolveria. Com [falhar], salvar dá erro; com
+ * [falharDepoisDeSalvar], a próxima execução é salva, mas ler o progresso depois dela dá erro.
+ */
 class RepositorioDeTeste : RepositorioDeExecucoes {
 
     private val salvas = mutableListOf<Pair<Long, Execucao>>()
 
     var falhar = false
+
+    var falharDepoisDeSalvar = false
+    private var salvouParaFalhar = false
 
     /** As execuções salvas, na ordem. */
     val execucoes: List<ExecucaoSalva> get() = synchronized(salvas) { salvas.map { (id, e) -> e.salva(id) } }
@@ -21,6 +27,7 @@ class RepositorioDeTeste : RepositorioDeExecucoes {
         check(!falhar) { "falha simulada ao salvar" }
         val id = salvas.size + 1L
         salvas += id to execucao
+        if (falharDepoisDeSalvar) salvouParaFalhar = true
         id
     }
 
@@ -31,5 +38,8 @@ class RepositorioDeTeste : RepositorioDeExecucoes {
         synchronized(salvas) { salvas.firstOrNull { it.first == id }?.second?.eventosBrutos }
 
     override suspend fun registrosPorFase(exercicio: String): Map<Int, List<RegistroDeExecucao>> =
-        synchronized(salvas) { salvas.map { it.second }.filter { it.exercicio == exercicio }.groupBy({ it.fase }, { it.registro }) }
+        synchronized(salvas) {
+            check(!salvouParaFalhar) { "falha simulada ao ler o progresso" }
+            salvas.map { it.second }.filter { it.exercicio == exercicio }.groupBy({ it.fase }, { it.registro })
+        }
 }

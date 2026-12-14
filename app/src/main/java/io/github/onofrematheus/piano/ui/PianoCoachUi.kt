@@ -85,11 +85,13 @@ fun PianoCoachUi(
             aoVoltarAoInicio = fluxo::abrirInicio,
         )
         is TelaDasFases.NaoSalvou -> TelaNaoSalvou(atual, aoVoltarAoInicio = fluxo::abrirInicio)
+        is TelaDasFases.SemRelatorio -> TelaSemRelatorio(atual, aoVoltarAoInicio = fluxo::abrirInicio)
         is TelaDasFases.Relatorio -> TelaRelatorio(
             tela = atual,
             estado = estado,
             aoDeNovo = fluxo::deNovo,
-            aoContinuar = fluxo::continuar,
+            aoIrParaAProximaFase = fluxo::irParaAProximaFase,
+            aoVoltarAoInicio = fluxo::abrirInicio,
         )
     }
 }
