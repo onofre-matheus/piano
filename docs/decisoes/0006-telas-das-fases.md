@@ -1,7 +1,7 @@
 # 0006 — Telas das fases 1 a 3: tentativa, aviso, relatório e o que se salva
 
 - **Status:** proposta
-- **Data:** 2026-12-12
+- **Data:** 2026-12-12 (revista em 2026-12-14, ciclo 2 da revisão)
 - **Iteração:** 2, parte C (US-02 a US-05)
 
 ## Contexto
@@ -33,13 +33,22 @@
   Começar (conferido a cada segundo e a cada bloco) ou ao passar de 95% do teto de tamanho do formato
   (`FormatoMidiBruto.MAXIMO_DE_BYTES_DESCOMPRIMIDOS`, ADR 0005). Os 95% são uma constante técnica, no
   código: um bloco do piano tem bem menos que os 5% restantes, então a gravação nunca chega ao teto.
-  Volta para a Preparação com o motivo no topo.
+  Volta para a Preparação com o motivo no topo. Um teste confere a folga: abaixo do limiar, o maior
+  bloco possível, com o maior cabeçalho, ainda cabe no teto.
 - A interrompida **depois** da primeira nota certa é salva como "não conta", com os eventos brutos
   (regra 5) e o resumo só das notas tocadas (`AlinhadorModoEspera.resultadoAteAgora`). Antes da
-  primeira nota certa, a execução ainda não começou (ADR 0004): nada é salvo.
+  primeira nota certa, a execução ainda não começou (ADR 0004): nada é salvo, e o texto da
+  desconexão não fala em "não conta" nem na repetição ("O piano desconectou. Quando ele voltar,
+  toque em Começar de novo."). Os blocos perdidos antes da primeira nota certa ainda usam o texto
+  de sempre (que fala em "não conta"): o professor não pediu outro.
 - O pedal: a tentativa nota se o pedal de sustentação (CC64, de 64 a 127) ficou abaixado depois da
-  primeira nota certa, ou estava abaixado nela. Não vai para o resumo salvo (nem o JSON nem o esquema
-  mudam): só o relatório logo depois da execução o usa.
+  primeira nota certa, ou estava abaixado numa nota certa. Não vai para o resumo salvo (nem o JSON
+  nem o esquema mudam): só o relatório logo depois da execução o usa. **Limite:** o pedal abaixado
+  antes do Começar e mantido parado até o fim não envia nenhum evento durante a tentativa, então não
+  é percebido (o app não pergunta ao piano o estado do pedal).
+- A tela Tocando mostra a posição no padrão, "Nota 3 de 8": o passo que o alinhador espera dentro do
+  grupo (`AlinhadorModoEspera.posicaoNoGrupo`); nas mãos juntas, o passo das duas mãos. O aluno vê
+  que o app parou esperando a nota certa.
 
 ### 3. O aviso discreto
 - Tecla errada: diz a tecla **tocada**, não a esperada (o aluno confere no livro). Tecla preta:
@@ -47,21 +56,34 @@
   padrão (dó♯, mi♭, fá♯, sol♯, si♭).
 - Depois de `mostrar_a_nota_apos_erradas` (2) teclas erradas **na mesma nota esperada**, diz a nota
   e o dedo; com as mãos juntas, também a mão. A contagem é por nota esperada.
+- Mãos cruzadas (a mesma nota da esperada, em outra oitava, que só é errada com a esquerda acima da
+  direita): o aviso é sempre o das mãos cruzadas, e essas teclas não contam para mostrar a nota
+  (professor, ciclo 2). No Hanon, cada passo das mãos juntas é um par da mesma nota, e o par nunca dá
+  mãos cruzadas (a mais grave é sempre da esquerda); o aviso só aparece em passos com notas
+  diferentes nas duas mãos.
+- O aviso de tecla errada fica até a próxima nota certa, na mesma letra da repetição (usuario, ciclo 2).
 - Adiantada: se a mão ainda devia a nota do passo, "pulou" essa nota; se já tinha tocado, "não
   esperou" a outra mão. Num par das mãos juntas (a mesma nota nas duas mãos), entre a primeira e a
   segunda tecla, as duas notas continuam pendentes; o aviso usa o mesmo palpite do alinhador para
   saber qual mão já tocou (`AlinhadorModoEspera.devidas`).
 
 ### 4. O relatório
-- Dicas por prioridade: notas (só na não aprovada) > sincronia (fase 3, alerta do ADR 0004) > pedal.
-  A principal pode não existir. **Força fora da disputa:** no modo espera, a força não gera achado
-  (nota do professor), então ela aparece sempre, como referência, nas fases que informam a igualdade
-  de força: cada dedo em % da média dos dedos da mão, com a frase do professor. Isso difere do
-  "notas > sincronia > força > pedal" dos critérios: a força nunca seria a dica, só ocuparia o lugar.
-- "Não aprovada: faltou uma nota" só quando uma nota a mais aprovaria.
+- Dicas por prioridade: notas (só na não aprovada; nas mãos juntas, a dica das duas mãos) > sincronia
+  (fase 3, alerta do ADR 0004) > pedal. A principal pode não existir.
+- **Volume fora da disputa:** no modo espera, o volume dos dedos não gera achado (nota do
+  professor). Ele aparece **só na aprovada** (ciclo 2), como referência, nas fases que informam a
+  igualdade de força: cada dedo em % da média dos dedos da mão, arredondado ao múltiplo de
+  `arredondar_volume_pct` (5) mais próximo, com a frase do professor. Isso difere do "notas >
+  sincronia > força > pedal" dos critérios: o volume nunca seria a dica, só ocuparia o lugar.
+- "Não aprovada por uma nota" só quando uma nota a mais aprovaria. Na não aprovada, logo abaixo das
+  notas de primeira, "Para aprovar: 31 de 32." (o menor número de acertos que aprova, calculado de
+  `acerto_primeira_minimo`: `Fase.acertosParaAprovar`). A Preparação mostra o mesmo critério ("Para
+  passar de fase: pelo menos 31 das 32…"), menos na revisão, em que não há fase a passar.
+- "Onde errou: em todas as repetições." quando errou em todas (com mais de uma repetição).
 - Consolidar: depois de `consolidar_apos_reprovadas_seguidas` (3) reprovadas seguidas, só numa
-  reprovada de fase não concluída. Nas mãos juntas, a mão com menos acerto de primeira (empate: a
-  direita).
+  reprovada de fase não concluída. É a **dica principal**, no lugar da dica de notas; sincronia e
+  pedal vão para "Também". Nas mãos juntas, a mão com menos acerto de primeira (empate: a esquerda,
+  professor, ciclo 2).
 - A execução que não conta não tem relatório: a tela Tocando mostra o motivo e oferece começar de
   novo.
 
@@ -71,10 +93,17 @@
   o app volta ao Início (a execução em curso se perde, como no Parar).
 - Os coletores se inscrevem antes de o Tocando aparecer (`CoroutineStart.UNDISPATCHED`): os blocos não
   têm replay.
+- O Job do acompanhamento é criado (e guardado) antes de os coletores rodarem: se um deles trocar
+  de tela já na inscrição, é ele que é cancelado.
 - Tudo roda na main thread (alinhar uma nota é rápido), menos salvar e ler o banco, em
-  `Dispatchers.IO`, uma execução por vez.
-- Continuar: a Preparação da fase atual (a seguinte, se esta execução concluiu a fase); com todas as
-  fases concluídas, o Início.
+  `Dispatchers.IO`, uma execução por vez. **Salvar não é cancelado** (`NonCancellable`): sair da tela
+  no meio não perde uma execução tocada até o fim. A falha ao salvar ("não foi possível salvar…,
+  então ela não conta") é separada da falha ao montar o relatório depois de salvar ("A execução foi
+  salva, mas não foi possível montar o relatório…").
+- Botões (usuario, ciclo 2): no Início, "Abrir a fase N" (e, com todas concluídas, o bloco
+  "Revisão" com "Revisar a fase N"), para não haver dois "Começar" seguidos. No Relatório, sai o
+  "Continuar", que parecia avançar de fase: quando esta execução concluiu a fase e há uma próxima,
+  "Ir para a fase N" (a Preparação dela) e De novo; nos outros casos, De novo e Voltar ao Início.
 
 ## Consequências
 - O relatório de uma execução antiga, refeito a partir do banco, não sabe do pedal.
