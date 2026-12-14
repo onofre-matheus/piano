@@ -1,11 +1,20 @@
 package io.github.onofrematheus.piano.fases
 
 import io.github.onofrematheus.piano.core.feedback.CabecalhoDaFase
+import io.github.onofrematheus.piano.core.midi.BlocoMidi
+import io.github.onofrematheus.piano.core.midi.BlocoRecebido
+import io.github.onofrematheus.piano.core.midi.EstadoDoLeitorMidi
+import io.github.onofrematheus.piano.core.midi.EstadoDoPiano
+import io.github.onofrematheus.piano.core.midi.MidiEvent
 import io.github.onofrematheus.piano.core.gravacao.FormatoMidiBruto
 import io.github.onofrematheus.piano.core.progressao.MotivoDeNaoContar
 import io.github.onofrematheus.piano.core.progressao.SituacaoDaExecucao
 import io.github.onofrematheus.piano.core.sessao.Mundo
+import io.github.onofrematheus.piano.midi.FonteComConexao
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.job
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -40,9 +49,9 @@ class FluxoDasFasesTest {
 
     private val fase1 = CabecalhoDaFase("Fase 1 · Reconhecimento", "Mão direita")
 
-    private fun TestScope.fluxo(): FluxoDasFases = FluxoDasFases(
+    private fun TestScope.fluxo(fonte: FonteComConexao = piano): FluxoDasFases = FluxoDasFases(
         escopo = backgroundScope,
-        piano = piano,
+        piano = fonte,
         repositorio = repositorio,
         carregarMundo = { mundo },
         versaoDoApp = "build-42",
@@ -199,6 +208,61 @@ class FluxoDasFasesTest {
             fluxo.tela<TelaDasFases.Interrompida>().texto,
         )
         assertEquals(SituacaoDaExecucao.NaoConta(MotivoDeNaoContar.EVENTOS_PERDIDOS), repositorio.execucoes.single().situacao)
+    }
+
+    /**
+     * Uma fonte cujos blocos têm replay (fora do contrato do NoteSource, que não tem): o coletor da
+     * tentativa recebe [jaPublicados] na própria inscrição, antes de o Começar terminar.
+     */
+    private class FonteComReplay(replay: Int, vararg jaPublicados: BlocoRecebido) : FonteComConexao {
+        override val eventos = MutableSharedFlow<MidiEvent>()
+        override val blocos = MutableSharedFlow<BlocoRecebido>(replay = replay).apply { jaPublicados.forEach { check(tryEmit(it)) } }
+        override val estado = MutableStateFlow<EstadoDoPiano>(EstadoDoPiano.Conectado("Piano de teste"))
+    }
+
+    private fun bloco(sequencia: Long, instanteNs: Long) =
+        BlocoRecebido(sequencia, BlocoMidi(byteArrayOf(0x90.toByte(), 62, 64), instanteNs), EstadoDoLeitorMidi.INICIAL)
+
+    /** As corrotinas ainda ativas no escopo do fluxo. */
+    private fun TestScope.ativas(): Int = backgroundScope.coroutineContext.job.children.count { it.isActive }
+
+    @Test
+    fun `um bloco que troca de tela ja na inscricao cancela o acompanhamento desta tentativa`() = runTest {
+        // Com buraco na sequência (1 e 3): interrompe antes de começar. Replay de 2, porque um bloco
+        // sozinho não tem buraco (o gravador conta os buracos entre um bloco e o seguinte).
+        val agora = System.nanoTime()
+        val comBuraco = fluxo(FonteComReplay(replay = 2, bloco(1, agora), bloco(3, agora)))
+        comBuraco.prepararFase(1)
+        runCurrent()
+        val antes = ativas()
+        comBuraco.comecar()
+        runCurrent()
+        assertEquals(
+            TelaDasFases.Interrompida(
+                1,
+                fase1,
+                "Parte do que você tocou não chegou ao app (não foi erro seu). Quando quiser, toque em Começar de novo.",
+            ),
+            comBuraco.tela.value,
+        )
+        assertEquals("os coletores e o relógio desta tentativa param", antes, ativas())
+        assertTrue("antes de começar: nada a salvar", repositorio.execucoes.isEmpty())
+    }
+
+    @Test
+    fun `um bloco depois do teto de tempo ja na inscricao, com replay de 1, encerra e cancela o acompanhamento`() = runTest {
+        val depoisDoTeto = System.nanoTime() + mundo.progressao.duracaoMaximaDaExecucaoNs + 1_000_000_000
+        val fluxo = fluxo(FonteComReplay(replay = 1, bloco(1, depoisDoTeto)))
+        fluxo.prepararFase(1)
+        runCurrent()
+        val antes = ativas()
+        fluxo.comecar()
+        runCurrent()
+        assertEquals(
+            "A execução passou de 10 minutos e foi encerrada. Faça uma pausa; quando quiser, toque em Começar.",
+            fluxo.tela<TelaDasFases.Preparacao>().aviso,
+        )
+        assertEquals("os coletores e o relógio desta tentativa param", antes, ativas())
     }
 
     @Test

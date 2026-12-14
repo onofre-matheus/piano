@@ -291,12 +291,14 @@ class FluxoDasFases(
     }
 
     /**
-     * Salva uma de cada vez, fora da main thread (comprimir os eventos e o banco). Depois de começar,
-     * não é cancelado: uma execução tocada até o fim não se perde porque o aluno saiu da tela.
+     * Salva uma de cada vez, fora da main thread (comprimir os eventos e o banco). Não é cancelado,
+     * nem enquanto espera a vez: uma execução tocada até o fim não se perde porque o aluno saiu da
+     * tela, nem porque outra ainda estava sendo salva.
      */
-    private suspend fun salvar(emCurso: EmCurso, paraSalvar: ExecucaoParaSalvar): ExecucaoSalva = salvando.withLock {
-        withContext(NonCancellable + io) { paraSalvar.salvarEm(repositorio, emCurso.inicioEpochMs, versaoDoApp, emCurso.aparelho) }
-    }
+    private suspend fun salvar(emCurso: EmCurso, paraSalvar: ExecucaoParaSalvar): ExecucaoSalva =
+        withContext(NonCancellable + io) {
+            salvando.withLock { paraSalvar.salvarEm(repositorio, emCurso.inicioEpochMs, versaoDoApp, emCurso.aparelho) }
+        }
 
     /**
      * Troca de tela: para de acompanhar a tentativa em curso (descartada, se não terminou) e invalida
