@@ -77,11 +77,17 @@ private class SessaoAudioTrack(
             val amostras = ShortArray(bloco)
             val timestamp = AudioTimestamp()
             trilha = criarTrilha(taxa, bloco)
-            trilha.play()
+            var tocando = false
             var avaliados = false
             while (!parado && !motor.terminou) {
                 motor.preencher(amostras, bloco)
                 escrever(trilha, amostras, bloco)
+                if (!tocando) {
+                    // O primeiro bloco (silêncio) já está no buffer: o frame 0 que o getTimestamp
+                    // conta é o primeiro frame do motor.
+                    trilha.play()
+                    tocando = true
+                }
                 if (motor.querTimestamp() && trilha.getTimestamp(timestamp)) {
                     motor.registrarTimestamp(timestamp.framePosition, timestamp.nanoTime)
                 }

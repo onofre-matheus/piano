@@ -31,15 +31,16 @@
   misturador do `:core` preenche o bloco (silêncio e os cliques nos frames certos), `write`
   bloqueante, e de tempos em tempos `getTimestamp`. Nada é alocado no laço: o bloco, o
   `AudioTimestamp` e as janelas do relógio são criados antes (um teste do `:core` mede a alocação).
-- O frame 0 é o primeiro frame escrito. Antes do primeiro clique há 0,5 s de silêncio, para o
+- O frame 0 é o primeiro frame escrito. O primeiro bloco é escrito antes do `play()`, para o
+  `getTimestamp` contar a partir dele. Antes do primeiro clique há 0,5 s de silêncio, para o
   `getTimestamp` começar a responder (constante técnica, no código).
 - `getTimestamp` a cada bloco até o relógio ter dois pares, depois a cada 50 ms (constante técnica).
   A documentação do Android diz que diferenças curtas entre dois timestamps "não são
   significativas": por isso o relógio é robusto (§3), e não usa só o último par.
 - O fim: depois do último clique, mais meio intervalo de silêncio, para a tecla do último clique
   chegar. A sessão termina quando o relógio confirma que esse frame soou (ou, se os timestamps não
-  vierem, 1 s depois de escrito). `stop` e `release` na própria thread. `parar()` só levanta uma
-  bandeira: a thread sai em no máximo um bloco e libera o `AudioTrack`.
+  vierem, 2 s depois de escrito). `pause`, `flush` e `release` na própria thread. `parar()` só
+  levanta uma bandeira: a thread sai em no máximo um bloco e libera o `AudioTrack`.
 - Falha ao criar ou tocar o `AudioTrack` vira o estado "falhou", com texto próprio na tela.
 - A saída do som vem de `AudioTrack.getRoutedDevice()` no fim da sessão: alto-falante do celular,
   fone com fio, Bluetooth, USB (pode ser o próprio piano, se ele também for uma placa de som USB),

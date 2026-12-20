@@ -48,6 +48,8 @@ class TelasDasFasesTest {
     private val mundo = Mundo.primeiro()
     private val piano = PianoDeTeste()
     private val repositorio = RepositorioDeTeste()
+    private val calibracoes = CalibracoesDeTeste()
+    private val metronomo = MetronomoDeTeste()
 
     /** Tirar e pôr de volta a interface, com o mesmo ViewModel: o que acontece ao girar o celular. */
     private var naTela by mutableStateOf(true)
@@ -74,8 +76,8 @@ class TelasDasFasesTest {
                     extrasDeTeste = SemExtras,
                     versao = "build-42",
                     execucoes = repositorio,
-                    calibracoes = CalibracoesDeTeste(),
-                    metronomo = MetronomoDeTeste(),
+                    calibracoes = calibracoes,
+                    metronomo = metronomo,
                     carregarMundo = { mundo },
                 )
             }
