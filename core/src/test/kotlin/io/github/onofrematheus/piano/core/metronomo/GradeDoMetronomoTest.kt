@@ -19,7 +19,6 @@ class GradeDoMetronomoTest {
         assertEquals(2, calibracao.temposDeContagem)
         assertEquals(10, calibracao.totalDeTempos)
         assertEquals(2, calibracao.primeiroTempoAvaliado)
-        assertEquals(listOf(true, true, false, false, false, false, false, false, false, false), (0 until 10).map(calibracao::eContagem))
         assertEquals(listOf(0, 2, 4, 6, 8), (0 until 10).filter(calibracao::acentuado))
         assertEquals(1_000_000_000L, calibracao.intervaloNs)
     }
@@ -29,8 +28,8 @@ class GradeDoMetronomoTest {
         val grade = GradeDoMetronomo(bpm = 90, temposPorCompasso = 3, compassosDeContagem = 2, temposAvaliados = 6)
         assertEquals(6, grade.temposDeContagem)
         assertEquals(listOf(0, 3, 6, 9), (0 until grade.totalDeTempos).filter(grade::acentuado))
-        assertTrue(grade.eContagem(5))
-        assertFalse(grade.eContagem(6))
+        assertEquals(6, grade.primeiroTempoAvaliado)
+        assertEquals(12, grade.totalDeTempos)
     }
 
     @Test

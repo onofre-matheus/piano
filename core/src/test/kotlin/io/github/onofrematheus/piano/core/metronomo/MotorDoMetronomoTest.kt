@@ -1,12 +1,16 @@
 package io.github.onofrematheus.piano.core.metronomo
 
+import io.github.onofrematheus.piano.core.calibracao.MedicaoDaCalibracao
+import org.junit.jupiter.api.Assumptions.assumeTrue
 import java.lang.management.ManagementFactory
 import java.util.Random
 import kotlin.math.abs
 import kotlin.math.roundToLong
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -54,6 +58,7 @@ class MotorDoMetronomoTest {
         val motor = MotorDoMetronomo(grade, taxa)
         tocar(motor)
         assertEquals(10, motor.confirmados)
+        assertEquals(10, motor.cliquesComInstante)
         val instantes = motor.instantesDosCliques()
         for (k in 0 until 10) {
             val instante = checkNotNull(instantes[k]) { "clique $k sem instante" }
@@ -62,10 +67,12 @@ class MotorDoMetronomoTest {
         }
         // Um segundo entre cliques, a 60 BPM.
         assertEquals(1_000_000_000.0, (instantes[9]!! - instantes[0]!!) / 9.0, 1_000_000.0)
-        val fim = motor.terminou(SaidaDeAudio.ALTO_FALANTE)
+        val fim = motor.terminou(SaidaDeAudio.ALTO_FALANTE, saidaNoInicio = SaidaDeAudio.ALTO_FALANTE)
         assertEquals(instantes, fim.instantesNs)
         assertEquals(SaidaDeAudio.ALTO_FALANTE, fim.saida)
+        assertEquals(SaidaDeAudio.ALTO_FALANTE, fim.saidaNoInicio)
         assertEquals(0, fim.saltosDoRelogio)
+        assertNull(motor.terminou(SaidaDeAudio.BLUETOOTH).saidaNoInicio)
     }
 
     @Test
@@ -77,16 +84,31 @@ class MotorDoMetronomoTest {
     }
 
     @Test
-    fun `a fase muda so duas vezes, quando comeca o primeiro clique avaliado e no fim`() {
+    fun `a fase muda so duas vezes, no ultimo clique da contagem e no fim`() {
         val motor = MotorDoMetronomo(grade, taxa)
         val (_, fases) = tocar(motor)
         val mudancas = fases.zipWithNext().count { (a, b) -> a != b }
         assertEquals(2, mudancas)
         assertEquals(FaseDoMetronomo.CONTAGEM, fases.first())
         assertEquals(FaseDoMetronomo.FIM, fases.last())
-        // A troca para "toque junto" vem no bloco do primeiro clique avaliado.
+        // A troca para "toque junto" vem no bloco do último clique da contagem (o clique 1), um tempo
+        // antes do primeiro para tocar: dá tempo de ler.
         val primeiraAvaliada = fases.indexOf(FaseDoMetronomo.AVALIADOS)
-        assertEquals(motor.frameDoClique(2) / bloco, primeiraAvaliada.toLong())
+        assertEquals(motor.frameDoClique(1) / bloco, primeiraAvaliada.toLong())
+    }
+
+    @Test
+    fun `com dois compassos de contagem, a troca vem no quarto clique`() {
+        val motor = MotorDoMetronomo(GradeDoMetronomo(bpm = 60, temposPorCompasso = 2, compassosDeContagem = 2, temposAvaliados = 12), taxa)
+        val (_, fases) = tocar(motor)
+        assertEquals(motor.frameDoClique(3) / bloco, fases.indexOf(FaseDoMetronomo.AVALIADOS).toLong())
+    }
+
+    @Test
+    fun `sem contagem, a troca vem no primeiro clique`() {
+        val motor = MotorDoMetronomo(GradeDoMetronomo(bpm = 60, temposPorCompasso = 2, compassosDeContagem = 0, temposAvaliados = 4), taxa)
+        val (_, fases) = tocar(motor)
+        assertEquals(motor.frameDoClique(0) / bloco, fases.indexOf(FaseDoMetronomo.AVALIADOS).toLong())
     }
 
     @Test
@@ -112,7 +134,9 @@ class MotorDoMetronomoTest {
         assertEquals(1_200, clique.comprimento)
         val picoDoAcento = clique.acento.maxOf { abs(it.toInt()) }
         val picoDoComum = clique.comum.maxOf { abs(it.toInt()) }
-        assertTrue(picoDoAcento > picoDoComum * 1.4, "acento $picoDoAcento, comum $picoDoComum")
+        // 65% contra 50% do volume máximo: o acento se destaca sem assustar.
+        assertTrue(picoDoAcento > picoDoComum * 1.25, "acento $picoDoAcento, comum $picoDoComum")
+        assertTrue(picoDoAcento < Short.MAX_VALUE * 0.66, "acento $picoDoAcento")
         assertTrue(picoDoAcento < Short.MAX_VALUE, "o acento não satura")
         // O pico vem no primeiro milissegundo (48 frames): o ouvido marca o tempo no começo do clique.
         val ondeEstaOPico = clique.acento.indices.maxBy { abs(clique.acento[it].toInt()) }
@@ -181,6 +205,106 @@ class MotorDoMetronomoTest {
     }
 
     @Test
+    fun `um par com o frame ainda nao escrito e recusado, e nao confirma nem termina nada`() {
+        val motor = MotorDoMetronomo(grade, taxa)
+        val blocoDeSom = ShortArray(bloco)
+        motor.preencher(blocoDeSom, bloco)
+        // O primeiro par diz que o frame 10 milhões (mais de 3 minutos à frente) já está soando.
+        assertEquals(RelogioDoAudio.Registro.RECUSADO, motor.registrarTimestamp(10_000_000, soa(0)))
+        assertFalse(motor.terminou)
+        assertEquals(FaseDoMetronomo.CONTAGEM, motor.fase)
+        assertEquals(0, motor.confirmados)
+        // Coerente com o resto, mas à frente do que foi escrito: recusado também.
+        repeat(20) { motor.preencher(blocoDeSom, bloco) }
+        for (i in 0 until 5) motor.registrarTimestamp(i * 100L, soa(i * 100L))
+        val adiante = motor.proximoFrame + 200_000
+        assertEquals(RelogioDoAudio.Registro.RECUSADO, motor.registrarTimestamp(adiante, soa(adiante)))
+        assertEquals(0, motor.confirmados)
+        assertFalse(motor.terminou)
+        // O frame que acabou de ser escrito ainda vale (é o limite).
+        assertEquals(RelogioDoAudio.Registro.ACEITO, motor.registrarTimestamp(motor.proximoFrame, soa(motor.proximoFrame)))
+        // E o resto da calibração corre normal.
+        tocar(motor)
+        val instantes = motor.instantesDosCliques()
+        for (k in 0 until 10) assertTrue(abs(instantes[k]!! - soa(motor.frameDoClique(k))) < 1_000_000, "clique $k")
+    }
+
+    @Test
+    fun `com um par so, nenhum clique e confirmado, e o segundo par concordante confirma`() {
+        val motor = MotorDoMetronomo(grade, taxa)
+        val blocoDeSom = ShortArray(bloco)
+        while (motor.proximoFrame < motor.frameDoClique(0) + 2_000) motor.preencher(blocoDeSom, bloco)
+        val depoisDoClique = motor.frameDoClique(0) + 1_000
+        motor.registrarTimestamp(depoisDoClique, soa(depoisDoClique))
+        assertEquals(0, motor.confirmados)
+        assertEquals(0, motor.cliquesComInstante)
+        motor.registrarTimestamp(depoisDoClique + 500, soa(depoisDoClique + 500))
+        assertEquals(1, motor.confirmados)
+        assertEquals(1, motor.cliquesComInstante)
+    }
+
+    @Test
+    fun `timestamps so depois de 0,6 s e o primeiro par 1,5 s errado nao estragam a medicao`() {
+        val motor = MotorDoMetronomo(grade, taxa)
+        val blocoDeSom = ShortArray(bloco)
+        var primeiro = true
+        while (!motor.terminou) {
+            motor.preencher(blocoDeSom, bloco)
+            val soando = motor.proximoFrame - buffer
+            // O celular só começa a responder depois de 0,6 s (frame 28 800), já depois do clique 0.
+            if (motor.querTimestamp() && soando >= 28_800) {
+                val erro = if (primeiro) 1_500_000_000L else 0L
+                primeiro = false
+                motor.registrarTimestamp(soando, soa(soando) + erro)
+            }
+        }
+        assertEquals(1, motor.saltosDoRelogio)
+        val instantes = motor.instantesDosCliques()
+        // O clique 0 só tinha o par errado para dizer quando soou: fica sem instante.
+        assertNull(instantes[0])
+        for (k in 1 until 10) {
+            val erro = abs(instantes[k]!! - soa(motor.frameDoClique(k)))
+            assertTrue(erro < 1_000_000, "clique $k: erro de $erro ns")
+        }
+        assertEquals(9, motor.cliquesComInstante)
+        assertTrue(instantes.filterNotNull().zipWithNext().all { (antes, depois) -> depois > antes }, "os instantes avançam")
+        // A medição monta sem erro.
+        MedicaoDaCalibracao(60, 2, 2, instantes, emptyList())
+    }
+
+    @Test
+    fun `um tropeco 5 ms depois de um clique deixa esse clique sem instante, e nenhum com erro`() {
+        val motor = MotorDoMetronomo(grade, taxa)
+        val blocoDeSom = ShortArray(bloco)
+        val tropeco = 30_000_000L
+        // O clique 5 soou no tempo certo; 5 ms (240 frames) depois, o som tropeça 30 ms.
+        val depois = motor.frameDoClique(5) + 240
+        fun soaComTropeco(frame: Long) = soa(frame) + if (frame >= depois) tropeco else 0
+        var ultimoAntes = -1L
+        var primeiroDepois = -1L
+        while (!motor.terminou) {
+            motor.preencher(blocoDeSom, bloco)
+            val soando = motor.proximoFrame - buffer
+            if (motor.querTimestamp() && soando >= 0) {
+                motor.registrarTimestamp(soando, soaComTropeco(soando))
+                if (soando < motor.frameDoClique(5)) ultimoAntes = soando
+                if (soando >= depois && primeiroDepois < 0) primeiroDepois = soando
+            }
+        }
+        // O cenário: nenhum par entre o clique 5 e o tropeço (o clique soou entre o último par bom e o salto).
+        assertTrue(ultimoAntes < motor.frameDoClique(5) && primeiroDepois >= depois)
+        assertEquals(1, motor.saltosDoRelogio)
+        val instantes = motor.instantesDosCliques()
+        assertNull(instantes[5], "não se sabe de que lado do tropeço o clique 5 soou")
+        for (k in (0 until 10) - 5) {
+            val erro = abs(instantes[k]!! - soaComTropeco(motor.frameDoClique(k)))
+            assertTrue(erro < 1_000_000, "clique $k: erro de $erro ns")
+        }
+        assertEquals(10, motor.confirmados)
+        assertEquals(9, motor.cliquesComInstante)
+    }
+
+    @Test
     fun `um tropeco do som de 30 ms e medido nos cliques seguintes`() {
         val motor = MotorDoMetronomo(grade, taxa)
         val blocoDeSom = ShortArray(bloco)
@@ -205,7 +329,11 @@ class MotorDoMetronomoTest {
     @Test
     fun `o laco do audio nao aloca`() {
         val memoria = ManagementFactory.getThreadMXBean() as? com.sun.management.ThreadMXBean
-        if (memoria == null || !memoria.isThreadAllocatedMemorySupported || !memoria.isThreadAllocatedMemoryEnabled) return
+        assumeTrue(
+            memoria != null && memoria.isThreadAllocatedMemorySupported && memoria.isThreadAllocatedMemoryEnabled,
+            "esta JVM não mede a memória alocada por thread",
+        )
+        memoria!!
         val longa = GradeDoMetronomo(bpm = 108, temposPorCompasso = 2, compassosDeContagem = 1, temposAvaliados = 1_080)
         val motor = MotorDoMetronomo(longa, taxa)
         val blocoDeSom = ShortArray(bloco)

@@ -1,6 +1,7 @@
 package io.github.onofrematheus.piano.core.metronomo
 
 import io.github.onofrematheus.piano.core.metronomo.RelogioDoAudio.Registro
+import org.junit.jupiter.api.Assumptions.assumeTrue
 import java.lang.management.ManagementFactory
 import java.util.Random
 import kotlin.math.abs
@@ -38,17 +39,16 @@ class RelogioDoAudioTest {
         assertFalse(relogio.pronto)
         assertEquals(-1, relogio.ultimoFrameAceito)
         assertFailsWith<IllegalStateException> { relogio.instanteDoFrame(0) }
-        assertFailsWith<IllegalStateException> { relogio.frameDoInstante(inicio) }
+        assertEquals(-1, relogio.primeiroFrameDoSalto)
     }
 
     @Test
-    fun `pares exatos convertem nos dois sentidos`() {
+    fun `pares exatos dao o instante de cada frame`() {
         val relogio = RelogioDoAudio(taxa)
         for (i in 0L until 20) assertEquals(Registro.ACEITO, relogio.registrar(i * passo, verdade(i * passo)))
         assertEquals(8, relogio.paresNaJanela)
         for (frame in listOf(0L, 12_345L, 48_000L, 100_000L)) {
             assertPerto(verdade(frame), relogio.instanteDoFrame(frame), 1, "frame $frame")
-            assertEquals(frame, relogio.frameDoInstante(verdade(frame)))
         }
         assertEquals(19 * passo, relogio.ultimoFrameAceito)
         assertEquals(0, relogio.saltos)
@@ -130,10 +130,13 @@ class RelogioDoAudioTest {
         assertEquals(Registro.FORA_DA_CURVA, relogio.registrar(10 * passo, verdade(10 * passo, saltoNs = salto)))
         assertEquals(Registro.FORA_DA_CURVA, relogio.registrar(11 * passo, verdade(11 * passo, saltoNs = salto)))
         assertPerto(verdade(11 * passo), relogio.instanteDoFrame(11 * passo), 1, "antes de adotar, o modelo antigo")
+        assertEquals(-1, relogio.primeiroFrameDoSalto)
         assertEquals(Registro.SALTO_ADOTADO, relogio.registrar(12 * passo, verdade(12 * passo, saltoNs = salto)))
         assertEquals(1, relogio.saltos)
         assertEquals(3, relogio.paresNaJanela)
         assertEquals(12 * passo, relogio.ultimoFrameAceito)
+        // Entre o último par bom (9 × passo) e o primeiro do salto, não se sabe de que lado o som estava.
+        assertEquals(10 * passo, relogio.primeiroFrameDoSalto)
         assertPerto(verdade(13 * passo, saltoNs = salto), relogio.instanteDoFrame(13 * passo), 1, "depois do salto")
         assertEquals(Registro.ACEITO, relogio.registrar(13 * passo, verdade(13 * passo, saltoNs = salto)))
     }
@@ -181,7 +184,11 @@ class RelogioDoAudioTest {
     @Test
     fun `registrar e converter nao alocam`() {
         val memoria = ManagementFactory.getThreadMXBean() as? com.sun.management.ThreadMXBean
-        if (memoria == null || !memoria.isThreadAllocatedMemorySupported || !memoria.isThreadAllocatedMemoryEnabled) return
+        assumeTrue(
+            memoria != null && memoria.isThreadAllocatedMemorySupported && memoria.isThreadAllocatedMemoryEnabled,
+            "esta JVM não mede a memória alocada por thread",
+        )
+        memoria!!
         val relogio = RelogioDoAudio(taxa)
         for (i in 0L until 10) relogio.registrar(i * passo, verdade(i * passo))
         val thread = Thread.currentThread().id

@@ -16,7 +16,10 @@ package io.github.onofrematheus.piano.core.metronomo
  *   fica **fora da curva** e não muda nada. Se [PARES_PARA_SALTO] seguidos estão fora da curva mas
  *   concordam entre si (avançando e a menos de [TOLERANCIA_NS] uns dos outros), é um salto de
  *   verdade (o som falhou por um instante, a saída mudou): a janela recomeça com eles e o salto é
- *   contado em [saltos]. Um par aceito descarta os que estavam fora da curva.
+ *   contado em [saltos]; [primeiroFrameDoSalto] diz desde quando o modelo novo vale com certeza. Um
+ *   par aceito descarta os que estavam fora da curva.
+ * - O primeiro par entra na janela sem nada com que comparar: por isso quem usa o modelo espera
+ *   [paresNaJanela] chegar a 2 (dois pares concordantes) antes de confiar nele.
  *
  * Não aloca depois de criado: [registrar] roda no laço do áudio. Não é seguro entre threads: só a
  * thread do áudio o usa.
@@ -50,7 +53,14 @@ class RelogioDoAudio(val taxa: Int) {
     var saltos: Int = 0
         private set
 
-    /** Já há um modelo: [instanteDoFrame] e [frameDoInstante] podem ser usados. */
+    /**
+     * O frame do primeiro par do último salto adotado (−1 antes do primeiro salto). Entre o último par
+     * aceito antes do salto e este frame, não se sabe de que lado do salto o som estava.
+     */
+    var primeiroFrameDoSalto: Long = -1
+        private set
+
+    /** Já há um modelo: [instanteDoFrame] pode ser usado. */
     val pronto: Boolean get() = naJanela > 0
 
     /** Quantos pares formam o modelo agora (de 0 a [JANELA]). */
@@ -83,14 +93,6 @@ class RelogioDoAudio(val taxa: Int) {
         return deslocamento + nsDoFrame(frame)
     }
 
-    /** O frame que soava no [instanteNs], pelo modelo de agora (arredondado). */
-    fun frameDoInstante(instanteNs: Long): Long {
-        check(pronto) { "o relógio do áudio ainda não recebeu nenhum par" }
-        val desdeOZero = instanteNs - deslocamento
-        val escalado = desdeOZero * taxa
-        return if (escalado >= 0) (escalado + NS_POR_SEGUNDO / 2) / NS_POR_SEGUNDO else -((-escalado + NS_POR_SEGUNDO / 2) / NS_POR_SEGUNDO)
-    }
-
     private fun nsDoFrame(frame: Long): Long = frame * NS_POR_SEGUNDO / taxa
 
     private fun aceitar(frame: Long, instanteNs: Long) {
@@ -117,6 +119,7 @@ class RelogioDoAudio(val taxa: Int) {
         naJanela = 0
         proximaPosicao = 0
         for (i in 0 until PARES_PARA_SALTO) aceitar(framesSuspeitos[i], instantesSuspeitos[i])
+        primeiroFrameDoSalto = framesSuspeitos[0]
         suspeitos = 0
         saltos++
         return true

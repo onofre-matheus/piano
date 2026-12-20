@@ -44,6 +44,6 @@ class SomDoClique(val taxa: Int) {
 
         /** Frações do volume máximo: abaixo de 1, para dois cliques somados nunca saturarem feio. */
         const val VOLUME_COMUM = 0.5
-        const val VOLUME_ACENTO = 0.8
+        const val VOLUME_ACENTO = 0.65
     }
 }

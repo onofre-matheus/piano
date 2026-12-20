@@ -6,7 +6,7 @@ package io.github.onofrematheus.piano.core.metronomo
  * cada tempo, a partir do primeiro clique, ou o instante relativo em nanossegundos.
  *
  * O tempo `k` (0 = o primeiro clique da contagem) é [acentuado] se é o 1º tempo do compasso, e é de
- * [contagem][eContagem] se vem antes do primeiro tempo avaliado. Cada frame e cada instante é
+ * contagem se vem antes do [primeiroTempoAvaliado]. Cada frame e cada instante é
  * calculado do índice, nunca somando intervalos: não há deriva acumulada, nem em 10 minutos.
  */
 class GradeDoMetronomo(
@@ -41,11 +41,6 @@ class GradeDoMetronomo(
     fun acentuado(indice: Int): Boolean {
         exigirIndice(indice)
         return indice % temposPorCompasso == 0
-    }
-
-    fun eContagem(indice: Int): Boolean {
-        exigirIndice(indice)
-        return indice < temposDeContagem
     }
 
     /** O frame em que começa o clique do tempo [indice], contado a partir do primeiro clique, a [taxa] frames por segundo. */
