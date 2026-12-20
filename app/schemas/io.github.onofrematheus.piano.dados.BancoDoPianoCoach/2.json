@@ -1,0 +1,186 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 2,
+    "identityHash": "6f3e0973d0dcf174ccdb1296988606ec",
+    "entities": [
+      {
+        "tableName": "execucao",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `exercicio` TEXT NOT NULL, `fase` INTEGER NOT NULL, `inicio_epoch_ms` INTEGER NOT NULL, `situacao` TEXT NOT NULL, `concluiu_a_fase` INTEGER NOT NULL, `resumo_json` TEXT NOT NULL, `eventos_brutos` BLOB NOT NULL, `versao_do_app` TEXT NOT NULL, `aparelho_midi` TEXT, `versao_do_formato` INTEGER NOT NULL, `versao_das_regras` INTEGER NOT NULL, `blocos_perdidos` INTEGER NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "exercicio",
+            "columnName": "exercicio",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fase",
+            "columnName": "fase",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "inicioEpochMs",
+            "columnName": "inicio_epoch_ms",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "situacao",
+            "columnName": "situacao",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "concluiuAFase",
+            "columnName": "concluiu_a_fase",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "resumoJson",
+            "columnName": "resumo_json",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "eventosBrutos",
+            "columnName": "eventos_brutos",
+            "affinity": "BLOB",
+            "notNull": true
+          },
+          {
+            "fieldPath": "versaoDoApp",
+            "columnName": "versao_do_app",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "aparelhoMidi",
+            "columnName": "aparelho_midi",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "versaoDoFormato",
+            "columnName": "versao_do_formato",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "versaoDasRegras",
+            "columnName": "versao_das_regras",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "blocosPerdidos",
+            "columnName": "blocos_perdidos",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_execucao_exercicio_fase",
+            "unique": false,
+            "columnNames": [
+              "exercicio",
+              "fase"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_execucao_exercicio_fase` ON `${TABLE_NAME}` (`exercicio`, `fase`)"
+          }
+        ]
+      },
+      {
+        "tableName": "calibracao",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `inicio_epoch_ms` INTEGER NOT NULL, `atraso_ns` INTEGER NOT NULL, `dispersao_ns` INTEGER NOT NULL, `cliques_casados` INTEGER NOT NULL, `cliques` INTEGER NOT NULL, `saida_de_audio` TEXT NOT NULL, `versao_do_app` TEXT NOT NULL, `versao_das_regras` INTEGER NOT NULL, `medicao_json` TEXT NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "inicioEpochMs",
+            "columnName": "inicio_epoch_ms",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "atrasoNs",
+            "columnName": "atraso_ns",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "dispersaoNs",
+            "columnName": "dispersao_ns",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "cliquesCasados",
+            "columnName": "cliques_casados",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "cliques",
+            "columnName": "cliques",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "saidaDeAudio",
+            "columnName": "saida_de_audio",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "versaoDoApp",
+            "columnName": "versao_do_app",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "versaoDasRegras",
+            "columnName": "versao_das_regras",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "medicaoJson",
+            "columnName": "medicao_json",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        }
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '6f3e0973d0dcf174ccdb1296988606ec')"
+    ]
+  }
+}
