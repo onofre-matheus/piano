@@ -90,7 +90,8 @@ a tela rola.
 3. Título médio: `Hoje` (ou `Revisão`, depois de concluir as fases 1, 2 e 3; ver abaixo)
 4. O bloco "Hoje", logo abaixo do título, com o exercício do dia. Ao abrir o app, ele leva uma
    fração de segundo para aparecer; antes disso, nem o título `Hoje` aparece (logo abaixo do
-   status vem o botão `Testar o piano`), e o título e o bloco aparecem juntos.
+   status vem o botão `Testar o piano`), e o título e o bloco aparecem juntos (a linha do atraso,
+   no item 7, aparece no mesmo momento).
    - Normalmente, nesta ordem:
      - `Mundo 1 · Hanon nº 1`
      - Em letra um pouco maior: a fase em que o aluno está, `Fase <n> · <nome>`. São três fases:
@@ -112,9 +113,18 @@ a tela rola.
    - Se os exercícios não abrirem (raro, um defeito do app): só o texto
      `Não foi possível abrir os exercícios. Feche o app e abra de novo.`, sem o título `Hoje`.
 5. Botão com contorno (menos destacado que o `Abrir a fase <n>`): `Testar o piano`
-6. Texto, do mesmo tamanho e cor dos textos do bloco "Hoje": `Versão instalada: build-<n>` (ex.: `Versão instalada: build-7`). O número é o mesmo do título da página de download.
-7. Texto, do mesmo tamanho e cor: `Para atualizar, abra no navegador:`
-8. Logo abaixo, colado ao texto anterior, o endereço: `github.com/onofre-matheus/piano/releases/latest`. Não é link: tocar nele não abre nada. Mas dá para copiá-lo: com um toque longo no endereço, uma parte dele fica selecionada e aparece o menu do Android com `Copiar` e `Selecionar tudo`. Para copiar o endereço inteiro, toque em `Selecionar tudo` e depois em `Copiar`; aí é só colar no navegador.
+6. Logo abaixo, outro botão com contorno, igual: `Calibrar o atraso`
+7. Texto, do mesmo tamanho e cor dos textos do bloco "Hoje", com o atraso do som que o app usa:
+   - Antes de calibrar: `Atraso ainda não calibrado.`
+   - Depois de calibrar: `Atraso calibrado: <ms> ms (<saída do som>).` (ex.: `Atraso calibrado: 42 ms (alto-falante do celular).`).
+     A saída do som é uma destas: `alto-falante do celular`, `fone ou caixa com fio`,
+     `fone ou caixa Bluetooth`, `som pelo cabo USB, talvez o próprio piano` ou `outra saída de som`.
+     Se o celular não informou por onde o som saiu: `Atraso calibrado: <ms> ms.` (sem os parênteses).
+     Vale sempre a última calibração que mediu.
+   - Raro: se o app não conseguir ler a calibração, esta linha não aparece.
+8. Texto, do mesmo tamanho e cor: `Versão instalada: build-<n>` (ex.: `Versão instalada: build-7`). O número é o mesmo do título da página de download.
+9. Texto, do mesmo tamanho e cor: `Para atualizar, abra no navegador:`
+10. Logo abaixo, colado ao texto anterior, o endereço: `github.com/onofre-matheus/piano/releases/latest`. Não é link: tocar nele não abre nada. Mas dá para copiá-lo: com um toque longo no endereço, uma parte dele fica selecionada e aparece o menu do Android com `Copiar` e `Selecionar tudo`. Para copiar o endereço inteiro, toque em `Selecionar tudo` e depois em `Copiar`; aí é só colar no navegador.
 
 O que acontece:
 - Plugar o piano no cabo USB (com o piano ligado): em até 2 segundos, o status muda para
@@ -128,10 +138,13 @@ O que acontece:
 - Tocar em `Revisar a fase <n>` (só com as três fases concluídas): abre a tela Preparação daquela
   fase, para revisar.
 - Tocar em `Testar o piano`: abre a tela Testar o piano.
+- Tocar em `Calibrar o atraso`: abre a tela Calibrar o atraso (funciona com ou sem piano; lá, o
+  `Começar` só acende com o piano conectado).
 - Tocar em qualquer texto: nada.
 - Toque longo no endereço (última linha): seleciona para copiar, como descrito acima. Nas outras linhas, nada.
 - Botão ou gesto de voltar do celular: fecha o app.
 - Voltar ao Início depois de tocar: o bloco "Hoje" já mostra as aprovadas e a fase atualizadas.
+- Voltar ao Início depois de calibrar: a linha do item 7 já mostra o atraso novo.
 
 ## Tela Preparação
 Aberta pelo `Abrir a fase <n>` do Início (ou por um `Revisar a fase <n>`, para revisar), ou pelo
@@ -500,3 +513,130 @@ O que acontece:
 - Girar o celular: a tela continua em Testar o piano, com a lista como estava; muda só a arrumação
   (em pé ou deitado, como descrito acima).
 - Deixar o celular parado: a tela não apaga enquanto Testar o piano estiver aberta.
+
+## Tela Calibrar o atraso
+Aberta pelo botão `Calibrar o atraso` do Início. Mesmo fundo e estilo do Início: só texto e
+botões, alinhados à esquerda; rola se não couber. Não há teclado, luz, contagem na tela nem nada
+que pisque no ritmo: **o único som é o clique do metrônomo**, que sai pelo alto-falante do celular
+(ou pelo fone ou caixa ligados a ele), no volume de mídia do celular.
+
+O clique é curto e seco. Os cliques vêm um por segundo, em grupos de dois: o primeiro de cada grupo
+é um pouco mais agudo e mais forte que o segundo. São 10 cliques: 2 de contagem, só para ouvir, e 8
+para tocar junto. Do `Começar` ao último clique, cerca de 10 segundos.
+
+No topo de todos os estados, o título grande: `Calibrar o atraso`.
+
+### Calibrar: instruções (ao abrir)
+Ao abrir, por uma fração de segundo, só o título e o status do piano; logo aparece o resto, nesta
+ordem:
+
+1. Título: `Calibrar o atraso`
+2. O status do piano, com os mesmos textos e cores do Início (ex.: `Piano conectado: Roland Digital Piano`)
+   e, quando o piano não está chegando, a mesma ajuda `Se o piano não aparecer:` logo abaixo.
+3. **Só se a calibração anterior parou porque o app saiu da tela** (ver abaixo):
+   `A calibração parou porque o app saiu da tela. Quando quiser, toque em Começar.`
+4. Em letra um pouco maior, o atraso que o app usa agora, com o mesmo texto do Início:
+   `Atraso ainda não calibrado.` ou `Atraso calibrado: <ms> ms (<saída do som>).` (ex.: `Atraso calibrado: 42 ms (alto-falante do celular).`)
+5. `O som do celular sai com um pequeno atraso, e o piano leva um instante para avisar o app. Medindo esse atraso, o app sabe se você tocou no tempo do metrônomo.`
+6. `Ao tocar em Começar, o metrônomo dá 2 cliques de contagem: só ouça. Depois vêm mais 8: toque qualquer tecla do piano junto com cada um, no tempo, como se tocasse com o metrônomo. Leva cerca de 10 segundos.`
+7. `Com fone ou caixa Bluetooth, o atraso é maior e muda de um aparelho para outro. Sempre que trocar de fone, caixa ou alto-falante, calibre de novo.`
+8. Botão: `Começar`. Só funciona com o piano conectado; sem piano, fica apagado (cinza) e tocar
+   nele não faz nada.
+9. Botão com contorno: `Voltar`
+
+O que acontece:
+- Plugar ou desplugar o piano: o status muda na hora, e o `Começar` acende ou apaga.
+- Tocar no piano nesta tela: nada (o app só ouve depois do `Começar`).
+- Tocar em `Começar` (com o piano conectado): os cliques começam logo, cerca de meio segundo
+  depois, e a tela passa para "Calibrar: ouvindo".
+- Tocar em `Voltar`, ou o voltar do celular: volta ao Início.
+
+### Calibrar: ouvindo (o metrônomo tocando)
+**Enquanto o metrônomo toca, a tela do celular não apaga sozinha.**
+
+1. Título: `Calibrar o atraso`
+2. O status do piano (ex.: `Piano conectado: Roland Digital Piano`)
+3. Em letra maior, uma linha que muda **uma vez só**:
+   - Durante os 2 cliques de contagem: `Contagem: só ouça.`
+   - A partir do primeiro clique para tocar junto: `Agora toque junto com cada clique.`
+4. `Qualquer tecla serve, uma vez a cada clique, até o último.`
+5. Botão com contorno: `Parar`
+
+Nada mais muda na tela enquanto os cliques tocam: não há contador de cliques nem nada piscando.
+Depois do último clique, cerca de meio segundo de silêncio, e a tela passa ao resultado.
+
+O que acontece:
+- Tocar teclas do piano: o app anota cada tecla abaixada (qualquer tecla, de qualquer força;
+  soltar a tecla e os pedais não contam). Uma tecla tocada muito longe de qualquer clique, ou uma
+  segunda tecla no mesmo clique, é ignorada.
+- Tocar em `Parar`, ou o voltar do celular: o som para na hora, nada é guardado, e a tela volta às
+  instruções (sem aviso). Para sair da tela, toque em `Voltar` lá (ou o voltar do celular de novo).
+- Desplugar o piano: o som para na hora, e a tela passa a "Calibrar: não mediu", com o motivo do piano.
+- Ir para outro app, para a tela inicial do celular, ou apagar a tela pelo botão do celular: o som
+  para na hora, nada é guardado. Ao voltar ao app, a tela mostra as instruções com o aviso
+  `A calibração parou porque o app saiu da tela. Quando quiser, toque em Começar.`
+- Girar o celular: a calibração continua, os cliques não param e a tela continua igual.
+
+### Calibrar: guardando
+Por uma fração de segundo depois do resultado (a tela continua acesa):
+
+1. Título: `Calibrar o atraso`
+2. `Guardando o atraso…`
+
+### Calibrar: atraso medido
+1. Título: `Calibrar o atraso`
+2. Em letra maior, um destes:
+   - `Atraso do seu celular: <ms> ms.` (ex.: `Atraso do seu celular: 42 ms.`)
+   - Raro, quando o aluno tocou, em média, um pouco antes dos cliques:
+     `Atraso do seu celular: quase nenhum. Você tocou, em média, <ms> ms antes dos cliques; o app vai levar isso em conta.`
+     (ex.: `… 12 ms antes dos cliques; …`)
+3. `Saída do som: <saída do som>.` (ex.: `Saída do som: alto-falante do celular.`). Não aparece se o
+   celular não informou por onde o som saiu.
+4. `Variação dos seus toques: <ms> ms (o app aceita até 30 ms).` (ex.: `Variação dos seus toques: 6 ms (o app aceita até 30 ms).`)
+5. `Guardado. O app vai descontar esse atraso nas fases com metrônomo.`
+6. O status do piano (e a ajuda, se ele não está chegando), como nas instruções.
+7. Botão: `Voltar`
+8. Botão com contorno: `Calibrar de novo`. Só funciona com o piano conectado; sem piano, fica
+   apagado (cinza).
+
+A tela pode apagar sozinha de novo, no tempo de sempre do celular.
+
+O que acontece:
+- Tocar em `Voltar`, ou o voltar do celular: volta ao Início, que já mostra
+  `Atraso calibrado: <ms> ms (<saída do som>).`
+- Tocar em `Calibrar de novo` (com o piano conectado): os cliques recomeçam direto, sem passar pelas
+  instruções, e a tela passa a "Calibrar: ouvindo". A calibração nova, se medir, passa a valer no
+  lugar desta.
+- Ir para outro app e voltar, ou girar o celular: a tela continua igual.
+
+### Calibrar: não mediu
+Quando o app não conseguiu medir o atraso. Nada é guardado, e o atraso calibrado antes (se houver)
+continua valendo.
+
+1. Título: `Calibrar o atraso`
+2. Em letra maior: `Não foi possível medir o atraso.` (não aparece no caso "mediu, mas não guardou",
+   abaixo)
+3. O motivo, com o que fazer: um destes textos (os números são exemplos):
+   - Poucas teclas junto com os cliques: `Só 3 dos 8 cliques tiveram uma tecla junto, e o app precisa de pelo menos 6. Toque uma tecla a cada clique, do primeiro ao último.`
+   - Teclas espalhadas: `Os toques variaram demais em volta dos cliques (45 ms; o app aceita até 30 ms). Tente tocar exatamente junto com cada clique, sem pressa.`
+   - Teclas tocadas muito depois dos cliques: `O atraso medido, 430 ms, é grande demais para ser só do celular. Toque junto com cada clique, e não depois dele.`
+   - Teclas tocadas muito antes dos cliques: `Você tocou, em média, 150 ms antes dos cliques: adiantado demais para medir. Toque junto com cada clique, e não antes dele.`
+   - O celular não informou quando o som saiu (raro; mais comum com Bluetooth): `O celular não informou quando os cliques tocaram, então não dá para medir. Se estiver com fone ou caixa Bluetooth, tente com o alto-falante do celular.`
+   - O piano desconectou no meio: `O piano desconectou durante a calibração. Quando ele voltar, toque em Calibrar de novo.`
+   - O som não pôde tocar (raro): `Não foi possível tocar o som do metrônomo. Feche os apps que estejam usando o som e toque em Calibrar de novo.`
+   - Mediu, mas não guardou (raro, um defeito do app): `O atraso foi medido, mas não foi possível guardá-lo. Toque em Calibrar de novo.`
+4. **Só se havia um atraso calibrado antes:** `Continua valendo o atraso calibrado antes: <ms> ms.` (ex.: `Continua valendo o atraso calibrado antes: 42 ms.`)
+5. O status do piano (e a ajuda, se ele não está chegando), como nas instruções.
+6. Botão: `Calibrar de novo`. Só funciona com o piano conectado; sem piano, fica apagado (cinza).
+7. Botão com contorno: `Voltar`
+
+O que acontece:
+- Plugar ou desplugar o piano: o status muda na hora, e o `Calibrar de novo` acende ou apaga.
+- Tocar em `Calibrar de novo` (com o piano conectado): os cliques recomeçam direto e a tela passa a
+  "Calibrar: ouvindo".
+- Tocar em `Voltar`, ou o voltar do celular: volta ao Início.
+
+### Calibrar: não abriu (raro, um defeito do app)
+1. Título: `Calibrar o atraso`
+2. `Não foi possível abrir a calibração. Volte ao Início e tente de novo.`
+3. Botão com contorno: `Voltar` (volta ao Início, como o voltar do celular)

@@ -1,6 +1,13 @@
 # Changelog
 
 ## [não lançado]
+- Calibrar o atraso: um botão novo no Início, abaixo de `Testar o piano`, abre a tela que mede o atraso do som do celular (e do piano até o app). Você toca em `Começar`, ouve 2 cliques de contagem e toca qualquer tecla junto com cada um dos 8 cliques seguintes; leva cerca de 10 segundos. No fim, a tela mostra `Atraso do seu celular: 42 ms.`, por onde o som saiu e quanto os seus toques variaram, ou, se não deu para medir, o motivo e o que fazer (poucas teclas, toques espalhados, atraso grande demais, tocou adiantado, piano desconectado), com `Calibrar de novo` e `Voltar`.
+- O metrônomo é só som: um clique curto, um por segundo, o primeiro de cada dois um pouco mais agudo e forte. Nada pisca na tela no ritmo, e a linha da tela muda uma vez só, da contagem (`Contagem: só ouça.`) para o tocar junto. A tela não apaga enquanto o metrônomo toca.
+- O Início mostra o atraso que o app usa: `Atraso calibrado: 42 ms (alto-falante do celular).` ou `Atraso ainda não calibrado.` Vale a última calibração que mediu; uma que não mediu não apaga a anterior.
+- A tela lembra que, com fone ou caixa Bluetooth, o atraso é maior e muda de um aparelho para outro: ao trocar de fone, caixa ou alto-falante, calibre de novo.
+- Sair do app ou apagar a tela no meio da calibração para o som, sem guardar nada, e a tela explica por quê; `Parar` (ou o voltar do celular) também para. Girar o celular não para.
+- Por enquanto, o atraso só fica guardado: as fases com metrônomo, que vão usá-lo, chegam depois. Os limites da calibração ficam no `progression.json` e os textos, no `feedback_pt.json`.
+- Decisão `docs/decisoes/0008-metronomo-e-calibracao.md`.
 
 ## build-60 — Iteração 2, fases 1 a 3 do Hanon nº 1 (20/12/2026)
 - As partes sem tela desta iteração (núcleo do Hanon e execuções salvas) já tinham saído em build-43 e build-45, sem mudança visível.
