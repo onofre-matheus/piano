@@ -33,8 +33,8 @@ import kotlinx.serialization.Serializable
  *
  * Depois, o bloco `calibracao` (a calibração do atraso, docs/decisoes/0008-metronomo-e-calibracao.md):
  * `bpm`, `tempos_por_compasso`, `compassos_de_contagem` e `cliques` (a grade: contagem e depois os
- * cliques para tocar junto), `minimo_de_cliques_casados`, `dispersao_maxima_ms`, `atraso_minimo_ms` e
- * `atraso_maximo_ms` (ver [RegraDeCalibracao]).
+ * cliques para tocar junto), `minimo_de_cliques_casados`, `dispersao_maxima_ms`, `atraso_minimo_ms`,
+ * `atraso_maximo_ms` e `volume_minimo_pct` (ver [RegraDeCalibracao]).
  *
  * Formato de cada fase: `numero`, `nome`, `trecho` (`{"tipo": "primeiro_grupo", "repeticoes": 4}`,
  * `{"tipo": "subida"}` ou `{"tipo": "completo"}`), `maos` (`direita`, `esquerda` ou `juntas`),
@@ -94,6 +94,7 @@ fun lerProgressao(json: String): Progressao =
                         dispersaoMaximaMs = dispersaoMaximaMs,
                         atrasoMinimoMs = atrasoMinimoMs,
                         atrasoMaximoMs = atrasoMaximoMs,
+                        volumeMinimoPct = volumeMinimoPct,
                     )
                 }
             },
@@ -122,6 +123,7 @@ private class CalibracaoJson(
     @SerialName("dispersao_maxima_ms") val dispersaoMaximaMs: Int,
     @SerialName("atraso_minimo_ms") val atrasoMinimoMs: Int,
     @SerialName("atraso_maximo_ms") val atrasoMaximoMs: Int,
+    @SerialName("volume_minimo_pct") val volumeMinimoPct: Int,
 )
 
 @Serializable

@@ -4,15 +4,15 @@ import io.github.onofrematheus.piano.core.calibracao.CalibracaoSalva
 import io.github.onofrematheus.piano.core.calibracao.MotivoDaRecusa
 import io.github.onofrematheus.piano.core.calibracao.RegraDeCalibracao
 import io.github.onofrematheus.piano.core.calibracao.ResultadoDaCalibracao
+import io.github.onofrematheus.piano.core.calibracao.VolumeDeMidia
+import io.github.onofrematheus.piano.core.calibracao.calibracaoQueVale
 import io.github.onofrematheus.piano.core.metronomo.FaseDoMetronomo
-import io.github.onofrematheus.piano.core.metronomo.MotorDoMetronomo
 import io.github.onofrematheus.piano.core.metronomo.SaidaDeAudio
 import kotlin.math.abs
-import kotlin.math.ceil
 
 /**
  * Milissegundos de um intervalo em ns, arredondados (meio para longe do zero), com o sinal de menos
- * tipográfico (−) quando negativo: "42", "−12".
+ * tipográfico (−, U+2212) quando negativo: "42", "−12". Um atraso negativo aparece sempre com o sinal.
  */
 fun milissegundos(ns: Long): String {
     val ms = (abs(ns) + NS_POR_MS / 2) / NS_POR_MS
@@ -30,11 +30,24 @@ fun TextosDeFeedback.nomeDaSaida(saida: SaidaDeAudio): String? = when (saida) {
 }
 
 /**
- * A linha do atraso, no Início e na tela Calibrar o atraso: "Atraso calibrado: 42 ms (alto-falante do
- * celular).", sem a saída se ela é desconhecida, ou "Atraso ainda não calibrado." sem nenhuma.
+ * A linha do atraso, no Início e na tela Calibrar o atraso, para a [saida] do som de agora, entre as
+ * [ultimas] calibrações de cada saída ([calibracaoQueVale]):
+ * - a que vale: "Atraso calibrado: 42 ms (alto-falante do celular)." (sem os parênteses, se a saída
+ *   dela é desconhecida; negativo, com o sinal: "−12 ms");
+ * - nenhuma calibração ainda: "Antes das fases com metrônomo, calibre o atraso do som. Leva cerca de
+ *   16 segundos." (a duração vem da [regra]);
+ * - outras saídas calibradas, mas não esta: "Atraso ainda não calibrado com fone ou caixa Bluetooth. …".
  */
-fun TextosDeFeedback.linhaDoAtraso(ultima: CalibracaoSalva?): String {
-    val calibracao = ultima?.calibracao ?: return formatar(Texto.ATRASO_NAO_CALIBRADO)
+fun TextosDeFeedback.linhaDoAtraso(ultimas: Collection<CalibracaoSalva>, saida: SaidaDeAudio, regra: RegraDeCalibracao): String {
+    val vale = calibracaoQueVale(ultimas, saida)
+    if (vale != null) return atrasoCalibrado(vale)
+    val nome = nomeDaSaida(saida)
+    if (ultimas.isEmpty() || nome == null) return formatar(Texto.ATRASO_NAO_CALIBRADO, "segundos" to regra.duracaoS())
+    return formatar(Texto.ATRASO_NAO_CALIBRADO_NESTA_SAIDA, "saida" to nome)
+}
+
+private fun TextosDeFeedback.atrasoCalibrado(salva: CalibracaoSalva): String {
+    val calibracao = salva.calibracao
     val ms = milissegundos(calibracao.atrasoNs)
     val saida = nomeDaSaida(calibracao.saida) ?: return formatar(Texto.ATRASO_CALIBRADO_SEM_SAIDA, "ms" to ms)
     return formatar(Texto.ATRASO_CALIBRADO, "ms" to ms, "saida" to saida)
@@ -42,24 +55,35 @@ fun TextosDeFeedback.linhaDoAtraso(ultima: CalibracaoSalva?): String {
 
 /**
  * Os textos fixos da tela Calibrar o atraso: [paraQue] serve, [como] fazer (com a contagem, os
- * cliques e a duração da [RegraDeCalibracao]), o lembrete do [bluetooth] e a linha [durante] a
- * calibração.
+ * cliques e a duração da [RegraDeCalibracao]), o lembrete do [volume] de mídia, o do [bluetooth] e a
+ * linha [durante] a calibração.
  */
-data class TextoDaCalibracao(val paraQue: String, val como: String, val bluetooth: String, val durante: String)
+data class TextoDaCalibracao(val paraQue: String, val como: String, val volume: String, val bluetooth: String, val durante: String)
 
 fun TextosDeFeedback.calibracao(regra: RegraDeCalibracao): TextoDaCalibracao {
     val grade = regra.grade()
-    val ultimoNs = grade.nsDoTempo(grade.totalDeTempos - 1)
-    val segundos = ceil(MotorDoMetronomo.SILENCIO_ANTES_S + (ultimoNs + grade.intervaloNs / 2) / NS_POR_S).toInt()
     return TextoDaCalibracao(
         paraQue = formatar(Texto.CALIBRACAO_PARA_QUE),
-        como = formatar(Texto.CALIBRACAO_COMO, "contagem" to grade.temposDeContagem, "cliques" to grade.temposAvaliados, "segundos" to segundos),
+        como = formatar(
+            Texto.CALIBRACAO_COMO,
+            "contagem" to grade.temposDeContagem,
+            "cliques" to grade.temposAvaliados,
+            "segundos" to regra.duracaoS(),
+        ),
+        volume = formatar(Texto.CALIBRACAO_VOLUME),
         bluetooth = formatar(Texto.CALIBRACAO_BLUETOOTH),
         durante = formatar(Texto.CALIBRACAO_DURANTE),
     )
 }
 
-/** A linha que muda durante a calibração: "Contagem: só ouça." e, a partir do primeiro clique para tocar, "Agora toque junto…". */
+/** O aviso de volume baixo antes de começar, ou `null` se o [volume] de mídia basta pela [regra]. */
+fun TextosDeFeedback.volumeBaixo(volume: VolumeDeMidia, regra: RegraDeCalibracao): String? =
+    if (regra.volumeBaixo(volume)) formatar(Texto.CALIBRACAO_VOLUME_BAIXO) else null
+
+/**
+ * A linha que muda durante a calibração: "Contagem: ouça e conte junto." e, a partir do último clique
+ * da contagem (um tempo antes do primeiro para tocar, para dar tempo de ler), "Agora toque junto…".
+ */
 fun TextosDeFeedback.faseDaCalibracao(fase: FaseDoMetronomo): String = formatar(
     when (fase) {
         FaseDoMetronomo.CONTAGEM -> Texto.CALIBRACAO_CONTAGEM
@@ -98,11 +122,19 @@ fun TextosDeFeedback.motivoDaRecusa(motivo: MotivoDaRecusa): String = when (moti
         formatar(Texto.CALIBRACAO_ESPALHADO, "variacao" to milissegundos(motivo.dispersaoNs), "maxima" to milissegundos(motivo.maximaNs))
     is MotivoDaRecusa.AtrasoGrandeDemais -> formatar(Texto.CALIBRACAO_ATRASO_GRANDE_DEMAIS, "ms" to milissegundos(motivo.atrasoNs))
     is MotivoDaRecusa.AdiantadoDemais -> formatar(Texto.CALIBRACAO_ADIANTADO_DEMAIS, "ms" to milissegundos(-motivo.atrasoNs))
+    MotivoDaRecusa.SaidaMudou -> formatar(Texto.CALIBRACAO_SAIDA_MUDOU)
 }
 
-/** Depois de uma calibração que não mediu: "Continua valendo o atraso calibrado antes: 42 ms.", ou `null` se não havia nenhum. */
-fun TextosDeFeedback.continuaValendo(ultima: CalibracaoSalva?): String? =
-    ultima?.let { formatar(Texto.CALIBRACAO_CONTINUA_VALENDO, "ms" to milissegundos(it.calibracao.atrasoNs)) }
+/**
+ * Depois de uma calibração que não mediu: "Continua valendo o atraso calibrado antes: 42 ms
+ * (alto-falante do celular).", pela calibração que [vale] para a saída de agora, ou `null` se não há
+ * nenhuma.
+ */
+fun TextosDeFeedback.continuaValendo(vale: CalibracaoSalva?): String? {
+    val calibracao = vale?.calibracao ?: return null
+    val ms = milissegundos(calibracao.atrasoNs)
+    val saida = nomeDaSaida(calibracao.saida) ?: return formatar(Texto.CALIBRACAO_CONTINUA_VALENDO_SEM_SAIDA, "ms" to ms)
+    return formatar(Texto.CALIBRACAO_CONTINUA_VALENDO, "ms" to ms, "saida" to saida)
+}
 
 private const val NS_POR_MS = 1_000_000L
-private const val NS_POR_S = 1_000_000_000.0

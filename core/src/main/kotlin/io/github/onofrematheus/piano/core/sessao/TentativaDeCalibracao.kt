@@ -2,10 +2,12 @@ package io.github.onofrematheus.piano.core.sessao
 
 import io.github.onofrematheus.piano.core.calibracao.Calibracao
 import io.github.onofrematheus.piano.core.calibracao.MedicaoDaCalibracao
+import io.github.onofrematheus.piano.core.calibracao.MotivoDaRecusa
 import io.github.onofrematheus.piano.core.calibracao.RegraDeCalibracao
 import io.github.onofrematheus.piano.core.calibracao.ResultadoDaCalibracao
 import io.github.onofrematheus.piano.core.calibracao.VERSAO_DAS_REGRAS_DA_CALIBRACAO
 import io.github.onofrematheus.piano.core.calibracao.calibrar
+import io.github.onofrematheus.piano.core.calibracao.instantesAvancam
 import io.github.onofrematheus.piano.core.feedback.Texto
 import io.github.onofrematheus.piano.core.feedback.TextoDoAtrasoMedido
 import io.github.onofrematheus.piano.core.feedback.TextosDeFeedback
@@ -73,8 +75,25 @@ class TentativaDeCalibracao(val regra: RegraDeCalibracao, private val textos: Te
         }
     }
 
+    /**
+     * Monta a medição e decide. Instantes impossíveis (fora da grade ou que não avançam) nunca fecham o
+     * app: viram "sem horário do som", como se o celular não tivesse informado nenhum.
+     */
     private fun terminar(fim: EstadoDoMetronomo.Terminou) {
-        val medicao = MedicaoDaCalibracao(grade.bpm, grade.temposPorCompasso, grade.temposDeContagem, fim.instantesNs, toques.toList())
+        if (fim.instantesNs.size != grade.totalDeTempos || !instantesAvancam(fim.instantesNs)) {
+            estado = EstadoDaCalibracao.NaoMedida(textos.motivoDaRecusa(MotivoDaRecusa.SemHorarioDoSom(0, regra.minimoDeCliquesCasados)))
+            return
+        }
+        val medicao = MedicaoDaCalibracao(
+            bpm = grade.bpm,
+            temposPorCompasso = grade.temposPorCompasso,
+            temposDeContagem = grade.temposDeContagem,
+            cliquesNs = fim.instantesNs,
+            toquesNs = toques.toList(),
+            saltosDoRelogio = fim.saltosDoRelogio,
+            saidaNoInicio = fim.saidaNoInicio,
+            saidaNoFim = fim.saida,
+        )
         estado = when (val resultado = calibrar(medicao, regra)) {
             is ResultadoDaCalibracao.Aceita -> {
                 paraSalvar = CalibracaoParaSalvar(resultado, fim.saida, medicao)

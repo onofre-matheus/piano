@@ -2,6 +2,8 @@ package io.github.onofrematheus.piano.core.sessao
 
 import io.github.onofrematheus.piano.core.Recursos
 import io.github.onofrematheus.piano.core.calibracao.CalibracaoSalva
+import io.github.onofrematheus.piano.core.calibracao.VolumeDeMidia
+import io.github.onofrematheus.piano.core.calibracao.calibracaoQueVale
 import io.github.onofrematheus.piano.core.execucao.ExecucaoSalva
 import io.github.onofrematheus.piano.core.execucao.RepositorioDeExecucoes
 import io.github.onofrematheus.piano.core.execucao.progressoDoMundo
@@ -19,7 +21,9 @@ import io.github.onofrematheus.piano.core.feedback.linhaDoAtraso
 import io.github.onofrematheus.piano.core.feedback.lerTextosDeFeedback
 import io.github.onofrematheus.piano.core.feedback.preparacao
 import io.github.onofrematheus.piano.core.feedback.relatorioDoModoEspera
+import io.github.onofrematheus.piano.core.feedback.volumeBaixo
 import io.github.onofrematheus.piano.core.feedback.repeticoesDoTrecho
+import io.github.onofrematheus.piano.core.metronomo.SaidaDeAudio
 import io.github.onofrematheus.piano.core.model.Exercicio
 import io.github.onofrematheus.piano.core.model.Fase
 import io.github.onofrematheus.piano.core.model.Modo
@@ -85,14 +89,19 @@ class Mundo(
         return textos.relatorioDoModoEspera(fase, progressao, salva, situacaoDepois, usouOPedal)
     }
 
-    /** A linha do atraso no Início e na tela Calibrar o atraso, pela [ultima] calibração salva. */
-    fun linhaDoAtraso(ultima: CalibracaoSalva?): String = textos.linhaDoAtraso(ultima)
+    /** A linha do atraso no Início e na tela Calibrar o atraso: a calibração que vale para a [saida] de agora, entre as [ultimas]. */
+    fun linhaDoAtraso(ultimas: Collection<CalibracaoSalva>, saida: SaidaDeAudio): String =
+        textos.linhaDoAtraso(ultimas, saida, progressao.calibracao)
 
     /** Os textos fixos da tela Calibrar o atraso. */
     fun textoDaCalibracao(): TextoDaCalibracao = textos.calibracao(progressao.calibracao)
 
-    /** Depois de uma calibração que não mediu: o atraso que continua valendo, se houver. */
-    fun continuaValendo(ultima: CalibracaoSalva?): String? = textos.continuaValendo(ultima)
+    /** O aviso de volume de mídia baixo antes de começar, ou `null`. */
+    fun volumeBaixo(volume: VolumeDeMidia): String? = textos.volumeBaixo(volume, progressao.calibracao)
+
+    /** Depois de uma calibração que não mediu: o atraso que continua valendo para a [saida] de agora, se houver. */
+    fun continuaValendo(ultimas: Collection<CalibracaoSalva>, saida: SaidaDeAudio): String? =
+        textos.continuaValendo(calibracaoQueVale(ultimas, saida))
 
     /** Uma calibração do atraso nova, com a regra do `progression.json`. */
     fun novaCalibracao(): TentativaDeCalibracao = TentativaDeCalibracao(progressao.calibracao, textos)

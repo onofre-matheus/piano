@@ -336,8 +336,8 @@ class ProgressaoTest {
                 "{ \"consolidar_apos_reprovadas_seguidas\": 3, \"duracao_maxima_da_execucao_min\": 10, " +
                     "\"mostrar_a_nota_apos_erradas\": 2, \"arredondar_volume_pct\": 5, \"ressincronizar_apos_passos\": 3, " +
                     "\"ressincronizar_ate_passos_perdidos\": 2, \"calibracao\": {\"bpm\": 60, \"tempos_por_compasso\": 2, " +
-                    "\"compassos_de_contagem\": 1, \"cliques\": 8, \"minimo_de_cliques_casados\": 6, \"dispersao_maxima_ms\": 30, " +
-                    "\"atraso_minimo_ms\": -100, \"atraso_maximo_ms\": 400}, \"fases\": [] }",
+                    "\"compassos_de_contagem\": 2, \"cliques\": 12, \"minimo_de_cliques_casados\": 9, \"dispersao_maxima_ms\": 30, " +
+                    "\"atraso_minimo_ms\": -80, \"atraso_maximo_ms\": 150, \"volume_minimo_pct\": 30}, \"fases\": [] }",
             ),
         )
     }
@@ -396,12 +396,13 @@ class ProgressaoTest {
             io.github.onofrematheus.piano.core.calibracao.RegraDeCalibracao(
                 bpm = 60,
                 temposPorCompasso = 2,
-                compassosDeContagem = 1,
-                cliques = 8,
-                minimoDeCliquesCasados = 6,
+                compassosDeContagem = 2,
+                cliques = 12,
+                minimoDeCliquesCasados = 9,
                 dispersaoMaximaMs = 30,
-                atrasoMinimoMs = -100,
-                atrasoMaximoMs = 400,
+                atrasoMinimoMs = -80,
+                atrasoMaximoMs = 150,
+                volumeMinimoPct = 30,
             ),
             progressao.calibracao,
         )
@@ -409,12 +410,16 @@ class ProgressaoTest {
 
     @Test
     fun `calibracao sem sentido ou faltando e recusada, com o campo`() {
-        val rapida = erroAoLer(progressaoCom("\"bpm\": 60,", "\"bpm\": 80,"))
+        val rapida = erroAoLer(progressaoCom("\"bpm\": 60,", "\"bpm\": 240,"))
         assertTrue("calibracao" in rapida && "meio intervalo" in rapida, rapida)
-        val minimo = erroAoLer(progressaoCom("\"minimo_de_cliques_casados\": 6", "\"minimo_de_cliques_casados\": 9"))
+        val minimo = erroAoLer(progressaoCom("\"minimo_de_cliques_casados\": 9", "\"minimo_de_cliques_casados\": 13"))
         assertTrue("calibracao" in minimo && "minimo_de_cliques_casados" in minimo, minimo)
-        val faixa = erroAoLer(progressaoCom("\"atraso_minimo_ms\": -100", "\"atraso_minimo_ms\": 500"))
+        val faixa = erroAoLer(progressaoCom("\"atraso_minimo_ms\": -80", "\"atraso_minimo_ms\": 500"))
         assertTrue("atraso_minimo_ms" in faixa, faixa)
+        val volume = erroAoLer(progressaoCom("\"volume_minimo_pct\": 30", "\"volume_minimo_pct\": 130"))
+        assertTrue("volume_minimo_pct" in volume, volume)
+        val semVolume = erroAoLer(progressaoCom(",\n    \"volume_minimo_pct\": 30", ""))
+        assertTrue("volume_minimo_pct" in semVolume, semVolume)
         val semBloco = erroAoLer(textoDaProgressao.replace(Regex("""\s*"calibracao": \{[^}]*\},"""), ""))
         assertTrue("calibracao" in semBloco, semBloco)
     }

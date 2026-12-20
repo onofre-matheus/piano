@@ -43,10 +43,10 @@ class CalibracaoSintetica(val regra: RegraDeCalibracao = REGRA_DA_CALIBRACAO, va
     )
 
     companion object {
-        /** Um aluno que toca junto, com a variação de quem toca no tempo: alguns ms para cá e para lá. */
-        val RUIDO_DE_QUEM_TOCA_JUNTO = listOf(3.0, -2.0, 1.0, -4.0, 2.0, 0.0, -1.0, 4.0)
+        /** Um aluno que toca junto, com a variação de quem toca no tempo: alguns ms para cá e para lá (um por clique). */
+        val RUIDO_DE_QUEM_TOCA_JUNTO = listOf(3.0, -2.0, 1.0, -4.0, 2.0, 0.0, -1.0, 4.0, -3.0, 2.0, -1.0, 1.0)
 
         /** Um aluno que não segue os cliques: até 90 ms para cá e para lá. */
-        val RUIDO_ESPALHADO = listOf(60.0, -70.0, 10.0, 90.0, -40.0, 80.0, -90.0, 30.0)
+        val RUIDO_ESPALHADO = listOf(60.0, -70.0, 10.0, 90.0, -40.0, 80.0, -90.0, 30.0, -60.0, 70.0, -10.0, 40.0)
     }
 }

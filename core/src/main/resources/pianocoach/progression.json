@@ -8,12 +8,13 @@
   "calibracao": {
     "bpm": 60,
     "tempos_por_compasso": 2,
-    "compassos_de_contagem": 1,
-    "cliques": 8,
-    "minimo_de_cliques_casados": 6,
+    "compassos_de_contagem": 2,
+    "cliques": 12,
+    "minimo_de_cliques_casados": 9,
     "dispersao_maxima_ms": 30,
-    "atraso_minimo_ms": -100,
-    "atraso_maximo_ms": 400
+    "atraso_minimo_ms": -80,
+    "atraso_maximo_ms": 150,
+    "volume_minimo_pct": 30
   },
   "fases": [
     {

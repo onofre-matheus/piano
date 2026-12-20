@@ -35,7 +35,8 @@ enum class Texto(val chave: String, vararg marcadores: String) {
     TODAS_CONCLUIDAS("inicio.todas_concluidas", "ultima"),
     ATRASO_CALIBRADO("inicio.atraso_calibrado", "ms", "saida"),
     ATRASO_CALIBRADO_SEM_SAIDA("inicio.atraso_calibrado_sem_saida", "ms"),
-    ATRASO_NAO_CALIBRADO("inicio.atraso_nao_calibrado"),
+    ATRASO_NAO_CALIBRADO("inicio.atraso_nao_calibrado", "segundos"),
+    ATRASO_NAO_CALIBRADO_NESTA_SAIDA("inicio.atraso_nao_calibrado_nesta_saida", "saida"),
 
     APROVADAS_SEGUIDAS("progresso.aprovadas_seguidas", "aprovadas", "exigidas"),
     FALTA_UMA("progresso.falta_uma", "aprovadas", "exigidas"),
@@ -92,6 +93,8 @@ enum class Texto(val chave: String, vararg marcadores: String) {
     // Calibrar o atraso (docs/decisoes/0008-metronomo-e-calibracao.md).
     CALIBRACAO_PARA_QUE("calibracao.para_que"),
     CALIBRACAO_COMO("calibracao.como", "contagem", "cliques", "segundos"),
+    CALIBRACAO_VOLUME("calibracao.volume"),
+    CALIBRACAO_VOLUME_BAIXO("calibracao.volume_baixo"),
     CALIBRACAO_BLUETOOTH("calibracao.bluetooth"),
     CALIBRACAO_CONTAGEM("calibracao.contagem"),
     CALIBRACAO_CLIQUES("calibracao.cliques"),
@@ -114,9 +117,11 @@ enum class Texto(val chave: String, vararg marcadores: String) {
     CALIBRACAO_ADIANTADO_DEMAIS("calibracao.adiantado_demais", "ms"),
     CALIBRACAO_PIANO_DESCONECTOU("calibracao.piano_desconectou"),
     CALIBRACAO_SOM_FALHOU("calibracao.som_falhou"),
+    CALIBRACAO_SAIDA_MUDOU("calibracao.saida_mudou"),
     CALIBRACAO_NAO_GUARDOU("calibracao.nao_guardou"),
     CALIBRACAO_PAROU("calibracao.parou"),
-    CALIBRACAO_CONTINUA_VALENDO("calibracao.continua_valendo", "ms"),
+    CALIBRACAO_CONTINUA_VALENDO("calibracao.continua_valendo", "ms", "saida"),
+    CALIBRACAO_CONTINUA_VALENDO_SEM_SAIDA("calibracao.continua_valendo_sem_saida", "ms"),
     ;
 
     val marcadores: Set<String> = marcadores.toSet()

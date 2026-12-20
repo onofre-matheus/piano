@@ -1,7 +1,10 @@
 package io.github.onofrematheus.piano.core.calibracao
 
 import io.github.onofrematheus.piano.core.metronomo.GradeDoMetronomo
+import io.github.onofrematheus.piano.core.metronomo.MotorDoMetronomo
+import io.github.onofrematheus.piano.core.metronomo.SaidaDeAudio
 import kotlin.math.abs
+import kotlin.math.ceil
 
 /**
  * Os números da calibração do atraso, do bloco `calibracao` do `progression.json`
@@ -12,6 +15,8 @@ import kotlin.math.abs
  * dispersão (desvio absoluto mediano) até [dispersaoMaximaMs] e atraso entre [atrasoMinimoMs] e
  * [atrasoMaximoMs]. Meio intervalo entre cliques tem de ser maior que o maior atraso aceito, para
  * cá e para lá: senão a tecla de um clique cairia na janela do seguinte.
+ *
+ * Antes de começar: o volume de mídia abaixo de [volumeMinimoPct] % do máximo ganha um aviso ([volumeBaixo]).
  */
 data class RegraDeCalibracao(
     val bpm: Int,
@@ -22,6 +27,7 @@ data class RegraDeCalibracao(
     val dispersaoMaximaMs: Int,
     val atrasoMinimoMs: Int,
     val atrasoMaximoMs: Int,
+    val volumeMinimoPct: Int,
 ) {
     init {
         require(bpm in GradeDoMetronomo.BPM_MINIMO..GradeDoMetronomo.BPM_MAXIMO) {
@@ -37,6 +43,7 @@ data class RegraDeCalibracao(
         require(atrasoMinimoMs < atrasoMaximoMs) {
             "atraso_minimo_ms ($atrasoMinimoMs) deve ser menor que atraso_maximo_ms ($atrasoMaximoMs)"
         }
+        require(volumeMinimoPct in 0..100) { "volume_minimo_pct deve estar entre 0 e 100: $volumeMinimoPct" }
         val meioIntervaloMs = MS_POR_MINUTO / bpm / 2
         require(atrasoMaximoMs < meioIntervaloMs && -atrasoMinimoMs < meioIntervaloMs) {
             "a $bpm BPM, meio intervalo entre cliques ($meioIntervaloMs ms) tem de ser maior que o atraso aceito, " +
@@ -51,9 +58,32 @@ data class RegraDeCalibracao(
     val atrasoMinimoNs: Long get() = atrasoMinimoMs * NS_POR_MS
     val atrasoMaximoNs: Long get() = atrasoMaximoMs * NS_POR_MS
 
+    /**
+     * Quanto dura a calibração, do Começar até a tela mostrar o resultado, em segundos inteiros
+     * arredondados para cima: o silêncio antes do primeiro clique, os cliques e o meio intervalo
+     * depois do último (para a tecla dele chegar).
+     */
+    fun duracaoS(): Int {
+        val grade = grade()
+        val ultimoNs = grade.nsDoTempo(grade.totalDeTempos - 1)
+        return ceil(MotorDoMetronomo.SILENCIO_ANTES_S + (ultimoNs + grade.intervaloNs / 2) / NS_POR_S).toInt()
+    }
+
+    /** O volume de mídia está abaixo do mínimo para ouvir bem os cliques com o piano soando. */
+    fun volumeBaixo(volume: VolumeDeMidia): Boolean = volume.atual.toLong() * 100 < volumeMinimoPct.toLong() * volume.maximo
+
     private companion object {
         const val CLIQUES_MAXIMO = 64
         const val MS_POR_MINUTO = 60_000
+        const val NS_POR_S = 1_000_000_000.0
+    }
+}
+
+/** O volume de mídia do celular: [atual] de 0 a [maximo] (os passos do botão de volume). */
+data class VolumeDeMidia(val atual: Int, val maximo: Int) {
+    init {
+        require(maximo >= 1) { "volume máximo inválido: $maximo" }
+        require(atual in 0..maximo) { "volume fora de 0 a $maximo: $atual" }
     }
 }
 
@@ -64,6 +94,9 @@ data class RegraDeCalibracao(
  * - [cliquesNs]: o instante em que cada clique da grade soou, na ordem (contagem primeiro), ou
  *   `null` se o celular não informou.
  * - [toquesNs]: o instante de cada tecla abaixada (nota ligada), na ordem em que chegaram.
+ * - Diagnóstico do som: [saltosDoRelogio] (quantas vezes o relógio do áudio adotou um salto) e a
+ *   saída do som quando o primeiro clique foi confirmado ([saidaNoInicio], `null` se nenhum foi) e
+ *   no fim ([saidaNoFim]). Se as duas são conhecidas e diferentes, a saída mudou no meio.
  *
  * Todos no mesmo relógio: ao medir, o de `System.nanoTime()`; lida do banco, a medição vem com os
  * instantes relativos ao primeiro clique com instante ([relativa]). Só as diferenças importam.
@@ -74,6 +107,9 @@ data class MedicaoDaCalibracao(
     val temposDeContagem: Int,
     val cliquesNs: List<Long?>,
     val toquesNs: List<Long>,
+    val saltosDoRelogio: Int = 0,
+    val saidaNoInicio: SaidaDeAudio? = null,
+    val saidaNoFim: SaidaDeAudio = SaidaDeAudio.DESCONHECIDA,
 ) {
     init {
         require(bpm in GradeDoMetronomo.BPM_MINIMO..GradeDoMetronomo.BPM_MAXIMO) { "bpm inválido: $bpm" }
@@ -81,18 +117,41 @@ data class MedicaoDaCalibracao(
         require(temposDeContagem in 0 until cliquesNs.size) {
             "a contagem ($temposDeContagem) tem de deixar cliques para tocar junto (${cliquesNs.size} no total)"
         }
-        val conhecidos = cliquesNs.filterNotNull()
-        require(conhecidos.zipWithNext().all { (a, b) -> b > a }) { "os instantes dos cliques têm de avançar" }
+        require(instantesAvancam(cliquesNs)) { "os instantes dos cliques têm de avançar" }
+        require(saltosDoRelogio >= 0) { "saltos do relógio negativos: $saltosDoRelogio" }
     }
 
     /** Os cliques depois da contagem (os de tocar junto). */
     val cliquesAvaliados: Int get() = cliquesNs.size - temposDeContagem
+
+    /** Quantos cliques (contagem incluída) têm o instante em que soaram. */
+    val cliquesComInstante: Int get() = cliquesNs.count { it != null }
+
+    /** A saída do som mudou entre o primeiro clique confirmado e o fim (as duas conhecidas e diferentes). */
+    val saidaMudou: Boolean
+        get() = saidaNoInicio != null && saidaNoInicio != SaidaDeAudio.DESCONHECIDA &&
+            saidaNoFim != SaidaDeAudio.DESCONHECIDA && saidaNoInicio != saidaNoFim
 
     /** A mesma medição com os instantes relativos ao primeiro clique com instante (ou como está, se não houver nenhum). */
     fun relativa(): MedicaoDaCalibracao {
         val origem = cliquesNs.firstOrNull { it != null } ?: return this
         return copy(cliquesNs = cliquesNs.map { it?.minus(origem) }, toquesNs = toquesNs.map { it - origem })
     }
+}
+
+/**
+ * Os instantes conhecidos (os que não são `null`) avançam, um depois do outro. Uma medição cujos
+ * cliques não avançam é impossível: quem recebe instantes do metrônomo confere isto antes de montar a
+ * [MedicaoDaCalibracao] e trata como "sem horário do som", em vez de deixar o app fechar.
+ */
+fun instantesAvancam(cliquesNs: List<Long?>): Boolean {
+    var anterior: Long? = null
+    for (instante in cliquesNs) {
+        if (instante == null) continue
+        if (anterior != null && instante <= anterior) return false
+        anterior = instante
+    }
+    return true
 }
 
 /** O resultado de [calibrar]. */
@@ -119,10 +178,13 @@ sealed interface MotivoDaRecusa {
     data class AtrasoGrandeDemais(val atrasoNs: Long, val maximoNs: Long) : MotivoDaRecusa
 
     data class AdiantadoDemais(val atrasoNs: Long, val minimoNs: Long) : MotivoDaRecusa
+
+    /** A saída do som mudou no meio (o fone ou a caixa Bluetooth conectou ou desconectou). */
+    data object SaidaMudou : MotivoDaRecusa
 }
 
 /** A versão das regras de [calibrar]: suba sempre que a mesma medição passar a dar outro resultado. */
-const val VERSAO_DAS_REGRAS_DA_CALIBRACAO = 1
+const val VERSAO_DAS_REGRAS_DA_CALIBRACAO = 2
 
 /**
  * O atraso a partir da [medicao], pelos limites da [regra] (docs/decisoes/0008-metronomo-e-calibracao.md, §5):
@@ -133,10 +195,12 @@ const val VERSAO_DAS_REGRAS_DA_CALIBRACAO = 1
  *    estimativa (uma tecla a mais, um acorde ou um repique não mudam o resultado).
  * 3. Atraso: a mediana dos desvios que ficaram; dispersão: o desvio absoluto mediano em volta dele.
  *
- * Recusa, nesta ordem: instantes de cliques de menos (o celular não informou), cliques com tecla de
- * menos, dispersão acima do máximo, atraso acima do máximo ou abaixo do mínimo.
+ * Recusa, nesta ordem: a saída do som mudou no meio, instantes de cliques de menos (o celular não
+ * informou), cliques com tecla de menos, dispersão acima do máximo, atraso acima do máximo ou abaixo
+ * do mínimo.
  */
 fun calibrar(medicao: MedicaoDaCalibracao, regra: RegraDeCalibracao): ResultadoDaCalibracao {
+    if (medicao.saidaMudou) return ResultadoDaCalibracao.Recusada(MotivoDaRecusa.SaidaMudou)
     val avaliados = medicao.temposDeContagem until medicao.cliquesNs.size
     val comHorario = avaliados.count { medicao.cliquesNs[it] != null }
     if (comHorario < regra.minimoDeCliquesCasados) {
