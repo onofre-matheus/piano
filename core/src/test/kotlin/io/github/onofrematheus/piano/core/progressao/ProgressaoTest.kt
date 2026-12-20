@@ -335,7 +335,9 @@ class ProgressaoTest {
             "nenhuma fase" in erroAoLer(
                 "{ \"consolidar_apos_reprovadas_seguidas\": 3, \"duracao_maxima_da_execucao_min\": 10, " +
                     "\"mostrar_a_nota_apos_erradas\": 2, \"arredondar_volume_pct\": 5, \"ressincronizar_apos_passos\": 3, " +
-                    "\"ressincronizar_ate_passos_perdidos\": 2, \"fases\": [] }",
+                    "\"ressincronizar_ate_passos_perdidos\": 2, \"calibracao\": {\"bpm\": 60, \"tempos_por_compasso\": 2, " +
+                    "\"compassos_de_contagem\": 1, \"cliques\": 8, \"minimo_de_cliques_casados\": 6, \"dispersao_maxima_ms\": 30, " +
+                    "\"atraso_minimo_ms\": -100, \"atraso_maximo_ms\": 400}, \"fases\": [] }",
             ),
         )
     }
@@ -386,5 +388,34 @@ class ProgressaoTest {
         assertEquals(61, progressao.fase(3).acertosParaAprovar(64), "95% de 64 é 60,8")
         assertEquals(24, fase1.copy(aprovacao = fase1.aprovacao.copy(acertoPrimeiraMinimo = 0.75)).acertosParaAprovar(32), "exato")
         assertEquals(1, fase1.acertosParaAprovar(1))
+    }
+
+    @Test
+    fun `a calibracao do atraso vem do bloco calibracao`() {
+        assertEquals(
+            io.github.onofrematheus.piano.core.calibracao.RegraDeCalibracao(
+                bpm = 60,
+                temposPorCompasso = 2,
+                compassosDeContagem = 1,
+                cliques = 8,
+                minimoDeCliquesCasados = 6,
+                dispersaoMaximaMs = 30,
+                atrasoMinimoMs = -100,
+                atrasoMaximoMs = 400,
+            ),
+            progressao.calibracao,
+        )
+    }
+
+    @Test
+    fun `calibracao sem sentido ou faltando e recusada, com o campo`() {
+        val rapida = erroAoLer(progressaoCom("\"bpm\": 60,", "\"bpm\": 80,"))
+        assertTrue("calibracao" in rapida && "meio intervalo" in rapida, rapida)
+        val minimo = erroAoLer(progressaoCom("\"minimo_de_cliques_casados\": 6", "\"minimo_de_cliques_casados\": 9"))
+        assertTrue("calibracao" in minimo && "minimo_de_cliques_casados" in minimo, minimo)
+        val faixa = erroAoLer(progressaoCom("\"atraso_minimo_ms\": -100", "\"atraso_minimo_ms\": 500"))
+        assertTrue("atraso_minimo_ms" in faixa, faixa)
+        val semBloco = erroAoLer(textoDaProgressao.replace(Regex("""\s*"calibracao": \{[^}]*\},"""), ""))
+        assertTrue("calibracao" in semBloco, semBloco)
     }
 }

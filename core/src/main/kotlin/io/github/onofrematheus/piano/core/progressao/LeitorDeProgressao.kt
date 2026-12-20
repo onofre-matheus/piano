@@ -1,6 +1,7 @@
 package io.github.onofrematheus.piano.core.progressao
 
 import io.github.onofrematheus.piano.core.alinhamento.RegraDeRessincronia
+import io.github.onofrematheus.piano.core.calibracao.RegraDeCalibracao
 import io.github.onofrematheus.piano.core.dados.lerDados
 import io.github.onofrematheus.piano.core.dados.noCampo
 import io.github.onofrematheus.piano.core.model.DadosInvalidosException
@@ -29,6 +30,11 @@ import kotlinx.serialization.Serializable
  * - `ressincronizar_apos_passos` e `ressincronizar_ate_passos_perdidos`: no modo espera, depois de uma
  *   tecla errada, o app acompanha o aluno que segue tocando tantos passos seguidos do trecho,
  *   começando até tantos passos adiante (os dois pelo menos 1; docs/decisoes/0004-alinhamento-modo-espera.md).
+ *
+ * Depois, o bloco `calibracao` (a calibração do atraso, docs/decisoes/0008-metronomo-e-calibracao.md):
+ * `bpm`, `tempos_por_compasso`, `compassos_de_contagem` e `cliques` (a grade: contagem e depois os
+ * cliques para tocar junto), `minimo_de_cliques_casados`, `dispersao_maxima_ms`, `atraso_minimo_ms` e
+ * `atraso_maximo_ms` (ver [RegraDeCalibracao]).
  *
  * Formato de cada fase: `numero`, `nome`, `trecho` (`{"tipo": "primeiro_grupo", "repeticoes": 4}`,
  * `{"tipo": "subida"}` ou `{"tipo": "completo"}`), `maos` (`direita`, `esquerda` ou `juntas`),
@@ -77,6 +83,20 @@ fun lerProgressao(json: String): Progressao =
                     lido.ressincronizarAtePassosPerdidos
                 },
             ),
+            calibracao = noCampo("calibracao") {
+                with(lido.calibracao) {
+                    RegraDeCalibracao(
+                        bpm = bpm,
+                        temposPorCompasso = temposPorCompasso,
+                        compassosDeContagem = compassosDeContagem,
+                        cliques = cliques,
+                        minimoDeCliquesCasados = minimoDeCliquesCasados,
+                        dispersaoMaximaMs = dispersaoMaximaMs,
+                        atrasoMinimoMs = atrasoMinimoMs,
+                        atrasoMaximoMs = atrasoMaximoMs,
+                    )
+                }
+            },
         )
     }
 
@@ -88,7 +108,20 @@ private class ProgressaoJson(
     @SerialName("arredondar_volume_pct") val arredondarVolumePct: Int,
     @SerialName("ressincronizar_apos_passos") val ressincronizarAposPassos: Int,
     @SerialName("ressincronizar_ate_passos_perdidos") val ressincronizarAtePassosPerdidos: Int,
+    val calibracao: CalibracaoJson,
     val fases: List<FaseJson>,
+)
+
+@Serializable
+private class CalibracaoJson(
+    val bpm: Int,
+    @SerialName("tempos_por_compasso") val temposPorCompasso: Int,
+    @SerialName("compassos_de_contagem") val compassosDeContagem: Int,
+    val cliques: Int,
+    @SerialName("minimo_de_cliques_casados") val minimoDeCliquesCasados: Int,
+    @SerialName("dispersao_maxima_ms") val dispersaoMaximaMs: Int,
+    @SerialName("atraso_minimo_ms") val atrasoMinimoMs: Int,
+    @SerialName("atraso_maximo_ms") val atrasoMaximoMs: Int,
 )
 
 @Serializable

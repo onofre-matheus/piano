@@ -33,6 +33,9 @@ enum class Texto(val chave: String, vararg marcadores: String) {
 
     MUNDO("inicio.mundo", "mundo", "titulo"),
     TODAS_CONCLUIDAS("inicio.todas_concluidas", "ultima"),
+    ATRASO_CALIBRADO("inicio.atraso_calibrado", "ms", "saida"),
+    ATRASO_CALIBRADO_SEM_SAIDA("inicio.atraso_calibrado_sem_saida", "ms"),
+    ATRASO_NAO_CALIBRADO("inicio.atraso_nao_calibrado"),
 
     APROVADAS_SEGUIDAS("progresso.aprovadas_seguidas", "aprovadas", "exigidas"),
     FALTA_UMA("progresso.falta_uma", "aprovadas", "exigidas"),
@@ -85,6 +88,35 @@ enum class Texto(val chave: String, vararg marcadores: String) {
     REPETICOES("relatorio.repeticoes"),
     CONSOLIDAR_MAOS_JUNTAS("relatorio.consolidar_maos_juntas", "mao"),
     CONSOLIDAR_UMA_MAO("relatorio.consolidar_uma_mao"),
+
+    // Calibrar o atraso (docs/decisoes/0008-metronomo-e-calibracao.md).
+    CALIBRACAO_PARA_QUE("calibracao.para_que"),
+    CALIBRACAO_COMO("calibracao.como", "contagem", "cliques", "segundos"),
+    CALIBRACAO_BLUETOOTH("calibracao.bluetooth"),
+    CALIBRACAO_CONTAGEM("calibracao.contagem"),
+    CALIBRACAO_CLIQUES("calibracao.cliques"),
+    CALIBRACAO_DURANTE("calibracao.durante"),
+    CALIBRACAO_ATRASO("calibracao.atraso", "ms"),
+    CALIBRACAO_ATRASO_ANTES("calibracao.atraso_antes", "ms"),
+    CALIBRACAO_SAIDA("calibracao.saida", "saida"),
+    CALIBRACAO_VARIACAO("calibracao.variacao", "ms", "maxima"),
+    CALIBRACAO_GUARDADO("calibracao.guardado"),
+    SAIDA_ALTO_FALANTE("calibracao.saida_alto_falante"),
+    SAIDA_FONE_COM_FIO("calibracao.saida_fone_com_fio"),
+    SAIDA_BLUETOOTH("calibracao.saida_bluetooth"),
+    SAIDA_USB("calibracao.saida_usb"),
+    SAIDA_OUTRA("calibracao.saida_outra"),
+    CALIBRACAO_NAO_MEDIU("calibracao.nao_mediu"),
+    CALIBRACAO_SEM_HORARIO_DO_SOM("calibracao.sem_horario_do_som"),
+    CALIBRACAO_POUCAS_TECLAS("calibracao.poucas_teclas", "casados", "cliques", "minimo"),
+    CALIBRACAO_ESPALHADO("calibracao.espalhado", "variacao", "maxima"),
+    CALIBRACAO_ATRASO_GRANDE_DEMAIS("calibracao.atraso_grande_demais", "ms"),
+    CALIBRACAO_ADIANTADO_DEMAIS("calibracao.adiantado_demais", "ms"),
+    CALIBRACAO_PIANO_DESCONECTOU("calibracao.piano_desconectou"),
+    CALIBRACAO_SOM_FALHOU("calibracao.som_falhou"),
+    CALIBRACAO_NAO_GUARDOU("calibracao.nao_guardou"),
+    CALIBRACAO_PAROU("calibracao.parou"),
+    CALIBRACAO_CONTINUA_VALENDO("calibracao.continua_valendo", "ms"),
     ;
 
     val marcadores: Set<String> = marcadores.toSet()

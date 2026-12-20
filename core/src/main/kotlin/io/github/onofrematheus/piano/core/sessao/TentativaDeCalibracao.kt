@@ -1,0 +1,106 @@
+package io.github.onofrematheus.piano.core.sessao
+
+import io.github.onofrematheus.piano.core.calibracao.Calibracao
+import io.github.onofrematheus.piano.core.calibracao.MedicaoDaCalibracao
+import io.github.onofrematheus.piano.core.calibracao.RegraDeCalibracao
+import io.github.onofrematheus.piano.core.calibracao.ResultadoDaCalibracao
+import io.github.onofrematheus.piano.core.calibracao.VERSAO_DAS_REGRAS_DA_CALIBRACAO
+import io.github.onofrematheus.piano.core.calibracao.calibrar
+import io.github.onofrematheus.piano.core.feedback.Texto
+import io.github.onofrematheus.piano.core.feedback.TextoDoAtrasoMedido
+import io.github.onofrematheus.piano.core.feedback.TextosDeFeedback
+import io.github.onofrematheus.piano.core.feedback.atrasoMedido
+import io.github.onofrematheus.piano.core.feedback.faseDaCalibracao
+import io.github.onofrematheus.piano.core.feedback.motivoDaRecusa
+import io.github.onofrematheus.piano.core.metronomo.EstadoDoMetronomo
+import io.github.onofrematheus.piano.core.metronomo.FaseDoMetronomo
+import io.github.onofrematheus.piano.core.metronomo.GradeDoMetronomo
+import io.github.onofrematheus.piano.core.metronomo.SaidaDeAudio
+import io.github.onofrematheus.piano.core.midi.MidiEvent
+
+/** Em que pé está uma [TentativaDeCalibracao], com os textos da tela prontos. */
+sealed interface EstadoDaCalibracao {
+
+    /** O metrônomo está tocando. [fase]: "Contagem: só ouça." ou "Agora toque junto com cada clique." */
+    data class Ouvindo(val fase: String) : EstadoDaCalibracao
+
+    /** Mediu: falta só salvar ([TentativaDeCalibracao.paraSalvar]). */
+    data class Medida(val texto: TextoDoAtrasoMedido) : EstadoDaCalibracao
+
+    /** Não mediu: o [motivo], com o que fazer (as teclas, o som, o piano desconectado). */
+    data class NaoMedida(val motivo: String) : EstadoDaCalibracao
+}
+
+/**
+ * Uma calibração do atraso, do Começar ao resultado (docs/decisoes/0008-metronomo-e-calibracao.md):
+ * o metrônomo toca a [grade]; o `:app` passa as teclas ([receber]), o que o metrônomo informa
+ * ([metronomo]) e a desconexão do piano ([pianoDesconectou]). No fim, [calibrar] decide; a aceita
+ * fica em [paraSalvar]. Depois de medida ou não medida, nada mais muda.
+ *
+ * Só a thread da interface a usa.
+ */
+class TentativaDeCalibracao(val regra: RegraDeCalibracao, private val textos: TextosDeFeedback) {
+
+    val grade: GradeDoMetronomo = regra.grade()
+
+    private val toques = mutableListOf<Long>()
+
+    var estado: EstadoDaCalibracao = EstadoDaCalibracao.Ouvindo(textos.faseDaCalibracao(FaseDoMetronomo.CONTAGEM))
+        private set
+
+    /** A calibração aceita, para salvar (só falta a data e a versão do app); `null` até medir. */
+    var paraSalvar: CalibracaoParaSalvar? = null
+        private set
+
+    /** Um evento do piano: só as notas ligadas contam como toque, e só enquanto o metrônomo toca. */
+    fun receber(evento: MidiEvent) {
+        if (estado is EstadoDaCalibracao.Ouvindo && evento is MidiEvent.NotaLigada) toques += evento.instanteNs
+    }
+
+    fun metronomo(novo: EstadoDoMetronomo) {
+        if (estado !is EstadoDaCalibracao.Ouvindo) return
+        when (novo) {
+            EstadoDoMetronomo.Contagem -> estado = EstadoDaCalibracao.Ouvindo(textos.faseDaCalibracao(FaseDoMetronomo.CONTAGEM))
+            EstadoDoMetronomo.Avaliados -> estado = EstadoDaCalibracao.Ouvindo(textos.faseDaCalibracao(FaseDoMetronomo.AVALIADOS))
+            is EstadoDoMetronomo.Terminou -> terminar(novo)
+            EstadoDoMetronomo.Falhou -> estado = EstadoDaCalibracao.NaoMedida(textos.formatar(Texto.CALIBRACAO_SOM_FALHOU))
+        }
+    }
+
+    fun pianoDesconectou() {
+        if (estado is EstadoDaCalibracao.Ouvindo) {
+            estado = EstadoDaCalibracao.NaoMedida(textos.formatar(Texto.CALIBRACAO_PIANO_DESCONECTOU))
+        }
+    }
+
+    private fun terminar(fim: EstadoDoMetronomo.Terminou) {
+        val medicao = MedicaoDaCalibracao(grade.bpm, grade.temposPorCompasso, grade.temposDeContagem, fim.instantesNs, toques.toList())
+        estado = when (val resultado = calibrar(medicao, regra)) {
+            is ResultadoDaCalibracao.Aceita -> {
+                paraSalvar = CalibracaoParaSalvar(resultado, fim.saida, medicao)
+                EstadoDaCalibracao.Medida(textos.atrasoMedido(resultado, fim.saida, regra))
+            }
+            is ResultadoDaCalibracao.Recusada -> EstadoDaCalibracao.NaoMedida(textos.motivoDaRecusa(resultado.motivo))
+        }
+    }
+}
+
+/** Uma calibração aceita, à espera da data e da versão do app para virar uma [Calibracao]. */
+class CalibracaoParaSalvar(
+    val resultado: ResultadoDaCalibracao.Aceita,
+    val saida: SaidaDeAudio,
+    val medicao: MedicaoDaCalibracao,
+) {
+    /** [inicioEpochMs]: o relógio de parede no Começar (só a data). */
+    fun calibracao(inicioEpochMs: Long, versaoDoApp: String): Calibracao = Calibracao(
+        inicioEpochMs = inicioEpochMs,
+        atrasoNs = resultado.atrasoNs,
+        dispersaoNs = resultado.dispersaoNs,
+        cliquesCasados = resultado.casados,
+        cliques = resultado.cliques,
+        saida = saida,
+        versaoDoApp = versaoDoApp,
+        versaoDasRegras = VERSAO_DAS_REGRAS_DA_CALIBRACAO,
+        medicao = medicao.relativa(),
+    )
+}

@@ -1,16 +1,21 @@
 package io.github.onofrematheus.piano.core.sessao
 
 import io.github.onofrematheus.piano.core.Recursos
+import io.github.onofrematheus.piano.core.calibracao.CalibracaoSalva
 import io.github.onofrematheus.piano.core.execucao.ExecucaoSalva
 import io.github.onofrematheus.piano.core.execucao.RepositorioDeExecucoes
 import io.github.onofrematheus.piano.core.execucao.progressoDoMundo
 import io.github.onofrematheus.piano.core.exercicios.gerarNotas
 import io.github.onofrematheus.piano.core.exercicios.lerExercicio
 import io.github.onofrematheus.piano.core.feedback.Relatorio
+import io.github.onofrematheus.piano.core.feedback.TextoDaCalibracao
 import io.github.onofrematheus.piano.core.feedback.TextoDaPreparacao
 import io.github.onofrematheus.piano.core.feedback.TextoDoInicio
 import io.github.onofrematheus.piano.core.feedback.TextosDeFeedback
+import io.github.onofrematheus.piano.core.feedback.calibracao
+import io.github.onofrematheus.piano.core.feedback.continuaValendo
 import io.github.onofrematheus.piano.core.feedback.inicio
+import io.github.onofrematheus.piano.core.feedback.linhaDoAtraso
 import io.github.onofrematheus.piano.core.feedback.lerTextosDeFeedback
 import io.github.onofrematheus.piano.core.feedback.preparacao
 import io.github.onofrematheus.piano.core.feedback.relatorioDoModoEspera
@@ -79,6 +84,18 @@ class Mundo(
         val fase = progressao.fase(salva.fase)
         return textos.relatorioDoModoEspera(fase, progressao, salva, situacaoDepois, usouOPedal)
     }
+
+    /** A linha do atraso no Início e na tela Calibrar o atraso, pela [ultima] calibração salva. */
+    fun linhaDoAtraso(ultima: CalibracaoSalva?): String = textos.linhaDoAtraso(ultima)
+
+    /** Os textos fixos da tela Calibrar o atraso. */
+    fun textoDaCalibracao(): TextoDaCalibracao = textos.calibracao(progressao.calibracao)
+
+    /** Depois de uma calibração que não mediu: o atraso que continua valendo, se houver. */
+    fun continuaValendo(ultima: CalibracaoSalva?): String? = textos.continuaValendo(ultima)
+
+    /** Uma calibração do atraso nova, com a regra do `progression.json`. */
+    fun novaCalibracao(): TentativaDeCalibracao = TentativaDeCalibracao(progressao.calibracao, textos)
 
     companion object {
         /** O mundo 1, Hanon nº 1, dos arquivos que vêm no `:core`. Faz IO: no app, fora da main thread. */

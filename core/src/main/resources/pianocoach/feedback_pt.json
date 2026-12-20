@@ -22,7 +22,10 @@
   },
   "inicio": {
     "mundo": "Mundo {mundo} · {titulo}",
-    "todas_concluidas": "Fases 1 a {ultima} concluídas. As próximas fases chegam numa versão futura; até lá, uma revisão curta por dia basta."
+    "todas_concluidas": "Fases 1 a {ultima} concluídas. As próximas fases chegam numa versão futura; até lá, uma revisão curta por dia basta.",
+    "atraso_calibrado": "Atraso calibrado: {ms} ms ({saida}).",
+    "atraso_calibrado_sem_saida": "Atraso calibrado: {ms} ms.",
+    "atraso_nao_calibrado": "Atraso ainda não calibrado."
   },
   "progresso": {
     "aprovadas_seguidas": "Aprovadas seguidas: {aprovadas} de {exigidas}",
@@ -79,5 +82,34 @@
     "repeticoes": "Algumas notas foram tocadas de novo depois de certas. Não precisa: siga em frente mesmo que a nota saia fraca.",
     "consolidar_maos_juntas": "Vamos consolidar: solte as mãos e respire. Antes de tocar em De novo, toque o trecho uma vez só com a mão {mao}, bem devagar, por conta própria. Depois volte às duas.",
     "consolidar_uma_mao": "Vamos consolidar: tire a mão do teclado, solte o braço e respire. Depois leia o trecho no livro dizendo o nome de cada nota e toque bem devagar: o app espera."
+  },
+  "calibracao": {
+    "para_que": "O som do celular sai com um pequeno atraso, e o piano leva um instante para avisar o app. Medindo esse atraso, o app sabe se você tocou no tempo do metrônomo.",
+    "como": "Ao tocar em Começar, o metrônomo dá {contagem} cliques de contagem: só ouça. Depois vêm mais {cliques}: toque qualquer tecla do piano junto com cada um, no tempo, como se tocasse com o metrônomo. Leva cerca de {segundos} segundos.",
+    "bluetooth": "Com fone ou caixa Bluetooth, o atraso é maior e muda de um aparelho para outro. Sempre que trocar de fone, caixa ou alto-falante, calibre de novo.",
+    "contagem": "Contagem: só ouça.",
+    "cliques": "Agora toque junto com cada clique.",
+    "durante": "Qualquer tecla serve, uma vez a cada clique, até o último.",
+    "atraso": "Atraso do seu celular: {ms} ms.",
+    "atraso_antes": "Atraso do seu celular: quase nenhum. Você tocou, em média, {ms} ms antes dos cliques; o app vai levar isso em conta.",
+    "saida": "Saída do som: {saida}.",
+    "variacao": "Variação dos seus toques: {ms} ms (o app aceita até {maxima} ms).",
+    "guardado": "Guardado. O app vai descontar esse atraso nas fases com metrônomo.",
+    "saida_alto_falante": "alto-falante do celular",
+    "saida_fone_com_fio": "fone ou caixa com fio",
+    "saida_bluetooth": "fone ou caixa Bluetooth",
+    "saida_usb": "som pelo cabo USB, talvez o próprio piano",
+    "saida_outra": "outra saída de som",
+    "nao_mediu": "Não foi possível medir o atraso.",
+    "sem_horario_do_som": "O celular não informou quando os cliques tocaram, então não dá para medir. Se estiver com fone ou caixa Bluetooth, tente com o alto-falante do celular.",
+    "poucas_teclas": "Só {casados} dos {cliques} cliques tiveram uma tecla junto, e o app precisa de pelo menos {minimo}. Toque uma tecla a cada clique, do primeiro ao último.",
+    "espalhado": "Os toques variaram demais em volta dos cliques ({variacao} ms; o app aceita até {maxima} ms). Tente tocar exatamente junto com cada clique, sem pressa.",
+    "atraso_grande_demais": "O atraso medido, {ms} ms, é grande demais para ser só do celular. Toque junto com cada clique, e não depois dele.",
+    "adiantado_demais": "Você tocou, em média, {ms} ms antes dos cliques: adiantado demais para medir. Toque junto com cada clique, e não antes dele.",
+    "piano_desconectou": "O piano desconectou durante a calibração. Quando ele voltar, toque em Calibrar de novo.",
+    "som_falhou": "Não foi possível tocar o som do metrônomo. Feche os apps que estejam usando o som e toque em Calibrar de novo.",
+    "nao_guardou": "O atraso foi medido, mas não foi possível guardá-lo. Toque em Calibrar de novo.",
+    "parou": "A calibração parou porque o app saiu da tela. Quando quiser, toque em Começar.",
+    "continua_valendo": "Continua valendo o atraso calibrado antes: {ms} ms."
   }
 }

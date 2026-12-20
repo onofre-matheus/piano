@@ -1,6 +1,7 @@
 package io.github.onofrematheus.piano.core.progressao
 
 import io.github.onofrematheus.piano.core.alinhamento.RegraDeRessincronia
+import io.github.onofrematheus.piano.core.calibracao.RegraDeCalibracao
 import io.github.onofrematheus.piano.core.model.Fase
 
 /**
@@ -25,6 +26,8 @@ data class Progressao(
     val arredondarVolumePct: Int,
     /** No modo espera, quando o app acompanha o aluno que errou e seguiu em frente (a ressincronia). */
     val ressincronia: RegraDeRessincronia,
+    /** A calibração do atraso: a grade e quando aceitar o resultado (docs/decisoes/0008-metronomo-e-calibracao.md). */
+    val calibracao: RegraDeCalibracao,
 ) {
     init {
         require(fases.isNotEmpty()) { "nenhuma fase" }
