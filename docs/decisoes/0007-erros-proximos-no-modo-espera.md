@@ -1,6 +1,6 @@
 # 0007 — Erros próximos e erro na última nota, no modo espera
 
-- **Status:** aberta (pergunta ao Matheus, depois do teste do PR #6 no piano)
+- **Status:** decidida por enquanto: opção A, em observação
 - **Data:** 2026-12-14
 - **Iteração:** 2, parte C (PR #6), depois dos 3 ciclos de revisão
 
@@ -46,4 +46,7 @@ isso, o teste vale mais no PianoCoach (PR), que guarda os dados à parte. Se os 
 real, a recomendação é **B** (com as regras do professor) e, se o fim ainda confundir, **C**.
 
 ## Decisão
-Em aberto: o Matheus decide depois do teste no piano.
+O Matheus testou o PR #6 no piano real (20/12/2026): aprovou a fase 1, viu os avisos de
+nota errada na tela e pediu o merge (build-60). Fica a **opção A**: nada muda agora. Se dois
+erros próximos ou o erro na última nota atrapalharem no uso real, a próxima mudança é a **B**, com
+as regras do professor (BACKLOG, "Depois do teste do Matheus no piano").

@@ -1,6 +1,9 @@
 # Changelog
 
 ## [não lançado]
+
+## build-60 — Iteração 2, fases 1 a 3 do Hanon nº 1 (20/12/2026)
+- As partes sem tela desta iteração (núcleo do Hanon e execuções salvas) já tinham saído em build-43 e build-45, sem mudança visível.
 - Núcleo do Hanon nº 1, ainda sem tela: os dados do exercício (`hanon-01.json`, provisórios, ainda não conferidos com a partitura) e das fases 1 a 3 (`progression.json`), o gerador das notas, a avaliação no modo espera e a regra de aprovação (3 execuções seguidas com pelo menos 95% de acertos na primeira tentativa), com testes e um gerador de execuções sintéticas.
 - Avaliação no modo espera: o app espera a nota certa e conta os acertos na primeira tentativa. Teclas erradas antes da primeira nota certa não contam; repetir a última nota certa de uma mão não é erro; a nota errada conta para a mão que está mais perto dela (se essa mão já tinha tocado, conta na próxima nota dela, e uma nota adiantada é marcada como tal); o exercício vale em qualquer oitava, também trocando de oitava no meio, desde que a mão esquerda fique abaixo da direita; tocar de novo a última nota de uma mão em outra oitava (como o “dó de teste” antes de começar) é a mão se reposicionando, sem erro; com as mãos juntas, a mesma nota nas duas mãos espera as duas teclas, e a mais grave fica com a esquerda, então a execução não trava com as mãos fora da oitava escrita.
 - Informações que não contam para a aprovação: a força de cada dedo e a igualdade de força da mão (só com as notas acertadas na primeira tentativa) e, na fase 3, a sincronia das mãos, medida só nos passos sem tecla errada nem reposicionamento (mediana da diferença e quantos passos saíram juntos, até 50 ms; alerta acima de 150 ms, só com pelo menos 16 passos medidos; limites no `progression.json`).
