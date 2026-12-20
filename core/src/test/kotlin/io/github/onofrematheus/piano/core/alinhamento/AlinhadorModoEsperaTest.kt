@@ -12,6 +12,7 @@ import io.github.onofrematheus.piano.core.model.Mao
 import io.github.onofrematheus.piano.core.model.Maos
 import io.github.onofrematheus.piano.core.model.NotaEsperada
 import io.github.onofrematheus.piano.core.model.Trecho
+import io.github.onofrematheus.piano.core.teste.RESSINCRONIA
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -29,7 +30,7 @@ class AlinhadorModoEsperaTest {
     private val hanon1 = lerExercicio(Recursos.lerTexto(Recursos.HANON_01))
 
     private fun alinhador(maos: Maos, repeticoes: Int = 1) =
-        AlinhadorModoEspera(gerarNotas(hanon1, Trecho.PrimeiroGrupo(repeticoes), maos))
+        AlinhadorModoEspera(gerarNotas(hanon1, Trecho.PrimeiroGrupo(repeticoes), maos), RESSINCRONIA)
 
     private var instante = 0L
 
@@ -273,7 +274,7 @@ class AlinhadorModoEsperaTest {
 
     @Test
     fun `nota repetida na partitura conta como a nota seguinte`() {
-        val umaMao = AlinhadorModoEspera(listOf(nota(0.0, "C4", Mao.DIREITA), nota(1.0, "C4", Mao.DIREITA), nota(2.0, "D4", Mao.DIREITA)))
+        val umaMao = AlinhadorModoEspera(listOf(nota(0.0, "C4", Mao.DIREITA), nota(1.0, "C4", Mao.DIREITA), nota(2.0, "D4", Mao.DIREITA)), RESSINCRONIA)
 
         assertEquals(listOf(passou, passou, Ignorado, terminou), umaMao.tocar("C4 C4 C4 D4"))
         assertEquals(1, umaMao.resultado().repeticoesIgnoradas)
@@ -282,6 +283,7 @@ class AlinhadorModoEsperaTest {
         // Com as mãos juntas, a MD repete o C4 antes de a ME tocar: é repetição; depois do passo, é a nota.
         val juntas = AlinhadorModoEspera(
             listOf(nota(0.0, "C4", Mao.DIREITA), nota(0.0, "C3", Mao.ESQUERDA), nota(1.0, "C4", Mao.DIREITA), nota(1.0, "D3", Mao.ESQUERDA)),
+            RESSINCRONIA,
         )
         assertEquals(listOf(certa, Ignorado, passou, certa, terminou), juntas.tocar("C4 C4 C3 C4 D3"))
         assertEquals(1, juntas.resultado().repeticoesIgnoradas)
@@ -361,7 +363,7 @@ class AlinhadorModoEsperaTest {
 
     @Test
     fun `cenario 3 - nota repetida na partitura em outra oitava e a nota, nao reposicionamento`() {
-        val alinhador = AlinhadorModoEspera(listOf(nota(0.0, "C4", Mao.DIREITA), nota(1.0, "C4", Mao.DIREITA), nota(2.0, "D4", Mao.DIREITA)))
+        val alinhador = AlinhadorModoEspera(listOf(nota(0.0, "C4", Mao.DIREITA), nota(1.0, "C4", Mao.DIREITA), nota(2.0, "D4", Mao.DIREITA)), RESSINCRONIA)
 
         assertEquals(listOf(passou, passouEmOutraOitava, terminou), alinhador.tocar("C4 C5 D5"))
 
@@ -407,7 +409,7 @@ class AlinhadorModoEsperaTest {
 
         // Depois do D3, o D5 seria a ME se reposicionando acima da MD (que espera o E4): é uma tecla
         // errada comum, e a regra A a dá à MD, cuja nota pendente (E4) está mais perto.
-        val recusado = AlinhadorModoEspera(notas)
+        val recusado = AlinhadorModoEspera(notas, RESSINCRONIA)
         assertEquals(listOf(certa, passou, passou, errada("D5", Mao.DIREITA)), recusado.tocar("C4 C3 D3 D5"))
         recusado.tocar("E4 E3")
         assertEquals(1, recusado.resultado().notasErradas)
@@ -415,7 +417,7 @@ class AlinhadorModoEsperaTest {
         assertEquals(listOf(true, true, true, false, true), recusado.resultado().notas.map { it.acertouNaPrimeira })
 
         // O D2 continua abaixo da MD: a ME se reposiciona, sem erro.
-        val aceito = AlinhadorModoEspera(notas)
+        val aceito = AlinhadorModoEspera(notas, RESSINCRONIA)
         assertEquals(listOf(certa, passou, passou, Ignorado, certa, terminou), aceito.tocar("C4 C3 D3 D2 E4 E2"))
         assertEquals(0, aceito.resultado().notasErradas)
         assertEquals(listOf(MudancaDeOitava(Mao.ESQUERDA, 1, -1)), aceito.resultado().mudancasDeOitava)
@@ -469,7 +471,7 @@ class AlinhadorModoEsperaTest {
         assertEquals(listOf(MudancaDeOitava(Mao.ESQUERDA, 1, 1)), resultado.mudancasDeOitava)
         assertEquals(
             listOf(-24, -24, -12, -12, -12, -12, -12, -12),
-            resultado.daMao(Mao.ESQUERDA).map { it.teclaTocada - it.esperada.alturaMidi },
+            resultado.daMao(Mao.ESQUERDA).map { checkNotNull(it.teclaTocada) - it.esperada.alturaMidi },
         )
     }
 
@@ -483,7 +485,7 @@ class AlinhadorModoEsperaTest {
         )
 
         // D5 tem a classe do D3 esperado, mas poria a ME acima da MD (que está no C4): é erro.
-        val recusada = AlinhadorModoEspera(notas)
+        val recusada = AlinhadorModoEspera(notas, RESSINCRONIA)
         recusada.tocar("C4 C3")
         assertEquals(listOf(errada("D5", Mao.ESQUERDA), passou), recusada.tocar("D5 D3"))
         recusada.tocar("E4 E3")
@@ -491,7 +493,7 @@ class AlinhadorModoEsperaTest {
         assertEquals(emptyList(), recusada.resultado().mudancasDeOitava)
 
         // D2 continua abaixo da MD: é mudança de oitava, e a ME segue na oitava nova.
-        val aceita = AlinhadorModoEspera(notas)
+        val aceita = AlinhadorModoEspera(notas, RESSINCRONIA)
         aceita.tocar("C4 C3")
         assertEquals(listOf(passouEmOutraOitava, certa, terminou), aceita.tocar("D2 E4 E2"))
         assertEquals(1.0, aceita.resultado().acertoPrimeira)
@@ -606,7 +608,7 @@ class AlinhadorModoEsperaTest {
             nota(2.0, "E4", Mao.DIREITA), nota(2.0, "G3", Mao.ESQUERDA),
             nota(3.0, "F4", Mao.DIREITA), nota(3.0, "A3", Mao.ESQUERDA),
         )
-        val alinhador = AlinhadorModoEspera(notas)
+        val alinhador = AlinhadorModoEspera(notas, RESSINCRONIA)
 
         assertEquals(listOf(certa, errada("G4", Mao.DIREITA), passou), alinhador.tocar("C4 E3 D4 G4 F3").drop(2))
         alinhador.tocar("E4 G3 F4 A3")
@@ -711,17 +713,73 @@ class AlinhadorModoEsperaTest {
 
     @Test
     fun `recusa execucao vazia e acorde numa mao`() {
-        assertFailsWith<IllegalArgumentException> { AlinhadorModoEspera(emptyList()) }
+        assertFailsWith<IllegalArgumentException> { AlinhadorModoEspera(emptyList(), RESSINCRONIA) }
         val acorde = listOf(nota(0.0, "C4", Mao.DIREITA), nota(0.0, "E4", Mao.DIREITA))
-        assertFailsWith<IllegalArgumentException> { AlinhadorModoEspera(acorde) }
+        assertFailsWith<IllegalArgumentException> { AlinhadorModoEspera(acorde, RESSINCRONIA) }
     }
 
     @Test
     fun `passos seguem a ordem do tempo, mesmo com a lista fora de ordem`() {
         val notas = listOf(nota(1.0, "E4", Mao.DIREITA), nota(0.0, "C4", Mao.DIREITA))
-        val alinhador = AlinhadorModoEspera(notas)
+        val alinhador = AlinhadorModoEspera(notas, RESSINCRONIA)
 
         assertEquals(listOf(passou, terminou), alinhador.tocar("C4 E4"))
         assertEquals(notas, alinhador.resultado().notas.map { it.esperada }) // o resultado segue a lista recebida
     }
+
+    @Test
+    fun `devidas, posicao no grupo, comecou e o resultado ate agora, so de leitura`() {
+        val juntas = alinhador(Maos.JUNTAS)
+        assertFalse(juntas.comecou)
+        assertNull(juntas.resultadoAteAgora())
+        assertEquals(listOf("C4", "C3"), juntas.devidas.map { nomeCientificoDe(it) })
+        assertEquals(PosicaoNoGrupo(1, 8), juntas.posicaoNoGrupo)
+        juntas.tocar("D4") // antes de começar
+        assertFalse(juntas.comecou)
+        assertNull(juntas.resultadoAteAgora())
+
+        juntas.tocar("C4") // a primeira tecla do par: as duas notas continuam sem tecla, e o passo não muda
+        assertTrue(juntas.comecou)
+        assertEquals(PosicaoNoGrupo(1, 8), juntas.posicaoNoGrupo)
+        // ...mas, pelo palpite, a direita já tocou: só a esquerda deve a nota.
+        assertEquals(listOf("C3"), juntas.devidas.map { nomeCientificoDe(it) })
+        // Começou: o resultado até agora já tem essa tecla, como a nota da mão mais perto (o mesmo palpite).
+        val soAPrimeira = checkNotNull(juntas.resultadoAteAgora())
+        assertEquals(listOf("C4"), soAPrimeira.notas.map { nomeCientificoDe(it.esperada) })
+        assertEquals(Mao.DIREITA, soAPrimeira.notas.single().esperada.mao)
+        juntas.tocar("C3")
+        assertEquals(listOf("E4", "E3"), juntas.devidas.map { nomeCientificoDe(it) }) // nenhuma tecla do par do mi ainda
+        assertEquals(PosicaoNoGrupo(2, 8), juntas.posicaoNoGrupo) // o passo das duas mãos
+        juntas.tocar("E4")
+        assertEquals(listOf("E3"), juntas.devidas.map { nomeCientificoDe(it) }) // o mi da direita já veio
+        juntas.tocar("D3") // tecla errada da esquerda: ela perde o acerto do mi
+
+        // O par do mi ainda não se completou: entram as notas do dó e o mi da direita.
+        val parcial = checkNotNull(juntas.resultadoAteAgora())
+        assertEquals(listOf("C4", "C3", "E4"), parcial.notas.map { nomeCientificoDe(it.esperada) })
+        assertEquals(1, parcial.notasErradas)
+        assertEquals(1, parcial.teclasAntesDeComecar)
+        assertEquals(1, parcial.diferencasEntreAsMaosNs.size) // só o passo concluído
+
+        juntas.tocar("E3 F4 F3 G4 G3 A4 A3 G4 G3 F4 F3 E4 E3")
+        assertTrue(juntas.terminou)
+        assertTrue(juntas.devidas.isEmpty())
+        assertNull(juntas.posicaoNoGrupo)
+        assertEquals(juntas.resultado(), juntas.resultadoAteAgora())
+        assertEquals(listOf(true, true, true, false), juntas.resultado().notas.take(4).map { it.acertouNaPrimeira })
+    }
+
+    @Test
+    fun `a posicao recomeca a cada repeticao do grupo`() {
+        val direita = alinhador(Maos.DIREITA, repeticoes = 2)
+        assertEquals(PosicaoNoGrupo(1, 8), direita.posicaoNoGrupo)
+        direita.tocar("C4 E4 F4 G4 A4 G4 F4")
+        assertEquals(PosicaoNoGrupo(8, 8), direita.posicaoNoGrupo)
+        assertEquals(1, direita.grupoAtual)
+        direita.tocar("E4")
+        assertEquals(PosicaoNoGrupo(1, 8), direita.posicaoNoGrupo)
+        assertEquals(2, direita.grupoAtual)
+    }
+
+    private fun nomeCientificoDe(nota: NotaEsperada) = io.github.onofrematheus.piano.core.midi.nomeCientifico(nota.alturaMidi)
 }

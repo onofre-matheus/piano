@@ -81,6 +81,21 @@ class PerformanceSynthTest {
     }
 
     @Test
+    fun `erra e segue toca a errada no lugar da certa e continua, podendo pular as seguintes`() {
+        // O cenário do aluno: dó, ré no lugar do mi, e segue.
+        val eventos = synth.tocar(grupoMd, Perturbacao.ErraESegue(setOf(1), desvioSemitons = -2)).ligadas()
+        assertEquals(nomes("C4 D4 F4 G4 A4 G4 F4 E4"), eventos.nomes())
+        assertEquals(1_000_000_000L, eventos[1].instanteNs) // no tempo do mi
+
+        val pulando = synth.tocar(grupoMd, Perturbacao.ErraESegue(setOf(1), desvioSemitons = -2, pulaAsSeguintes = 1)).ligadas()
+        assertEquals(nomes("C4 D4 G4 A4 G4 F4 E4"), pulando.nomes())
+
+        // Nas mãos juntas, só a nota escolhida (a da esquerda no passo do mi) erra.
+        val juntas = synth.tocar(grupoJuntas, Perturbacao.ErraESegue(setOf(3))).ligadas()
+        assertEquals(nomes("C4 C3 E4 F3 F4 F3"), juntas.take(6).nomes())
+    }
+
+    @Test
     fun `forca diferente so nas notas escolhidas`() {
         val eventos = synth.tocar(grupoMd, Perturbacao.ForcaDiferente(setOf(1, 6), forca = 110)).ligadas()
 

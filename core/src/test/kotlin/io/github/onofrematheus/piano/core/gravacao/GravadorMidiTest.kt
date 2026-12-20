@@ -18,6 +18,7 @@ import io.github.onofrematheus.piano.core.teste.Perturbacao.MaosDesencontradas
 import io.github.onofrematheus.piano.core.teste.Perturbacao.NotaExtra
 import io.github.onofrematheus.piano.core.teste.Perturbacao.NotasErradas
 import io.github.onofrematheus.piano.core.teste.Perturbacao.OitavaDeslocada
+import io.github.onofrematheus.piano.core.teste.RESSINCRONIA
 import io.github.onofrematheus.piano.core.teste.blocosDoPiano
 import io.github.onofrematheus.piano.core.teste.receberComoOApp
 import kotlin.test.Test
@@ -77,7 +78,7 @@ class GravadorMidiTest {
         val (recebidos, _) = receberComoOApp(blocos)
         val inicioNs = 6_500_000_000
         val gravador = GravadorMidi(inicioNs)
-        val aoVivo = AlinhadorModoEspera(notasDaFase3)
+        val aoVivo = AlinhadorModoEspera(notasDaFase3, RESSINCRONIA)
         for (recebido in recebidos) {
             for (evento in gravador.receber(recebido)) aoVivo.receber(evento)
         }
@@ -85,7 +86,7 @@ class GravadorMidiTest {
         val gravacao = idaEVolta(gravador.concluir())
 
         fun recalcular(origemNs: Long): ResultadoModoEspera {
-            val alinhador = AlinhadorModoEspera(notasDaFase3)
+            val alinhador = AlinhadorModoEspera(notasDaFase3, RESSINCRONIA)
             reproduzir(gravacao, origemNs).forEach { alinhador.receber(it) }
             return alinhador.resultado()
         }
@@ -95,7 +96,7 @@ class GravadorMidiTest {
         // Em outro boot do celular o início é outro: muda só o instante absoluto de cada nota.
         val emOutroBoot = recalcular(0)
         assertNotEquals(resultado, emOutroBoot)
-        assertEquals(resultado.notas.map { it.copy(instanteNs = it.instanteNs - inicioNs) }, emOutroBoot.notas)
+        assertEquals(resultado.notas.map { it.copy(instanteNs = checkNotNull(it.instanteNs) - inicioNs) }, emOutroBoot.notas)
         assertEquals(resumir(resultado, fase3), resumir(emOutroBoot, fase3))
     }
 
@@ -161,6 +162,24 @@ class GravadorMidiTest {
         val gravacao = idaEVolta(gravador.concluir())
         assertEquals(EstadoDoLeitorMidi(statusEmVigor = 0x90), gravacao.estadoInicial, "o da conexão antiga")
         assertEquals(esperados, reproduzir(gravacao, inicioNs = 1_500))
+    }
+
+    @Test
+    fun `o gravador conta os bytes descomprimidos como o formato`() {
+        val (recebidos, _) = receberComoOApp(blocos)
+        // Começa no meio de uma mensagem (estado inicial com instante), perde blocos e grava fora de ordem.
+        val gravador = GravadorMidi(inicioNs = recebidos[2].bloco.instanteNs + 500)
+        val gravados = recebidos.drop(2).filterIndexed { i, _ -> i != 7 && i != 30 }
+        assertEquals(FormatoMidiBruto.tamanhoDescomprimido(GravacaoMidi(EstadoDoLeitorMidi.INICIAL, emptyList())), gravador.bytesDescomprimidos)
+        for (recebido in gravados + gravados[3]) {
+            gravador.receber(recebido)
+        }
+        val antesDeConcluir = gravador.bytesDescomprimidos
+        val gravacao = gravador.concluir()
+        assertTrue(gravacao.blocosPerdidos > 0)
+        assertEquals(FormatoMidiBruto.tamanhoDescomprimido(gravacao), antesDeConcluir)
+        val corpo = java.util.zip.GZIPInputStream(FormatoMidiBruto.codificar(gravacao).inputStream()).use { it.readBytes() }
+        assertEquals(corpo.size.toLong(), antesDeConcluir)
     }
 
     @Test

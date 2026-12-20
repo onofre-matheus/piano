@@ -17,9 +17,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.onofrematheus.piano.R
@@ -136,16 +134,6 @@ private fun Instrucao(modifier: Modifier = Modifier) {
         style = MaterialTheme.typography.bodyLarge,
         modifier = modifier,
     )
-}
-
-/** Mantém a tela acesa enquanto este composable estiver na tela; ao sair, devolve o normal. */
-@Composable
-private fun ManterTelaAcesa() {
-    val vista = LocalView.current
-    DisposableEffect(vista) {
-        vista.keepScreenOn = true
-        onDispose { vista.keepScreenOn = false }
-    }
 }
 
 @Composable

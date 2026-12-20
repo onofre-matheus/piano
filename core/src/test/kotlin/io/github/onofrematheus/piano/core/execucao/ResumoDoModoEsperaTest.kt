@@ -3,6 +3,7 @@ package io.github.onofrematheus.piano.core.execucao
 import io.github.onofrematheus.piano.core.Recursos
 import io.github.onofrematheus.piano.core.alinhamento.AlinhadorModoEspera
 import io.github.onofrematheus.piano.core.alinhamento.MudancaDeOitava
+import io.github.onofrematheus.piano.core.alinhamento.Ressincronia
 import io.github.onofrematheus.piano.core.alinhamento.ResultadoModoEspera
 import io.github.onofrematheus.piano.core.alinhamento.ResumoDaSincronia
 import io.github.onofrematheus.piano.core.exercicios.gerarNotas
@@ -14,9 +15,11 @@ import io.github.onofrematheus.piano.core.progressao.lerProgressao
 import io.github.onofrematheus.piano.core.teste.PerformanceSynth
 import io.github.onofrematheus.piano.core.teste.Perturbacao
 import io.github.onofrematheus.piano.core.teste.Perturbacao.DedoFraco
+import io.github.onofrematheus.piano.core.teste.Perturbacao.ErraESegue
 import io.github.onofrematheus.piano.core.teste.Perturbacao.MaosDesencontradas
 import io.github.onofrematheus.piano.core.teste.Perturbacao.NotasErradas
 import io.github.onofrematheus.piano.core.teste.Perturbacao.OitavaDeslocada
+import io.github.onofrematheus.piano.core.teste.RESSINCRONIA
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -31,7 +34,7 @@ class ResumoDoModoEsperaTest {
 
     private fun resultado(fase: Fase, vararg perturbacoes: Perturbacao): ResultadoModoEspera {
         val notas = gerarNotas(hanon1, fase.trecho, fase.maos)
-        val alinhador = AlinhadorModoEspera(notas)
+        val alinhador = AlinhadorModoEspera(notas, RESSINCRONIA)
         PerformanceSynth().tocar(notas, *perturbacoes).forEach { alinhador.receber(it) }
         return alinhador.resultado()
     }
@@ -95,9 +98,44 @@ class ResumoDoModoEsperaTest {
         val fase1 = progressao.fase(1)
         val json = resumir(resultado(fase1, NotasErradas(setOf(1))), fase1).paraJson()
 
-        assertTrue(json.startsWith("{\"versao\":1,\"modo\":\"espera\",\"notas\":32,\"acertadas_na_primeira\":31,"), json)
+        assertTrue(json.startsWith("{\"versao\":2,\"modo\":\"espera\",\"notas\":32,\"acertadas_na_primeira\":31,"), json)
         assertTrue("\"acerto_primeira_por_mao\":{\"direita\":0.96875}" in json, json)
         assertTrue("\"sincronia\":null" in json, json)
+        assertTrue(json.endsWith(",\"ressincronias\":[]}"), json)
+    }
+
+    @Test
+    fun `o resumo guarda cada ressincronia, com o passo, a repeticao e as notas perdidas`() {
+        val fase1 = progressao.fase(1)
+        // Dó, ré no lugar do mi, e segue (1ª repetição); na 3ª, erra o lá e pula o sol seguinte.
+        val resultado = resultado(fase1, ErraESegue(setOf(1), desvioSemitons = -2), ErraESegue(setOf(20), pulaAsSeguintes = 1))
+        val resumo = resumir(resultado, fase1)
+
+        assertEquals(listOf(Ressincronia(grupo = 1, passo = 2, passosPerdidos = 1, notasPerdidas = 1), Ressincronia(3, 5, 2, 2)), resumo.ressincronias)
+        assertEquals(32, resumo.notas)
+        assertEquals(29, resumo.acertadasNaPrimeira)
+        assertEquals(2, resumo.notasErradas)
+        val json = resumo.paraJson()
+        assertTrue(
+            json.endsWith(
+                "\"ressincronias\":[{\"grupo\":1,\"passo\":2,\"passos_perdidos\":1,\"notas_perdidas\":1}," +
+                    "{\"grupo\":3,\"passo\":5,\"passos_perdidos\":2,\"notas_perdidas\":2}]}",
+            ),
+            json,
+        )
+        assertEquals(resumo, lerResumoDoModoEspera(json))
+    }
+
+    @Test
+    fun `o resumo da versao 1, sem ressincronias, ainda e lido`() {
+        val fase1 = progressao.fase(1)
+        val resumo = resumir(resultado(fase1, NotasErradas(setOf(1))), fase1)
+        val versao1 = resumo.paraJson().replace("\"versao\":2", "\"versao\":1").replace(",\"ressincronias\":[]", "")
+
+        assertEquals(resumo, lerResumoDoModoEspera(versao1))
+        // Na versão 1 o campo não existe; na 2, é obrigatório.
+        assertFailsWith<DadosInvalidosException> { lerResumoDoModoEspera(resumo.paraJson().replace("\"versao\":2", "\"versao\":1")) }
+        assertFailsWith<DadosInvalidosException> { lerResumoDoModoEspera(resumo.paraJson().replace(",\"ressincronias\":[]", "")) }
     }
 
     @Test
@@ -106,9 +144,9 @@ class ResumoDoModoEsperaTest {
         val json = resumir(resultado(fase1), fase1).paraJson()
 
         val outraVersao = assertFailsWith<DadosInvalidosException> {
-            lerResumoDoModoEspera(json.replace("\"versao\":1", "\"versao\":2").replace("\"notas\":32", "\"outro_campo\":32"))
+            lerResumoDoModoEspera(json.replace("\"versao\":2", "\"versao\":3").replace("\"notas\":32", "\"outro_campo\":32"))
         }
-        assertEquals("Resumo da execução na versão 2; esta versão do app lê só a 1", outraVersao.message)
+        assertEquals("Resumo da execução na versão 3; esta versão do app lê da 1 à 2", outraVersao.message)
 
         val faltando = assertFailsWith<DadosInvalidosException> { lerResumoDoModoEspera(json.replace(",\"notas_erradas\":0", "")) }
         assertTrue(faltando.message.orEmpty().startsWith("Resumo da execução inválido:"), faltando.message)

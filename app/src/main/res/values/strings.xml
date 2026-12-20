@@ -21,12 +21,37 @@
     <string name="ajuda_otg">O celular pode precisar de um adaptador OTG. Em alguns celulares, também é preciso ligar a opção OTG nas configurações.</string>
     <string name="marcador_de_lista" translatable="false">•</string>
 
-    <!-- Início -->
-    <string name="inicio_o_que_faz">Por enquanto, o app ouve o seu piano pelo cabo USB e ajuda a testar a conexão. Os exercícios ainda não estão prontos.</string>
+    <!-- Botões das telas das fases. Os textos que dependem da execução (avisos, relatório,
+         progresso) ficam no feedback_pt.json do :core. -->
+    <string name="botao_comecar">Começar</string>
+    <string name="botao_voltar">Voltar</string>
+    <string name="botao_parar">Parar</string>
+    <string name="botao_comecar_de_novo">Começar de novo</string>
+    <string name="botao_voltar_ao_inicio">Voltar ao Início</string>
+    <string name="botao_de_novo">De novo</string>
+    <!-- %1$d é o número da fase. -->
+    <string name="botao_abrir_fase">Abrir a fase %1$d</string>
+    <string name="botao_revisar_fase">Revisar a fase %1$d</string>
+    <string name="botao_ir_para_fase">Ir para a fase %1$d</string>
+
+    <!-- Início. O bloco se chama "Revisão" quando todas as fases que existem foram concluídas. -->
+    <string name="inicio_hoje">Hoje</string>
+    <string name="inicio_revisao">Revisão</string>
+    <string name="inicio_nao_abriu">Não foi possível abrir os exercícios. Feche o app e abra de novo.</string>
     <string name="inicio_testar_piano">Testar o piano</string>
     <string name="inicio_versao">Versão instalada: %1$s</string>
     <string name="inicio_como_atualizar">Para atualizar, abra no navegador:</string>
     <string name="inicio_endereco_atualizacao" translatable="false">github.com/onofre-matheus/piano/releases/latest</string>
+
+    <!-- Tocando -->
+    <string name="tocando_salvando">Salvando…</string>
+    <string name="tocando_nao_guardou">Não foi possível guardar o que você tocou nesta execução.</string>
+    <string name="tocando_nao_salvou">Não foi possível salvar esta execução, então ela não conta.</string>
+    <string name="tocando_sem_relatorio">A execução foi salva, mas não foi possível montar o relatório. Volte ao Início para ver o seu progresso.</string>
+
+    <!-- Relatório -->
+    <string name="relatorio_dica_principal">Dica principal</string>
+    <string name="relatorio_tambem">Também</string>
 
     <!-- Testar o piano -->
     <string name="testar_titulo">Testar o piano</string>

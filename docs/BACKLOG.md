@@ -24,23 +24,22 @@ Legenda: US = história de usuário · T = história técnica · [ ] pendente ·
 - [x] T2.2 Alinhamento em modo espera, com oitava tolerante (PR #4, ADR 0004).
   - Notas e pedais sem par, quando o cabo cai e volta, não atrapalham: o modo espera só conta notas ligadas.
 - [x] T2.3 `PerformanceSynth` e testes de alinhamento (PR #4; perturbações de tempo ficam para a T3.2).
-- [ ] US-02 Como aluno, quero ver o que tocar agora (mundo, fase, instrução) e começar com um toque.
+- [x] US-02 Como aluno, quero ver o que tocar agora (mundo, fase, instrução) e começar com um toque (PR #6, ADR 0006).
   - Teclas pretas (decisão do professor): nomear em relação à nota esperada. Meio tom acima é o sustenido dela; meio tom abaixo, o bemol (esperado mi, tocou ré♯ → “mi♭”). Nos demais casos: dó♯, mi♭, fá♯, sol♯, si♭.
   - Instrução contra tensão na Preparação: “Devagar, sem pressa. Dedos perto das teclas, punho e ombros soltos. Depois de tocar, deixe a tecla subir; não precisa apertar o fundo.” Nenhum texto repete o conselho do Hanon de levantar bem os dedos.
-- [ ] US-03 Como aluno, quero tocar no modo espera e saber discretamente quando errei uma nota.
+- [x] US-03 Como aluno, quero tocar no modo espera e saber discretamente quando errei uma nota (PR #6).
   - Se o piano desconectar no meio de uma execução, o aluno precisa saber logo e a execução não pode ser avaliada como se ele tivesse parado de tocar: pausar ou descartar, e dizer desde quando (relato do agente usuario na Iteração 1).
   - Aviso neutro de nota errada, sem dizer de cara qual é a esperada (o aluno lê do livro). Depois de 2 teclas erradas na mesma nota: “É o mi, dedo 2.”
   - Textos próprios para tecla adiantada: se a mão ainda devia a nota, “pulou o mi”; se já tinha tocado, “a mão direita não esperou a esquerda” (a lição central da fase 3).
   - Teclas antes de começar, repetições e mudanças de oitava não geram aviso. Na tela: “Comece quando quiser, pelo dó.”
-- [ ] US-04 Como aluno, quero um relatório curto ao final, com acertos e força por dedo.
+- [x] US-04 Como aluno, quero um relatório curto ao final, com acertos e volume por dedo (PR #6).
   - “31 de 32 notas de primeira” em vez de porcentagem. Nas fases 1–3, dizer “na 3ª repetição”, nunca “grupo 3”; nas fases 4–6, “compasso”.
   - Força por dedo como referência neutra, em % da média da mão, sem achado e sem pedir força: “Não tente compensar apertando; o som igual vem da mão solta e do peso do braço.”
   - Pedal só como informação: “Você usou o pedal. O Hanon é tocado sem pedal: deixe o pé fora dele.”
   - Repetições como comentário, nunca como erro: “siga em frente mesmo que a nota saia fraca”. Teclas antes de começar e mudanças de oitava ficam só no diagnóstico.
   - Fase 3: se a sincronia der alerta (mediana > 150 ms), a dica é “As mãos estão chegando uma depois da outra. Toque as duas juntas, mesmo que fique mais devagar.”
-- [ ] US-05 Como aluno, quero avançar de fase após 3 execuções aprovadas.
-  - Núcleo feito no PR #4 (`progression.json` e contagem de aprovadas). Faltam a persistência (T2.4) e a tela.
-  - Consolidar no modo espera depois de 3 reprovadas seguidas, sugerindo sem impor: “Vamos consolidar: solte as mãos, respire e toque uma vez só a mão {mao}, bem devagar. Depois volte às duas.”
+- [x] US-05 Como aluno, quero avançar de fase após 3 execuções aprovadas (núcleo no PR #4, persistência no PR #5, telas no PR #6).
+  - Consolidar no modo espera depois de 3 reprovadas seguidas, sugerindo sem impor (textos atuais em `feedback_pt.json`, chaves `relatorio.consolidar_uma_mao` e `relatorio.consolidar_maos_juntas`).
 - [x] T2.0 APKs de PR com `applicationIdSuffix` `.pr`, instalando ao lado do app real (fazer **antes** da T2.4: uma migração de banco de um PR ainda aberto não pode tocar nos dados reais).
   - Antecipada na Iteração 1: cada PR publica o pré-lançamento “PianoCoach (PR)” (ADR 0003).
 - [x] T2.4 Room: execuções com eventos brutos e progresso por mundo (PR #5, ADR 0005).
@@ -49,6 +48,22 @@ Legenda: US = história de usuário · T = história técnica · [ ] pendente ·
   - Teto de 1,5 MiB descomprimido por gravação (cerca de 11 minutos no pior caso medido): a parte C limita a execução a 10 minutos.
   - O app salva só por `salvarDoModoEspera`; montar ou salvar à mão exige opt-in.
 **Entrega:** fases 1–3 do Hanon nº 1 jogáveis, com progresso salvo.
+- Depois do teste do Matheus no piano (PR #6):
+  - [ ] Som de aviso de nota errada, ou outro sinal além do texto: decidir com o Matheus depois do teste. O agente usuario, olhando o livro, não via o aviso; o PR #6 explica a regra na Preparação e mostra “Nota 3 de 8” no Tocando.
+  - [ ] Relatório: dizer em qual nota o aluno mais errou (“mais vezes no mi, dedo 2”); exige guardar os erros por posição no resumo.
+  - [ ] Parar, ou o gesto de voltar, descarta a execução sem confirmar; com o celular na estante, pode acontecer sem querer.
+  - [ ] Nome “Espelho” da fase 2 sugere tocar espelhado (relato do agente usuario); o professor decide.
+  - [ ] Pedal abaixado antes de Começar e mantido parado não é percebido (ADR 0006).
+  - [ ] Testes de tela: trocar `createComposeRule` (obsoleto) e girar de verdade com `ActivityScenario.recreate()`.
+  - [ ] Revisão depois das fases concluídas: dizer qual fase revisar e o que é uma revisão “curta” (relato do agente usuario); o professor decide o texto.
+  - [ ] Calibrar com execuções reais do Matheus os valores da ressincronia (`ressincronizar_apos_passos: 3`, `ressincronizar_ate_passos_perdidos: 2`).
+  - [ ] Dois erros próximos e erro na última nota: o app volta a ficar para trás do aluno que segue lendo (ADR 0007, em aberto; o Matheus decide depois do teste).
+  - [ ] Observar no teste se “Confira no livro.” e “É o mi, dedo 2.” fazem o aluno voltar em vez de seguir; só mudar o texto se ele travar (professor).
+  - [ ] Volume por dedo: tirar a nota do primeiro passo de uma ressincronia, como já sai da sincronia (regra E do ADR 0004; professor).
+  - [ ] Se o Matheus ler “o app espera” como “espera a nota certa”: `preparacao.sem_metronomo` → “Sem metrônomo: o app espera você, no seu tempo.” e, no consolidar de uma mão, “…e toque bem devagar, no seu tempo.” (professor).
+  - [ ] Alinhador (senior): não abrir candidata repetida com o mesmo começo; só aceitar a vencedora se ela estiver à frente da espera estrita; tirar `Candidata.indice`, sem uso; decidir se adiantar a última nota pode encerrar a execução na hora.
+  - [ ] Tocando (agente usuario): “pelo dó” não diz qual dó (fase 2, mão esquerda); “Nota 3 de 8” não deixa claro se é a próxima nota; não diz se Parar conta como não aprovada; “depois, as duas juntas” não diz em que nota seguir.
+  - [ ] Início: o bloco “Hoje” chega depois e empurra o botão Testar o piano para baixo (risco de toque sem querer).
 
 ## Iteração 3 — Metrônomo e o chefão
 - [ ] T3.1 Metrônomo de baixa latência no relógio do MIDI, com compasso de contagem.
@@ -62,6 +77,7 @@ Legenda: US = história de usuário · T = história técnica · [ ] pendente ·
   - `final` com `dedo_md: 1` e `dedo_me: 5`. A fase 4 também informa a sincronia.
   - Sugerir uma pausa depois de 15 a 20 minutos seguidos de Hanon. Se os erros se concentrarem nas trocas de posição, criar uma fase “subida em modo espera” antes da fase 4.
 - [ ] US-08 Recuo sem punição (sugestão de consolidar).
+  - Pausa depois de 6 reprovadas seguidas na mesma fase (valor no `progression.json`, `"pausa_apos_reprovadas_seguidas": 6`), como dica principal, sugerida sem bloquear: “Por hoje, chega desta fase. Solte as mãos e descanse; amanhã ela costuma sair mais fácil. Se quiser continuar ao piano, toque outra coisa, de ouvido.” O “De novo” pula a Preparação e o lembrete contra tensão (professor, PR #6).
 **Entrega:** o Hanon nº 1 completo, do reconhecimento ao chefão.
 
 ## Iteração 4 — Mais mundos

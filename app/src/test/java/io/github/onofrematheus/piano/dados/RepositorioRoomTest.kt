@@ -2,6 +2,7 @@
 
 package io.github.onofrematheus.piano.dados
 
+import android.database.sqlite.SQLiteBlobTooBigException
 import androidx.room.Room
 import io.github.onofrematheus.piano.core.Recursos
 import io.github.onofrematheus.piano.core.alinhamento.AlinhadorModoEspera
@@ -26,6 +27,7 @@ import io.github.onofrematheus.piano.core.model.NotaEsperada
 import io.github.onofrematheus.piano.core.progressao.MotivoDeNaoContar
 import io.github.onofrematheus.piano.core.progressao.RegistroDeExecucao
 import io.github.onofrematheus.piano.core.progressao.SituacaoDaExecucao
+import io.github.onofrematheus.piano.core.progressao.lerProgressao
 import kotlin.random.Random
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -53,6 +55,7 @@ class RepositorioRoomTest {
     private lateinit var repositorio: RepositorioRoom
 
     private val hanon1 = lerExercicio(Recursos.lerTexto(Recursos.HANON_01))
+    private val ressincronia = lerProgressao(Recursos.lerTexto(Recursos.PROGRESSAO)).ressincronia
     private val dados = DadosDoNucleo()
 
     @Before
@@ -84,7 +87,7 @@ class RepositorioRoomTest {
         }
         val receptor = ReceptorMidi { }
         val gravador = GravadorMidi(inicioNs)
-        val alinhador = AlinhadorModoEspera(notas)
+        val alinhador = AlinhadorModoEspera(notas, ressincronia)
         toques.forEachIndexed { i, toque ->
             val bytes = bytesDoEvento(toque)
             val sequencia = if (perderUmBloco && i >= 5) i + 2L else i + 1L
@@ -169,6 +172,34 @@ class RepositorioRoomTest {
         assertTrue(erro is IllegalArgumentException)
         assertTrue(erro?.message.orEmpty().contains("$limite"))
         assertEquals(listOf(id), repositorio.historico("hanon-01", 1).map { it.id })
+    }
+
+    /**
+     * A contraprova do limite: uma linha com eventos brutos de cerca de 2,2 MB, posta direto pelo DAO
+     * (o repositório a recusaria), não volta do banco. Mostra que o Robolectric aplica o limite da
+     * CursorWindow do Android, e que o teste acima mede algo de verdade.
+     */
+    @Test
+    fun eventosBrutosAcimaDaCursorWindowNaoVoltamDoBanco() = runBlocking {
+        val execucao = tocar(dados.progressao().fase(1))
+        val id = banco.execucoes().inserir(
+            ExecucaoEntidade(
+                exercicio = execucao.exercicio,
+                fase = execucao.fase,
+                inicioEpochMs = execucao.inicioEpochMs,
+                situacao = execucao.situacao.codigo,
+                concluiuAFase = execucao.concluiuAFase,
+                resumoJson = execucao.resumo.paraJson(),
+                eventosBrutos = Random(4).nextBytes(2_200_000),
+                versaoDoApp = execucao.metadados.versaoDoApp,
+                aparelhoMidi = execucao.metadados.aparelhoMidi,
+                versaoDoFormato = execucao.metadados.versaoDoFormato,
+                versaoDasRegras = execucao.metadados.versaoDasRegras,
+                blocosPerdidos = execucao.metadados.blocosPerdidos,
+            ),
+        )
+        val erro = runCatching { repositorio.eventosBrutos(id) }.exceptionOrNull()
+        assertTrue("veio $erro", erro is SQLiteBlobTooBigException)
     }
 
     @Test

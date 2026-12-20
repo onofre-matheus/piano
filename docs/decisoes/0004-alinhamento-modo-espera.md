@@ -7,6 +7,7 @@
 ## Contexto
 - As fases 1 a 3 do Hanon nº 1 são em modo espera (PLANO §5): sem metrônomo, o app espera a nota
   certa antes de seguir e conta o acerto na primeira tentativa; a força por dedo só informa (§7).
+  Desde o PR #6, o app também acompanha o aluno que erra e segue, sem voltar (seção 9).
 - A futura tela Tocando precisa de um aviso discreto de "nota errada" na hora (§10), então o
   alinhamento tem de ser incremental, um evento por vez.
 - CLAUDE.md: lógica no `:core`, puro e testado (regra 2); limiares e textos em arquivos de dados
@@ -80,8 +81,9 @@
 Regras revistas pelo professor e pelo senior nos ciclos 2 e 3 do PR (letras A a E, como na revisão).
 
 - **Incremental:** `receber(evento)` responde na hora `NotaCerta(passoConcluido, terminou,
-  mudouDeOitava)`, `NotaErrada(nota, mao, adiantada)` ou `Ignorado`; `resultado()` só depois de
-  `terminou` (antes, é erro). Sem relógio: o instante é o `instanteNs` do evento. Uma instância por
+  mudouDeOitava, ressincronizou)`, `NotaErrada(nota, mao, adiantada)` ou `Ignorado`, e, com a
+  ressincronia (seção 9), `Pendente` e `Reavaliadas`; `resultado()` só depois de `terminou` (antes,
+  é erro). Sem relógio: o instante é o `instanteNs` do evento. Uma instância por
   execução, numa thread só.
 - **Passos:** as notas com o mesmo `tempoEmBatidas`; com as mãos juntas, a da MD e a da ME, e a da
   ME tem de estar abaixo da da MD (conferido ao criar o alinhador). O passo termina quando todas
@@ -180,7 +182,8 @@ Regras revistas pelo professor e pelo senior nos ciclos 2 e 3 do PR (letras A a 
 - Por nota esperada, `NotaAvaliada(esperada, acertouNaPrimeira, teclaTocada, forca, instanteNs,
   reposicionada)`, com a força e o instante do toque certo; tecla de 0 a 127 e força de 1 a 127
   (conferidas). Numa nota reposicionada, a tecla é a do reposicionamento, e a força e o instante, os
-  do toque.
+  do toque. A nota que o aluno pulou numa ressincronia (seção 9) é `perdida`: sem tecla, força nem
+  instante, e sem acerto; o resultado guarda cada ressincronia em `ressincronias`.
 - Acerto na primeira tentativa geral (o que a aprovação usa), por mão e por grupo; total de notas
   erradas depois do começo; teclas antes de começar; repetições ignoradas; mudanças de oitava
   (também as dos reposicionamentos); as diferenças entre as mãos (sincronia, abaixo).
@@ -229,8 +232,66 @@ Regras revistas pelo professor e pelo senior nos ciclos 2 e 3 do PR (letras A a 
 - Só as perturbações que os testes desta história usam: notas erradas (tecla errada e, um quarto de
   batida depois, a certa, como no modo espera), notas extras, oitava deslocada por mão, dedo fraco,
   força diferente em notas escolhidas, a ME antes da MD e mãos desencontradas (a segunda mão N ms
-  depois, nos passos escolhidos). As de tempo (atraso, aceleração, staccato) ficam para a
-  Iteração 3.
+  depois, nos passos escolhidos). No PR #6, "erra e segue" (`ErraESegue`: a tecla errada no lugar
+  da certa e o aluno continua lendo; opcionalmente pula as notas seguintes). As de tempo (atraso,
+  aceleração, staccato) ficam para a Iteração 3.
+
+### 9. Ressincronia (PR #6, decisão do professor)
+- **Por quê:** a regra antiga dizia "o app espera a nota certa". O aluno que tocava o ré no lugar
+  do mi e seguia lendo (fá, sol, lá…) ficava com toda tecla seguinte contada como errada até voltar
+  ao mi: no teste com o usuário, foi o ponto grave. Quem lê o livro e erra uma nota não volta atrás;
+  o professor decidiu que o app acompanha.
+- **Quando:** o passo devido `p` recebeu uma tecla errada (também a nota adiantada). Depois do erro,
+  o aluno toca `ressincronizar_apos_passos` (3) passos seguidos, começando em `p+1` ou até
+  `p + ressincronizar_ate_passos_perdidos` (`p+2`), sem tecla errada no meio. Repetição e mudança de
+  oitava continuam valendo dentro da sequência, e ela pode atravessar repetições do trecho. Perto
+  do fim, bastam os passos que restam. Se `p` é o último passo, não há ressincronia: a espera
+  continua estrita. Antes da primeira nota certa também não (a execução nem começou).
+- **Efeito:** as notas ainda devidas de `p` (e de `p+1`, se a sequência começou em `p+2`) perdem o
+  acerto e ficam `perdida`; as teclas erradas de antes continuam contando; as notas da sequência
+  contam como certas; o app segue depois da sequência. Com as mãos juntas, o passo conta com as duas
+  mãos, em qualquer ordem, e só a nota ainda devida perde; uma mão um passo adiante da outra não
+  ressincroniza (continua o "não esperou").
+- **Os dois números** ficam no `progression.json`, no topo (valem para todas as fases do modo
+  espera): `"ressincronizar_apos_passos": 3` e `"ressincronizar_ate_passos_perdidos": 2`, os dois
+  pelo menos 1.
+- **Como (hipóteses em paralelo):** a espera estrita (a das seções 4 a 6) recebe sempre cada tecla
+  e é a resposta padrão. Quando ela erra num passo, o alinhador abre uma "candidata" para cada
+  começo possível (`p+1`, `p+2`) cuja primeira tecla é certa ali; a candidata morre na primeira
+  tecla errada para ela. A candidata vence se completar os passos enquanto a espera estrita errou;
+  se a estrita acertar tudo nesse meio, a estrita fica, sem perda.
+  - Por quê: a primeira versão (congelar a estrita e reavaliar as teclas depois) travava em 790 dos
+    1952 casos do invariante: no trecho "primeiro grupo × 4", os grupos são iguais e o app se
+    prendia a uma repetição oito passos atrás. Com as duas hipóteses vivas, a estrita sempre anda e
+    nada trava.
+  - A primeira tecla errada do passo é mostrada e contada na hora (o aviso de sempre). As respostas
+    seguintes da estrita ficam guardadas (`Pendente`) enquanto houver candidata viva; se a
+    sequência quebra, saem na ordem (`Reavaliadas`) e contam como erradas, e o "É o mi, dedo 2."
+    pode aparecer. Se vence, a resposta é `NotaCerta(ressincronizou = true)`: o aviso some e a
+    posição pula.
+  - Empate entre candidatas (as duas completam na mesma tecla): a que perde menos notas.
+- **Decisões do codificador, fora das regras do professor:**
+  - A nota adiantada (o aluno pulou o mi e tocou o fá) conta como errada, mostra "Pulou o mi." e é o
+    primeiro passo da sequência: pular uma nota custa 1 nota, não 2.
+  - Uma tecla ignorada como repetição depois de um erro no passo também pode abrir uma candidata
+    (no padrão G A G, a nota depois do passo errado não se perde).
+  - O primeiro passo da sequência fica fora da sincronia (como um passo com correção).
+  - No par das mãos juntas que esperava a segunda tecla, a primeira entra como a nota da mão mais
+    perto dela quando a candidata se abre (o mesmo critério do `resultadoAteAgora`).
+  - Os números da ressincronia não são salvos com a execução: recalcular usa os do
+    `progression.json` atual (como os outros limiares).
+- **Relatório e execução salva:** nenhum texto novo. No caso do usuário (dó, ré no lugar do mi, e
+  segue), o relatório diz "31 de 32 notas certas de primeira." e "Onde errou: na 1ª repetição.". O
+  resumo salvo (`ResumoDoModoEspera`, versão 2) guarda cada ressincronia (grupo, passo, passos
+  perdidos e notas perdidas); a versão 1, sem esse campo, continua sendo lida. A versão das regras
+  (`VERSAO_DAS_REGRAS`) passou a 2.
+- **Testes:** o caso do usuário nas fases 1 e 3, a sequência que quebra, o começo em `p+2`, o fim
+  do trecho, o último passo estrito, atravessar repetições, a mão um passo adiante (sem
+  ressincronia) e o `PerformanceSynth` com "erra e segue" nas três fases. O invariante "o exercício
+  sempre termina" ganhou 1952 casos de "erra e segue" (cada passo, uma mão ou as duas, 1 ou 2
+  semitons, pulando 0 ou 1 passo, cada mão primeiro): todos terminam nas teclas em que o aluno
+  terminou, com no máximo uma ressincronia, e os 944 sem coincidência com as notas vizinhas têm o
+  resultado exato.
 
 ## Consequências
 - As fases 1 a 3 podem ser jogadas assim que houver tela e persistência; trocar um limiar ou uma fase
@@ -263,6 +324,23 @@ Regras revistas pelo professor e pelo senior nos ciclos 2 e 3 do PR (letras A a 
   foram procuradas. Antes de usar um exercício assim com as mãos juntas, estender o invariante a ele.
 - **Sincronia com poucos passos limpos:** um aluno que erra muito tem poucos passos medidos; com
   menos de 16, o resumo não dá alerta, mesmo com as mãos desencontradas.
+- **Ressincronia por coincidência:** quando a tecla errada é igual à nota vizinha, ou o aluno
+  retoma numa nota igual à devida, a conta pode sair um passo diferente do que ele fez (o invariante
+  aceita até um passo a mais ou a menos nesses casos). E três passos certos seguidos depois de um erro
+  sempre ressincronizam, mesmo que o aluno quisesse voltar: se o professor vir muitas ressincronias
+  falsas nos dados reais, `ressincronizar_apos_passos` sobe.
+- **Dois erros próximos (senior, PR #6, ciclo 3):** se o aluno erra, toca uma ou duas notas certas e
+  erra de novo antes de completar os 3 passos, a sequência quebra e o app volta à espera estrita,
+  como antes da ressincronia: fica para trás do aluno que segue lendo (no fuzz da fase 1, 54 de 81
+  casos assim não terminam junto com o aluno). Não é regressão, mas o texto "Se errar, siga em
+  frente, sem voltar: o app acompanha você." promete mais que isso. Em aberto no ADR 0007, para
+  decidir depois do teste do Matheus no piano.
+- **Erro na última nota:** se o passo devido é o último, a espera continua estrita; o aluno que
+  "acabou o livro" vê a tela parada até tocar a nota que falta (ADR 0007).
+- **Adiantar a última nota termina na hora:** no penúltimo passo, tocar a última nota no lugar da
+  devida completa a sequência (a adiantada é o primeiro passo dela e, perto do fim, bastam os passos
+  que faltam): o Relatório abre enquanto o aluno corrige. O resultado não o prejudica (uma nota
+  perdida), mas surpreende.
 - **Mão de cada tecla:** o app não sabe que mão tocou a tecla; adivinha pela altura. Com as mãos
   cruzadas (a esquerda acima da direita), as teclas vão para a mão errada, e o par põe a mais grave
   na esquerda.
