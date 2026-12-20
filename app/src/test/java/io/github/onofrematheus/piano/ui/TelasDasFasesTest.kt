@@ -15,6 +15,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import io.github.onofrematheus.piano.ExtrasDeTeste
+import io.github.onofrematheus.piano.calibracao.CalibracoesDeTeste
+import io.github.onofrematheus.piano.calibracao.MetronomoDeTeste
 import io.github.onofrematheus.piano.core.gravacao.FormatoMidiBruto
 import io.github.onofrematheus.piano.core.midi.MidiEvent
 import io.github.onofrematheus.piano.core.progressao.MotivoDeNaoContar
@@ -67,7 +69,15 @@ class TelasDasFasesTest {
         regra.setContent {
             vista = LocalView.current
             if (naTela) {
-                PianoCoachUi(piano, SemExtras, "build-42", repositorio, carregarMundo = { mundo })
+                PianoCoachUi(
+                    piano = piano,
+                    extrasDeTeste = SemExtras,
+                    versao = "build-42",
+                    execucoes = repositorio,
+                    calibracoes = CalibracoesDeTeste(),
+                    metronomo = MetronomoDeTeste(),
+                    carregarMundo = { mundo },
+                )
             }
         }
     }

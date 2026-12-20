@@ -27,7 +27,7 @@ class TelaInicioTest {
     @Test
     fun `o titulo Hoje so aparece com o bloco, e nao aparece se os exercicios nao abrirem`() {
         regra.setContent {
-            TelaInicio(EstadoDoPiano.Conectado("Piano de teste"), inicio, "build-42", aoAbrirFase = {}, aoTestarPiano = {})
+            TelaInicio(EstadoDoPiano.Conectado("Piano de teste"), inicio, "build-42", aoAbrirFase = {}, aoTestarPiano = {}, aoCalibrar = {})
         }
         // Carregando: ainda não se sabe se é "Hoje" ou "Revisão".
         regra.onNodeWithText("Hoje").assertDoesNotExist()

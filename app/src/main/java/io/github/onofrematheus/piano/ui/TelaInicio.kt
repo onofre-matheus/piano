@@ -19,7 +19,8 @@ import io.github.onofrematheus.piano.fases.TelaDasFases
 /**
  * Tela Início: estado do piano (com a ajuda do cabo enquanto ele não chega), o bloco "Hoje" (a fase
  * atual e o botão "Abrir a fase N") ou, com todas as fases concluídas, o bloco "Revisão" (um botão
- * "Revisar a fase N" por fase), o botão Testar o piano e a versão instalada.
+ * "Revisar a fase N" por fase), os botões Testar o piano e Calibrar o atraso, a linha do atraso
+ * calibrado e a versão instalada.
  */
 @Composable
 fun TelaInicio(
@@ -28,6 +29,7 @@ fun TelaInicio(
     versao: String,
     aoAbrirFase: (Int) -> Unit,
     aoTestarPiano: () -> Unit,
+    aoCalibrar: () -> Unit,
 ) {
     ColunaDaTela {
         Text(
@@ -48,6 +50,11 @@ fun TelaInicio(
         OutlinedButton(onClick = aoTestarPiano) {
             Text(stringResource(R.string.inicio_testar_piano))
         }
+        OutlinedButton(onClick = aoCalibrar) {
+            Text(stringResource(R.string.inicio_calibrar_atraso))
+        }
+        // "Atraso calibrado: 42 ms (…)." ou "Atraso ainda não calibrado."; nada enquanto carrega.
+        inicio.atraso?.let { TextoDaTela(it) }
         Text(
             text = stringResource(R.string.inicio_versao, versao),
             style = MaterialTheme.typography.bodyLarge,

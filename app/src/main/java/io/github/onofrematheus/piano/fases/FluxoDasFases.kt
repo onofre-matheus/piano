@@ -1,5 +1,6 @@
 package io.github.onofrematheus.piano.fases
 
+import io.github.onofrematheus.piano.core.calibracao.RepositorioDeCalibracoes
 import io.github.onofrematheus.piano.core.execucao.ExecucaoSalva
 import io.github.onofrematheus.piano.core.execucao.RepositorioDeExecucoes
 import io.github.onofrematheus.piano.core.feedback.Relatorio
@@ -61,6 +62,8 @@ class FluxoDasFases(
     private val escopo: CoroutineScope,
     private val piano: FonteComConexao,
     private val repositorio: RepositorioDeExecucoes,
+    /** As calibrações do atraso: o Início mostra a que vale. */
+    private val calibracoes: RepositorioDeCalibracoes,
     private val carregarMundo: suspend () -> Mundo,
     private val versaoDoApp: String,
     private val relogio: Relogio = Relogio.DoSistema,
@@ -89,21 +92,35 @@ class FluxoDasFases(
         abrirInicio()
     }
 
-    /** Vai para o Início e recarrega o bloco "Hoje". Descarta a execução em curso, se houver. */
+    /**
+     * Vai para o Início e recarrega o bloco "Hoje" e a linha do atraso. Descarta a execução em curso,
+     * se houver.
+     */
     fun abrirInicio() {
-        val minha = trocarDeTela(TelaDasFases.Inicio(hoje = (_tela.value as? TelaDasFases.Inicio)?.hoje))
+        val antes = _tela.value as? TelaDasFases.Inicio
+        val minha = trocarDeTela(TelaDasFases.Inicio(hoje = antes?.hoje, atraso = antes?.atraso))
         escopo.launch {
             val hoje = carregar {
                 val mundo = mundo()
                 mundo.inicio(withContext(io) { mundo.progresso(repositorio) })
             }
+            // À parte: se só a calibração não puder ser lida, o "Hoje" aparece assim mesmo, sem a linha.
+            val atraso = carregar {
+                val mundo = mundo()
+                mundo.linhaDoAtraso(withContext(io) { calibracoes.ultima() })
+            }
             if (minha != geracao) return@launch
-            _tela.value = TelaDasFases.Inicio(hoje = hoje, falhou = hoje == null)
+            _tela.value = TelaDasFases.Inicio(hoje = hoje, falhou = hoje == null, atraso = atraso)
         }
     }
 
     fun abrirTestarPiano() {
         trocarDeTela(TelaDasFases.TestarPiano)
+    }
+
+    /** O "Calibrar o atraso" do Início. A calibração em si é do `FluxoDaCalibracao`. */
+    fun abrirCalibracao() {
+        trocarDeTela(TelaDasFases.CalibrarOAtraso)
     }
 
     /** Abre a Preparação da fase [numero] (o Começar do Início, ou uma fase para revisar). */
@@ -158,7 +175,7 @@ class FluxoDasFases(
             is TelaDasFases.Tocando -> parar()
             // Salvando: espera o relatório (o voltar não interrompe o salvamento).
             is TelaDasFases.Salvando -> Unit
-            TelaDasFases.TestarPiano, is TelaDasFases.Preparacao, is TelaDasFases.Interrompida,
+            TelaDasFases.TestarPiano, TelaDasFases.CalibrarOAtraso, is TelaDasFases.Preparacao, is TelaDasFases.Interrompida,
             is TelaDasFases.NaoSalvou, is TelaDasFases.SemRelatorio, is TelaDasFases.Relatorio,
             -> abrirInicio()
         }

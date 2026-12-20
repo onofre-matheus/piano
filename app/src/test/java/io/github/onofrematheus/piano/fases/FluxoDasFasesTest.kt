@@ -1,5 +1,10 @@
 package io.github.onofrematheus.piano.fases
 
+import io.github.onofrematheus.piano.calibracao.CalibracoesDeTeste
+import io.github.onofrematheus.piano.core.calibracao.Calibracao
+import io.github.onofrematheus.piano.core.calibracao.CalibracaoSalva
+import io.github.onofrematheus.piano.core.calibracao.MedicaoDaCalibracao
+import io.github.onofrematheus.piano.core.calibracao.RepositorioDeCalibracoes
 import io.github.onofrematheus.piano.core.feedback.CabecalhoDaFase
 import io.github.onofrematheus.piano.core.midi.BlocoMidi
 import io.github.onofrematheus.piano.core.midi.BlocoRecebido
@@ -7,6 +12,7 @@ import io.github.onofrematheus.piano.core.midi.EstadoDoLeitorMidi
 import io.github.onofrematheus.piano.core.midi.EstadoDoPiano
 import io.github.onofrematheus.piano.core.midi.MidiEvent
 import io.github.onofrematheus.piano.core.gravacao.FormatoMidiBruto
+import io.github.onofrematheus.piano.core.metronomo.SaidaDeAudio
 import io.github.onofrematheus.piano.core.progressao.MotivoDeNaoContar
 import io.github.onofrematheus.piano.core.progressao.SituacaoDaExecucao
 import io.github.onofrematheus.piano.core.sessao.Mundo
@@ -37,6 +43,7 @@ class FluxoDasFasesTest {
     private val mundo = Mundo.primeiro()
     private val piano = PianoDeTeste()
     private val repositorio = RepositorioDeTeste()
+    private val calibracoes = CalibracoesDeTeste()
 
     /** O relógio de verdade (os blocos do teclado usam `System.nanoTime()`), que o teste pode adiantar. */
     private class RelogioAdiantavel : Relogio {
@@ -53,6 +60,7 @@ class FluxoDasFasesTest {
         escopo = backgroundScope,
         piano = fonte,
         repositorio = repositorio,
+        calibracoes = calibracoes,
         carregarMundo = { mundo },
         versaoDoApp = "build-42",
         relogio = relogio,
@@ -407,5 +415,54 @@ class FluxoDasFasesTest {
         assertEquals(2, hoje.faseAtual?.numero) // o botão principal: "Abrir a fase 2"
         assertEquals("Aprovadas seguidas: 0 de 3", hoje.progresso)
         assertNotEquals(null, hoje.maos)
+    }
+
+    @Test
+    fun `o Inicio mostra o atraso calibrado, e Calibrar o atraso vai e volta`() = runTest {
+        val fluxo = fluxo()
+        assertEquals("Atraso ainda não calibrado.", fluxo.tela<TelaDasFases.Inicio>().atraso)
+
+        fluxo.abrirCalibracao()
+        assertEquals(TelaDasFases.CalibrarOAtraso, fluxo.tela.value)
+        calibracoes.salvar(
+            Calibracao(
+                inicioEpochMs = 1_765_500_000_000,
+                atrasoNs = 41_600_000,
+                dispersaoNs = 3_000_000,
+                cliquesCasados = 8,
+                cliques = 8,
+                saida = SaidaDeAudio.FONE_COM_FIO,
+                versaoDoApp = "build-42",
+                versaoDasRegras = 1,
+                medicao = MedicaoDaCalibracao(60, 2, 2, List(10) { it * 1_000_000_000L }, List(8) { (it + 2) * 1_000_000_000L }),
+            ),
+        )
+        // O voltar do sistema leva ao Início, que relê o atraso.
+        fluxo.voltar()
+        runCurrent()
+        assertEquals("Atraso calibrado: 42 ms (fone ou caixa com fio).", fluxo.tela<TelaDasFases.Inicio>().atraso)
+    }
+
+    @Test
+    fun `se a calibracao nao puder ser lida, o Inicio aparece sem a linha do atraso`() = runTest {
+        val quebrado = object : RepositorioDeCalibracoes {
+            override suspend fun salvar(calibracao: Calibracao): Long = error("não usado")
+            override suspend fun ultima(): CalibracaoSalva? = error("falha simulada")
+        }
+        val fluxo = FluxoDasFases(
+            escopo = backgroundScope,
+            piano = piano,
+            repositorio = repositorio,
+            calibracoes = quebrado,
+            carregarMundo = { mundo },
+            versaoDoApp = "build-42",
+            relogio = relogio,
+            io = StandardTestDispatcher(testScheduler),
+        )
+        runCurrent()
+        val inicio = fluxo.tela<TelaDasFases.Inicio>()
+        assertNull(inicio.atraso)
+        assertEquals(false, inicio.falhou)
+        assertNotEquals(null, inicio.hoje)
     }
 }

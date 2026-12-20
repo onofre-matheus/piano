@@ -12,10 +12,17 @@ import io.github.onofrematheus.piano.core.feedback.TextoDoInicio
  */
 sealed interface TelaDasFases {
 
-    /** Início. [hoje] é `null` enquanto carrega; [falhou] se os exercícios não abriram. */
-    data class Inicio(val hoje: TextoDoInicio?, val falhou: Boolean = false) : TelaDasFases
+    /**
+     * Início. [hoje] é `null` enquanto carrega; [falhou] se os exercícios não abriram. [atraso] é a
+     * linha da calibração ("Atraso calibrado: 42 ms (…)." ou "Atraso ainda não calibrado."), `null`
+     * enquanto carrega ou se não pôde ser lida.
+     */
+    data class Inicio(val hoje: TextoDoInicio?, val falhou: Boolean = false, val atraso: String? = null) : TelaDasFases
 
     data object TestarPiano : TelaDasFases
+
+    /** Calibrar o atraso: o estado dela é do `FluxoDaCalibracao`. */
+    data object CalibrarOAtraso : TelaDasFases
 
     /** Preparação da fase [fase]. [aviso] é o motivo de a última tentativa ter sido encerrada, se foi. */
     data class Preparacao(val fase: Int, val texto: TextoDaPreparacao, val aviso: String? = null) : TelaDasFases
