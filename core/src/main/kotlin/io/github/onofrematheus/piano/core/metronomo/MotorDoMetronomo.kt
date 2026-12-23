@@ -53,6 +53,13 @@ enum class SaidaDeAudio(val codigo: String) {
          */
         fun conhecida(vararg candidatas: SaidaDeAudio?): SaidaDeAudio =
             candidatas.firstOrNull { it != null && it != DESCONHECIDA } ?: DESCONHECIDA
+
+        /**
+         * A saída do som mudou de [antes] para [depois]: as duas se sabe quais são (nem `null`, nem
+         * [DESCONHECIDA]) e são diferentes. Uma leitura que falhou não é uma troca.
+         */
+        fun mudou(antes: SaidaDeAudio?, depois: SaidaDeAudio?): Boolean =
+            antes != null && antes != DESCONHECIDA && depois != null && depois != DESCONHECIDA && antes != depois
     }
 }
 
@@ -128,9 +135,6 @@ class MotorDoMetronomo(val grade: GradeDoMetronomo, val taxa: Int) {
     private var primeiroAtivo = 0
     private var framesNaUltimaPergunta = Long.MIN_VALUE / 2
     private val framesEntrePerguntas = taxa * INTERVALO_ENTRE_PERGUNTAS_MS / 1000L
-
-    /** Os saltos do relógio (diagnóstico). */
-    val saltosDoRelogio: Int get() = relogio.saltos
 
     /**
      * Acabou: o relógio (com pelo menos dois pares concordantes) confirmou que o [frameDoFim] soou ou,

@@ -258,7 +258,7 @@ class MotorDoMetronomoTest {
                 motor.registrarTimestamp(soando, soa(soando) + erro)
             }
         }
-        assertEquals(1, motor.saltosDoRelogio)
+        assertEquals(1, motor.terminou(SaidaDeAudio.ALTO_FALANTE).saltosDoRelogio)
         val instantes = motor.instantesDosCliques()
         // O clique 0 só tinha o par errado para dizer quando soou: fica sem instante.
         assertNull(instantes[0])
@@ -280,20 +280,20 @@ class MotorDoMetronomoTest {
         // O clique 5 soou no tempo certo; 5 ms (240 frames) depois, o som tropeça 30 ms.
         val depois = motor.frameDoClique(5) + 240
         fun soaComTropeco(frame: Long) = soa(frame) + if (frame >= depois) tropeco else 0
-        var ultimoAntes = -1L
-        var primeiroDepois = -1L
+        val framesDosPares = mutableListOf<Long>()
         while (!motor.terminou) {
             motor.preencher(blocoDeSom, bloco)
             val soando = motor.proximoFrame - buffer
             if (motor.querTimestamp() && soando >= 0) {
                 motor.registrarTimestamp(soando, soaComTropeco(soando))
-                if (soando < motor.frameDoClique(5)) ultimoAntes = soando
-                if (soando >= depois && primeiroDepois < 0) primeiroDepois = soando
+                framesDosPares += soando
             }
         }
         // O cenário: nenhum par entre o clique 5 e o tropeço (o clique soou entre o último par bom e o salto).
-        assertTrue(ultimoAntes < motor.frameDoClique(5) && primeiroDepois >= depois)
-        assertEquals(1, motor.saltosDoRelogio)
+        val entreOCliqueEOTropeco = framesDosPares.filter { it >= motor.frameDoClique(5) && it < depois }
+        assertEquals(emptyList(), entreOCliqueEOTropeco, "pares entre o clique 5 e o tropeço")
+        assertTrue(framesDosPares.any { it < motor.frameDoClique(5) } && framesDosPares.any { it >= depois })
+        assertEquals(1, motor.terminou(SaidaDeAudio.ALTO_FALANTE).saltosDoRelogio)
         val instantes = motor.instantesDosCliques()
         assertNull(instantes[5], "não se sabe de que lado do tropeço o clique 5 soou")
         for (k in (0 until 10) - 5) {
@@ -317,7 +317,7 @@ class MotorDoMetronomoTest {
             val soando = motor.proximoFrame - buffer
             if (motor.querTimestamp() && soando >= 0) motor.registrarTimestamp(soando, soaComTropeco(soando))
         }
-        assertEquals(1, motor.saltosDoRelogio)
+        assertEquals(1, motor.terminou(SaidaDeAudio.ALTO_FALANTE).saltosDoRelogio)
         val instantes = motor.instantesDosCliques()
         for (k in 0 until 10) {
             val erro = abs(instantes[k]!! - soaComTropeco(motor.frameDoClique(k)))

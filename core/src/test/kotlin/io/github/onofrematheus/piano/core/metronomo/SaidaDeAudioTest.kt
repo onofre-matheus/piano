@@ -8,6 +8,8 @@ import io.github.onofrematheus.piano.core.metronomo.SaidaDeAudio.OUTRA
 import io.github.onofrematheus.piano.core.metronomo.SaidaDeAudio.USB
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlin.test.assertFailsWith
 
 class SaidaDeAudioTest {
@@ -38,5 +40,16 @@ class SaidaDeAudioTest {
         assertEquals(OUTRA, SaidaDeAudio.conhecida(OUTRA, USB))
         assertEquals(DESCONHECIDA, SaidaDeAudio.conhecida(DESCONHECIDA, null, DESCONHECIDA))
         assertEquals(DESCONHECIDA, SaidaDeAudio.conhecida())
+    }
+
+    @Test
+    fun `a saida mudou so entre duas conhecidas e diferentes`() {
+        assertTrue(SaidaDeAudio.mudou(ALTO_FALANTE, BLUETOOTH))
+        assertTrue(SaidaDeAudio.mudou(FONE_COM_FIO, ALTO_FALANTE))
+        assertFalse(SaidaDeAudio.mudou(ALTO_FALANTE, ALTO_FALANTE))
+        assertFalse(SaidaDeAudio.mudou(ALTO_FALANTE, DESCONHECIDA))
+        assertFalse(SaidaDeAudio.mudou(DESCONHECIDA, BLUETOOTH))
+        assertFalse(SaidaDeAudio.mudou(null, BLUETOOTH))
+        assertFalse(SaidaDeAudio.mudou(BLUETOOTH, null))
     }
 }
