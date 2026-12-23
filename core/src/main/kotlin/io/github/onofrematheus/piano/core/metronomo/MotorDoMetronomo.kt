@@ -45,6 +45,14 @@ enum class SaidaDeAudio(val codigo: String) {
          */
         fun provavel(conectadas: Collection<SaidaDeAudio>): SaidaDeAudio =
             PREFERENCIA.firstOrNull { it in conectadas } ?: DESCONHECIDA
+
+        /**
+         * A primeira das [candidatas] que se sabe qual é (nem `null`, nem [DESCONHECIDA]), na ordem; nenhuma,
+         * [DESCONHECIDA]. No fim do metrônomo: a do `AudioTrack` no fim, senão a do começo, senão a de agora
+         * pelo `AudioManager` (a saída do começo vem antes, para uma estimativa não parecer uma troca).
+         */
+        fun conhecida(vararg candidatas: SaidaDeAudio?): SaidaDeAudio =
+            candidatas.firstOrNull { it != null && it != DESCONHECIDA } ?: DESCONHECIDA
     }
 }
 

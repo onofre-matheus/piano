@@ -29,4 +29,14 @@ class SaidaDeAudioTest {
         assertEquals(DESCONHECIDA, SaidaDeAudio.provavel(setOf(OUTRA)))
         assertEquals(DESCONHECIDA, SaidaDeAudio.provavel(emptySet()))
     }
+
+    @Test
+    fun `a primeira saida conhecida, na ordem`() {
+        assertEquals(BLUETOOTH, SaidaDeAudio.conhecida(BLUETOOTH, ALTO_FALANTE, FONE_COM_FIO))
+        assertEquals(ALTO_FALANTE, SaidaDeAudio.conhecida(DESCONHECIDA, ALTO_FALANTE, FONE_COM_FIO))
+        assertEquals(FONE_COM_FIO, SaidaDeAudio.conhecida(DESCONHECIDA, null, FONE_COM_FIO))
+        assertEquals(OUTRA, SaidaDeAudio.conhecida(OUTRA, USB))
+        assertEquals(DESCONHECIDA, SaidaDeAudio.conhecida(DESCONHECIDA, null, DESCONHECIDA))
+        assertEquals(DESCONHECIDA, SaidaDeAudio.conhecida())
+    }
 }
