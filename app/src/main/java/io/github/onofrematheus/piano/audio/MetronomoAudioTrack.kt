@@ -73,7 +73,9 @@ private class SessaoAudioTrack(
     private fun tocar() {
         var trilha: AudioTrack? = null
         try {
-            Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO)
+            // Se o Android recusar a prioridade, o metrônomo toca assim mesmo: o instante de cada clique é medido.
+            runCatching { Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO) }
+                .onFailure { Log.w(TAG, "Sem prioridade de áudio para a thread do metrônomo", it) }
             val taxa = propriedade(AudioManager.PROPERTY_OUTPUT_SAMPLE_RATE, TAXA_PADRAO)
                 .takeIf { it in GradeDoMetronomo.TAXA_MINIMA..GradeDoMetronomo.TAXA_MAXIMA } ?: TAXA_PADRAO
             val bloco = propriedade(AudioManager.PROPERTY_OUTPUT_FRAMES_PER_BUFFER, BLOCO_PADRAO)

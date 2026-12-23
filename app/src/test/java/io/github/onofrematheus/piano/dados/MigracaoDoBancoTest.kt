@@ -4,11 +4,16 @@ import android.content.ContentValues
 import android.database.sqlite.SQLiteDatabase
 import androidx.room.Room
 import io.github.onofrematheus.piano.core.calibracao.Calibracao
+import io.github.onofrematheus.piano.core.calibracao.CalibracaoSalva
 import io.github.onofrematheus.piano.core.calibracao.MedicaoDaCalibracao
 import io.github.onofrematheus.piano.core.metronomo.SaidaDeAudio
 import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
@@ -109,6 +114,51 @@ class MigracaoDoBancoTest {
         }
     }
 
+    @Test
+    fun `uma linha que não pode ser lida é pulada, e a boa vale`() = runBlocking {
+        val banco = Room.inMemoryDatabaseBuilder(contexto, BancoDoPianoCoach::class.java).build()
+        try {
+            val calibracoes = RepositorioRoomDeCalibracoes(banco.calibracoes())
+            val boa = calibracao(atrasoNs = 40_000_000, saida = SaidaDeAudio.ALTO_FALANTE)
+            val idDaBoa = calibracoes.salvar(boa)
+            // Uma linha com a medição corrompida, de outra saída e mais nova que a boa.
+            banco.calibracoes().inserir(
+                CalibracaoEntidade(
+                    inicioEpochMs = 1_700_000_200_000L,
+                    atrasoNs = 120_000_000,
+                    dispersaoNs = 3_000_000,
+                    cliquesCasados = 12,
+                    cliques = 12,
+                    saidaDeAudio = SaidaDeAudio.BLUETOOTH.codigo,
+                    versaoDoApp = "build-61",
+                    versaoDasRegras = 2,
+                    medicaoJson = "{\"versao\":2,\"bpm\":",
+                ),
+            )
+            assertEquals(listOf(boa.salva(idDaBoa)), calibracoes.ultimasPorSaida())
+            assertEquals(listOf(boa.salva(idDaBoa)), calibracoes.observarUltimasPorSaida().first())
+        } finally {
+            banco.close()
+        }
+    }
+
+    @Test
+    fun `o Flow das calibrações emite de novo depois de guardar uma`() = runBlocking {
+        val banco = Room.inMemoryDatabaseBuilder(contexto, BancoDoPianoCoach::class.java).build()
+        val recebidas = Channel<List<CalibracaoSalva>>(Channel.UNLIMITED)
+        val calibracoes = RepositorioRoomDeCalibracoes(banco.calibracoes())
+        val observando = launch(Dispatchers.IO) { calibracoes.observarUltimasPorSaida().collect { recebidas.send(it) } }
+        try {
+            assertEquals(emptyList<CalibracaoSalva>(), withTimeout(ESPERA_MS) { recebidas.receive() })
+            val altoFalante = calibracao(atrasoNs = 40_000_000, saida = SaidaDeAudio.ALTO_FALANTE)
+            val id = calibracoes.salvar(altoFalante)
+            assertEquals(listOf(altoFalante.salva(id)), withTimeout(ESPERA_MS) { recebidas.receive() })
+        } finally {
+            observando.cancel()
+            banco.close()
+        }
+    }
+
     /** Uma calibração aceita, com a medição já relativa (como o `:core` a guarda). */
     private fun calibracao(atrasoNs: Long, saida: SaidaDeAudio = SaidaDeAudio.ALTO_FALANTE): Calibracao {
         val intervalo = 1_000_000_000L
@@ -173,6 +223,7 @@ class MigracaoDoBancoTest {
 
     private companion object {
         const val NOME = "migracao-teste.db"
+        const val ESPERA_MS = 5_000L
         const val CAMINHO_DO_ESQUEMA = "schemas/io.github.onofrematheus.piano.dados.BancoDoPianoCoach/1.json"
         const val MARCADOR_DA_TABELA = "\${TABLE_NAME}"
     }
