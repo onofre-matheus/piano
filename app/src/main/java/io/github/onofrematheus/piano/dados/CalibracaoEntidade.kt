@@ -6,10 +6,12 @@ import androidx.room.Entity
 import androidx.room.Insert
 import androidx.room.PrimaryKey
 import androidx.room.Query
+import kotlinx.coroutines.flow.Flow
 
 /**
  * A tabela `calibracao` (versão 2 do banco): uma linha por calibração do atraso aceita
- * (docs/decisoes/0008-metronomo-e-calibracao.md). Vale a última; as anteriores ficam como histórico.
+ * (docs/decisoes/0008-metronomo-e-calibracao.md). Vale a última de cada saída do som; as anteriores
+ * ficam como histórico.
  * Os nomes das colunas são fixos (`@ColumnInfo`), como na tabela `execucao`.
  */
 @Entity(tableName = "calibracao")
@@ -31,13 +33,23 @@ class CalibracaoEntidade(
     @ColumnInfo(name = "medicao_json") val medicaoJson: String,
 )
 
-/** Consultas da tabela `calibracao`. "A última" é a de maior id: a salva por último. */
+/** Consultas da tabela `calibracao`. "A última" de uma saída é a de maior id nela: a salva por último. */
 @Dao
 interface CalibracaoDao {
 
     @Insert
     suspend fun inserir(calibracao: CalibracaoEntidade): Long
 
-    @Query("SELECT * FROM calibracao ORDER BY id DESC LIMIT 1")
-    suspend fun ultima(): CalibracaoEntidade?
+    /** A última de cada saída do som, na ordem do id. */
+    @Query(ULTIMAS_POR_SAIDA)
+    suspend fun ultimasPorSaida(): List<CalibracaoEntidade>
+
+    /** O mesmo, de novo a cada mudança na tabela. */
+    @Query(ULTIMAS_POR_SAIDA)
+    fun observarUltimasPorSaida(): Flow<List<CalibracaoEntidade>>
 }
+
+/** A última calibração (a de maior id) de cada saída do som, na ordem do id. */
+private const val ULTIMAS_POR_SAIDA =
+    "SELECT * FROM calibracao WHERE id IN (SELECT MAX(id) FROM calibracao GROUP BY saida_de_audio) ORDER BY id"
+

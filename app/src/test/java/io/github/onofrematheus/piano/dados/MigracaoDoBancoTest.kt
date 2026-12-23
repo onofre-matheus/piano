@@ -7,12 +7,12 @@ import io.github.onofrematheus.piano.core.calibracao.Calibracao
 import io.github.onofrematheus.piano.core.calibracao.MedicaoDaCalibracao
 import io.github.onofrematheus.piano.core.metronomo.SaidaDeAudio
 import java.io.File
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -69,10 +69,10 @@ class MigracaoDoBancoTest {
             assertArrayEquals(eventos, banco.execucoes().eventosBrutos(1))
 
             val calibracoes = RepositorioRoomDeCalibracoes(banco.calibracoes())
-            assertNull(calibracoes.ultima())
+            assertEquals(emptyList<Any>(), calibracoes.ultimasPorSaida())
             val calibracao = calibracao(atrasoNs = 42_000_000)
             val id = calibracoes.salvar(calibracao)
-            assertEquals(calibracao.salva(id), calibracoes.ultima())
+            assertEquals(listOf(calibracao.salva(id)), calibracoes.ultimasPorSaida())
             assertEquals(2, banco.openHelper.readableDatabase.version)
         } finally {
             banco.close()
@@ -80,18 +80,30 @@ class MigracaoDoBancoTest {
     }
 
     @Test
-    fun `um banco novo nasce na versão 2 e a última calibração salva é a que vale`() = runBlocking {
+    fun `um banco novo nasce na versão 2 e vale a última calibração de cada saída`() = runBlocking {
         val banco = Room.inMemoryDatabaseBuilder(contexto, BancoDoPianoCoach::class.java).build()
         try {
             val calibracoes = RepositorioRoomDeCalibracoes(banco.calibracoes())
-            assertNull(calibracoes.ultima())
-            val primeira = calibracao(atrasoNs = 120_000_000, saida = SaidaDeAudio.BLUETOOTH)
-            val segunda = calibracao(atrasoNs = -12_000_000, saida = SaidaDeAudio.DESCONHECIDA)
-            val idDaPrimeira = calibracoes.salvar(primeira)
-            val idDaSegunda = calibracoes.salvar(segunda)
-            assertEquals(idDaPrimeira + 1, idDaSegunda)
-            // Volta igual, inclusive o atraso negativo, a saída e a medição (relativa ao primeiro clique).
-            assertEquals(segunda.salva(idDaSegunda), calibracoes.ultima())
+            assertEquals(emptyList<Any>(), calibracoes.ultimasPorSaida())
+            assertEquals(emptyList<Any>(), calibracoes.observarUltimasPorSaida().first())
+            val bluetooth = calibracao(atrasoNs = 120_000_000, saida = SaidaDeAudio.BLUETOOTH)
+            val altoFalante = calibracao(atrasoNs = 40_000_000, saida = SaidaDeAudio.ALTO_FALANTE)
+            val desconhecida = calibracao(atrasoNs = -12_000_000, saida = SaidaDeAudio.DESCONHECIDA)
+            val altoFalanteDeNovo = calibracao(atrasoNs = 38_000_000, saida = SaidaDeAudio.ALTO_FALANTE)
+            val idDoBluetooth = calibracoes.salvar(bluetooth)
+            calibracoes.salvar(altoFalante)
+            val idDaDesconhecida = calibracoes.salvar(desconhecida)
+            val idDoAltoFalante = calibracoes.salvar(altoFalanteDeNovo)
+            assertEquals(idDoBluetooth + 3, idDoAltoFalante)
+            // A última de cada saída, na ordem do id. Volta igual, inclusive o atraso negativo, a saída e a
+            // medição (relativa ao primeiro clique, com o diagnóstico do som).
+            val esperadas = listOf(
+                bluetooth.salva(idDoBluetooth),
+                desconhecida.salva(idDaDesconhecida),
+                altoFalanteDeNovo.salva(idDoAltoFalante),
+            )
+            assertEquals(esperadas, calibracoes.ultimasPorSaida())
+            assertEquals(esperadas, calibracoes.observarUltimasPorSaida().first())
         } finally {
             banco.close()
         }
@@ -100,18 +112,27 @@ class MigracaoDoBancoTest {
     /** Uma calibração aceita, com a medição já relativa (como o `:core` a guarda). */
     private fun calibracao(atrasoNs: Long, saida: SaidaDeAudio = SaidaDeAudio.ALTO_FALANTE): Calibracao {
         val intervalo = 1_000_000_000L
-        val cliques = List(10) { it * intervalo }
-        val toques = List(8) { (it + 2) * intervalo + atrasoNs }
+        val cliques = List(16) { it * intervalo }
+        val toques = List(12) { (it + 4) * intervalo + atrasoNs }
         return Calibracao(
             inicioEpochMs = 1_700_000_100_000L,
             atrasoNs = atrasoNs,
             dispersaoNs = 3_000_000,
-            cliquesCasados = 8,
-            cliques = 8,
+            cliquesCasados = 12,
+            cliques = 12,
             saida = saida,
             versaoDoApp = "build-61",
-            versaoDasRegras = 1,
-            medicao = MedicaoDaCalibracao(bpm = 60, temposPorCompasso = 2, temposDeContagem = 2, cliquesNs = cliques, toquesNs = toques),
+            versaoDasRegras = 2,
+            medicao = MedicaoDaCalibracao(
+                bpm = 60,
+                temposPorCompasso = 2,
+                temposDeContagem = 4,
+                cliquesNs = cliques,
+                toquesNs = toques,
+                saltosDoRelogio = 1,
+                saidaNoInicio = saida,
+                saidaNoFim = saida,
+            ),
         )
     }
 

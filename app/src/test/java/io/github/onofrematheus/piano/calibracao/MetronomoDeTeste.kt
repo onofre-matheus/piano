@@ -44,12 +44,18 @@ class MetronomoDeTeste : Metronomo {
          */
         fun cliques(primeiroNs: Long): List<Long> = List(grade.totalDeTempos) { primeiroNs + grade.nsDoTempo(it) }
 
-        /** O primeiro clique para tocar junto soou. */
+        /** O último clique da contagem soou: a hora de tocar junto. */
         fun avaliados() = mudar(EstadoDoMetronomo.Avaliados)
 
-        /** O último clique soou; [instantesNs]: quando cada clique soou (os da contagem incluídos). */
-        fun terminar(instantesNs: List<Long?>, saida: SaidaDeAudio = SaidaDeAudio.ALTO_FALANTE) =
-            mudar(EstadoDoMetronomo.Terminou(instantesNs, saida, saltosDoRelogio = 0))
+        /**
+         * O último clique soou; [instantesNs]: quando cada clique soou (os da contagem incluídos); a
+         * [saida] do som no fim e no primeiro clique ([saidaNoInicio]).
+         */
+        fun terminar(
+            instantesNs: List<Long?>,
+            saida: SaidaDeAudio = SaidaDeAudio.ALTO_FALANTE,
+            saidaNoInicio: SaidaDeAudio? = saida,
+        ) = mudar(EstadoDoMetronomo.Terminou(instantesNs, saida, saltosDoRelogio = 0, saidaNoInicio = saidaNoInicio))
 
         fun falhar() = mudar(EstadoDoMetronomo.Falhou)
 

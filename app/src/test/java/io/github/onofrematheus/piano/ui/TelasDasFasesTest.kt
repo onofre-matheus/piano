@@ -17,6 +17,7 @@ import androidx.compose.ui.test.performScrollTo
 import io.github.onofrematheus.piano.ExtrasDeTeste
 import io.github.onofrematheus.piano.calibracao.CalibracoesDeTeste
 import io.github.onofrematheus.piano.calibracao.MetronomoDeTeste
+import io.github.onofrematheus.piano.calibracao.SomDeTeste
 import io.github.onofrematheus.piano.core.gravacao.FormatoMidiBruto
 import io.github.onofrematheus.piano.core.midi.MidiEvent
 import io.github.onofrematheus.piano.core.progressao.MotivoDeNaoContar
@@ -78,6 +79,7 @@ class TelasDasFasesTest {
                     execucoes = repositorio,
                     calibracoes = calibracoes,
                     metronomo = metronomo,
+                    som = SomDeTeste(),
                     carregarMundo = { mundo },
                 )
             }

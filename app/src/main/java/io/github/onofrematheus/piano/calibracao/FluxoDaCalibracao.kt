@@ -2,6 +2,7 @@ package io.github.onofrematheus.piano.calibracao
 
 import io.github.onofrematheus.piano.audio.Metronomo
 import io.github.onofrematheus.piano.audio.SessaoDoMetronomo
+import io.github.onofrematheus.piano.audio.SomDoCelular
 import io.github.onofrematheus.piano.core.calibracao.CalibracaoSalva
 import io.github.onofrematheus.piano.core.calibracao.RepositorioDeCalibracoes
 import io.github.onofrematheus.piano.core.feedback.Texto
@@ -19,6 +20,7 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -37,16 +39,21 @@ import kotlinx.coroutines.withContext
  * para ([foiParaOSegundoPlano]), e sair da tela também ([sair]): o som não continua sem a tela. Tudo
  * roda no dispatcher do [escopo] (no app, a main thread); os métodos públicos são chamados pela
  * interface, nessa mesma thread.
+ *
+ * O [som] do celular diz a saída de agora (vale a calibração dela) e o volume de mídia (o aviso de
+ * volume baixo); com a tela à vista, [vigiarOSom] confere os dois a cada [intervaloDoSomMs].
  */
 class FluxoDaCalibracao(
     private val escopo: CoroutineScope,
     private val piano: FonteComConexao,
     private val metronomo: Metronomo,
     private val calibracoes: RepositorioDeCalibracoes,
+    private val som: SomDoCelular,
     private val carregarMundo: suspend () -> Mundo,
     private val versaoDoApp: String,
     private val relogio: Relogio = Relogio.DoSistema,
     private val io: CoroutineDispatcher = Dispatchers.IO,
+    private val intervaloDoSomMs: Long = 500,
 ) {
     private val _tela = MutableStateFlow<TelaDaCalibracao>(TelaDaCalibracao.Carregando)
     val tela: StateFlow<TelaDaCalibracao> = _tela.asStateFlow()
@@ -56,23 +63,63 @@ class FluxoDaCalibracao(
 
     private var mundo: Mundo? = null
 
-    /** A calibração que vale agora (a salva por último), lida em [abrir] e trocada a cada uma guardada. */
-    private var ultima: CalibracaoSalva? = null
+    /**
+     * A última calibração de cada saída do som, lida em [abrir] e relida a cada uma guardada; `null`
+     * se não pôde ser lida (a tela abre assim mesmo, sem a linha do atraso).
+     */
+    private var ultimas: List<CalibracaoSalva>? = null
 
     private var acompanhamento: Job? = null
     private var sessao: SessaoDoMetronomo? = null
+    private var vigia: Job? = null
 
-    /** Cada visita à tela começa aqui: as instruções e o atraso calibrado agora. */
+    /** Cada visita à tela começa aqui: as instruções e o atraso calibrado agora, para a saída do som de agora. */
     fun abrir() {
         val minha = trocarDeTela(TelaDaCalibracao.Carregando)
         escopo.launch {
-            val pronta = carregar {
-                val mundo = mundo()
-                ultima = withContext(io) { calibracoes.ultima() }
-                pronta(mundo, aviso = null)
-            }
+            val mundo = carregar { mundo() }
+            // À parte: se só as calibrações não puderem ser lidas, a tela abre sem a linha do atraso.
+            val lidas = if (mundo == null) null else carregar { withContext(io) { calibracoes.ultimasPorSaida() } }
             if (minha != geracao) return@launch
-            _tela.value = pronta ?: TelaDaCalibracao.NaoAbriu
+            if (mundo == null) {
+                _tela.value = TelaDaCalibracao.NaoAbriu
+                return@launch
+            }
+            ultimas = lidas
+            som.atualizar()
+            _tela.value = pronta(mundo, aviso = null)
+        }
+    }
+
+    /**
+     * Com a tela à vista (e o app na frente): confere o volume e a saída do som a cada
+     * [intervaloDoSomMs], para o aviso de volume baixo e a linha do atraso acompanharem o celular.
+     */
+    fun vigiarOSom() {
+        if (vigia?.isActive == true) return
+        vigia = escopo.launch {
+            while (true) {
+                conferirOSom()
+                delay(intervaloDoSomMs)
+            }
+        }
+    }
+
+    fun pararDeVigiarOSom() {
+        vigia?.cancel()
+        vigia = null
+    }
+
+    /** Relê o volume e a saída do som e atualiza o que depende deles nas instruções e no "não mediu". */
+    fun conferirOSom() {
+        val mundo = mundo ?: return
+        val atual = _tela.value
+        if (atual !is TelaDaCalibracao.Pronta && atual !is TelaDaCalibracao.NaoMedida) return
+        som.atualizar()
+        _tela.value = when (atual) {
+            is TelaDaCalibracao.Pronta -> atual.copy(atual = linhaDoAtraso(mundo), volumeBaixo = volumeBaixo(mundo))
+            is TelaDaCalibracao.NaoMedida -> atual.copy(continuaValendo = continuaValendo(mundo), volumeBaixo = volumeBaixo(mundo))
+            else -> atual
         }
     }
 
@@ -103,6 +150,7 @@ class FluxoDaCalibracao(
      * começa em [abrir]. Uma calibração que já estava sendo guardada termina de ser guardada.
      */
     fun sair() {
+        pararDeVigiarOSom()
         trocarDeTela(TelaDaCalibracao.Carregando)
     }
 
@@ -116,7 +164,14 @@ class FluxoDaCalibracao(
     }
 
     private fun pronta(mundo: Mundo, aviso: String?): TelaDaCalibracao.Pronta =
-        TelaDaCalibracao.Pronta(mundo.textoDaCalibracao(), mundo.linhaDoAtraso(ultima), aviso)
+        TelaDaCalibracao.Pronta(mundo.textoDaCalibracao(), linhaDoAtraso(mundo), aviso, volumeBaixo(mundo))
+
+    /** A linha do atraso para a saída do som de agora, ou `null` se as calibrações não puderam ser lidas. */
+    private fun linhaDoAtraso(mundo: Mundo): String? = ultimas?.let { mundo.linhaDoAtraso(it, som.saida.value) }
+
+    private fun continuaValendo(mundo: Mundo): String? = mundo.continuaValendo(ultimas.orEmpty(), som.saida.value)
+
+    private fun volumeBaixo(mundo: Mundo): String? = som.volumeDeMidia()?.let(mundo::volumeBaixo)
 
     /** Uma calibração em curso, com o que é dela para guardar depois. */
     private class EmCurso(
@@ -182,7 +237,8 @@ class FluxoDaCalibracao(
                 TelaDaCalibracao.NaoMedida(
                     titulo = mundo.textos.formatar(Texto.CALIBRACAO_NAO_MEDIU),
                     motivo = estado.motivo,
-                    continuaValendo = mundo.continuaValendo(ultima),
+                    continuaValendo = continuaValendo(mundo),
+                    volumeBaixo = volumeBaixo(mundo),
                 ),
             )
         }
@@ -203,7 +259,8 @@ class FluxoDaCalibracao(
                     calibracao.salva(calibracoes.salvar(calibracao))
                 }
             }
-            if (salva != null) ultima = salva
+            // Relê: a guardada passa a valer para a saída dela (as outras saídas ficam como estavam).
+            if (salva != null) ultimas = carregar { withContext(io) { calibracoes.ultimasPorSaida() } }
             if (minha != geracao) return@launch
             _tela.value = if (salva != null) {
                 TelaDaCalibracao.Medida(medida.texto)
@@ -211,7 +268,8 @@ class FluxoDaCalibracao(
                 TelaDaCalibracao.NaoMedida(
                     titulo = null,
                     motivo = mundo.textos.formatar(Texto.CALIBRACAO_NAO_GUARDOU),
-                    continuaValendo = mundo.continuaValendo(ultima),
+                    continuaValendo = continuaValendo(mundo),
+                    volumeBaixo = volumeBaixo(mundo),
                 )
             }
         }

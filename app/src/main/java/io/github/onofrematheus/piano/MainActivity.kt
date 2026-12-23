@@ -30,6 +30,7 @@ class MainActivity : ComponentActivity() {
                         execucoes = app.execucoes,
                         calibracoes = app.calibracoes,
                         metronomo = app.metronomo,
+                        som = app.som,
                         carregarMundo = { app.dadosDoNucleo.mundo() },
                     )
                 }

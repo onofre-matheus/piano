@@ -15,10 +15,11 @@ import io.github.onofrematheus.piano.calibracao.TelaDaCalibracao
 import io.github.onofrematheus.piano.core.midi.EstadoDoPiano
 
 /**
- * Tela Calibrar o atraso: as instruções e o Começar (só com o piano conectado); durante a
- * calibração, uma linha que muda só uma vez (da contagem para o tocar junto) e o Parar; no fim, o
- * atraso medido ou por que não mediu, com Calibrar de novo e Voltar. Só texto: nada pisca no ritmo,
- * o único som é o clique do metrônomo. A tela fica acesa enquanto o metrônomo toca.
+ * Tela Calibrar o atraso: as instruções e o Começar (só com o piano conectado), com o aviso de volume
+ * de mídia baixo logo acima; durante a calibração, uma linha que muda só uma vez (no último clique da
+ * contagem) e o Parar; no fim, o atraso medido ou por que não mediu, com Calibrar de novo e Voltar.
+ * Só texto: nada pisca no ritmo, o único som é o clique do metrônomo. A tela fica acesa enquanto o
+ * metrônomo toca.
  */
 @Composable
 fun TelaCalibrarOAtraso(
@@ -39,10 +40,12 @@ fun TelaCalibrarOAtraso(
             is TelaDaCalibracao.Pronta -> {
                 PianoComAjuda(estado)
                 calibracao.aviso?.let { TextoDaTela(it) }
-                Text(text = calibracao.atual, style = MaterialTheme.typography.titleMedium)
+                calibracao.atual?.let { Text(text = it, style = MaterialTheme.typography.titleMedium) }
                 TextoDaTela(calibracao.texto.paraQue)
                 TextoDaTela(calibracao.texto.como)
+                TextoDaTela(calibracao.texto.volume)
                 TextoDaTela(calibracao.texto.bluetooth)
+                calibracao.volumeBaixo?.let { AvisoDeVolume(it) }
                 Button(onClick = aoComecar, enabled = conectado) {
                     Text(stringResource(R.string.botao_comecar))
                 }
@@ -87,6 +90,7 @@ fun TelaCalibrarOAtraso(
                 TextoDaTela(calibracao.motivo)
                 calibracao.continuaValendo?.let { TextoDaTela(it) }
                 PianoComAjuda(estado)
+                calibracao.volumeBaixo?.let { AvisoDeVolume(it) }
                 Button(onClick = aoComecar, enabled = conectado) {
                     Text(stringResource(R.string.botao_calibrar_de_novo))
                 }
@@ -102,4 +106,14 @@ fun TelaCalibrarOAtraso(
             }
         }
     }
+}
+
+/** O aviso de volume de mídia baixo, logo acima do botão que começa a calibração. O leitor de tela o anuncia quando aparece. */
+@Composable
+private fun AvisoDeVolume(texto: String) {
+    Text(
+        text = texto,
+        style = MaterialTheme.typography.titleMedium,
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+    )
 }

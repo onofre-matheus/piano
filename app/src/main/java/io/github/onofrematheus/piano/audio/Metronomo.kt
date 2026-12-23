@@ -19,9 +19,10 @@ interface Metronomo {
 interface SessaoDoMetronomo {
 
     /**
-     * Começa em `Contagem`, passa a `Avaliados` no primeiro clique avaliado e termina em `Terminou`
-     * (com o instante em que cada clique soou, no domínio de `System.nanoTime()`) ou `Falhou`. Depois
-     * de [parar], não muda mais.
+     * Começa em `Contagem`, passa a `Avaliados` no último clique da contagem (a hora de ler "Agora
+     * toque junto") e termina em `Terminou` (com o instante em que cada clique soou, no domínio de
+     * `System.nanoTime()`, e a saída do som no começo e no fim) ou `Falhou`. Depois de [parar], não
+     * muda mais.
      */
     val estado: StateFlow<EstadoDoMetronomo>
 

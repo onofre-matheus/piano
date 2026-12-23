@@ -1,7 +1,6 @@
 package io.github.onofrematheus.piano.audio
 
 import android.content.Context
-import android.media.AudioAttributes
 import android.media.AudioDeviceInfo
 import android.media.AudioFormat
 import android.media.AudioManager
@@ -22,24 +21,30 @@ import kotlinx.coroutines.flow.asStateFlow
  * O metrônomo de verdade: um `AudioTrack` de baixa latência, em streaming, alimentado por uma thread
  * própria de prioridade de áudio (docs/decisoes/0008-metronomo-e-calibracao.md). O `MotorDoMetronomo`
  * do `:core` diz o que escrever em cada bloco e, pelos pares do `getTimestamp`, quando cada clique
- * soou. Nenhuma permissão é necessária para tocar som.
+ * soou. Nenhuma permissão é necessária para tocar som. O [som] do celular é a reserva para a saída,
+ * se o `AudioTrack` não disser por onde tocou.
  */
-class MetronomoAudioTrack(contexto: Context) : Metronomo {
+class MetronomoAudioTrack(contexto: Context, private val som: SomDoCelular) : Metronomo {
 
     private val audioManager: AudioManager? = contexto.applicationContext.getSystemService(AudioManager::class.java)
 
     override fun tocar(grade: GradeDoMetronomo): SessaoDoMetronomo =
-        SessaoAudioTrack(grade, audioManager).also { it.iniciar() }
+        SessaoAudioTrack(grade, audioManager, som).also { it.iniciar() }
 }
 
 /**
  * Uma sessão: cria o `AudioTrack` na thread de áudio, toca a grade e o libera no fim, no [parar] ou
  * numa falha. No laço, nada aloca: o bloco de amostras e o `AudioTimestamp` são criados antes, e o
- * motor não aloca. O estado muda só duas vezes no caminho (a contagem acaba, e o fim).
+ * motor não aloca. O estado muda só duas vezes no caminho (o último clique da contagem, e o fim).
+ *
+ * A saída do som é lida duas vezes: quando o primeiro clique ganha instante e no fim. Se mudou (o
+ * fone ou a caixa conectou ou desconectou no meio), o `:core` recusa a calibração. A primeira leitura
+ * aloca um pouco, uma vez só.
  */
 private class SessaoAudioTrack(
     private val grade: GradeDoMetronomo,
     private val audioManager: AudioManager?,
+    private val som: SomDoCelular,
 ) : SessaoDoMetronomo {
 
     private val _estado = MutableStateFlow<EstadoDoMetronomo>(EstadoDoMetronomo.Contagem)
@@ -66,9 +71,9 @@ private class SessaoAudioTrack(
     }
 
     private fun tocar() {
-        Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO)
         var trilha: AudioTrack? = null
         try {
+            Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO)
             val taxa = propriedade(AudioManager.PROPERTY_OUTPUT_SAMPLE_RATE, TAXA_PADRAO)
                 .takeIf { it in GradeDoMetronomo.TAXA_MINIMA..GradeDoMetronomo.TAXA_MAXIMA } ?: TAXA_PADRAO
             val bloco = propriedade(AudioManager.PROPERTY_OUTPUT_FRAMES_PER_BUFFER, BLOCO_PADRAO)
@@ -79,6 +84,7 @@ private class SessaoAudioTrack(
             trilha = criarTrilha(taxa, bloco)
             var tocando = false
             var avaliados = false
+            var saidaNoInicio: SaidaDeAudio? = null
             while (!parado && !motor.terminou) {
                 motor.preencher(amostras, bloco)
                 escrever(trilha, amostras, bloco)
@@ -91,12 +97,16 @@ private class SessaoAudioTrack(
                 if (motor.querTimestamp() && trilha.getTimestamp(timestamp)) {
                     motor.registrarTimestamp(timestamp.framePosition, timestamp.nanoTime)
                 }
+                if (saidaNoInicio == null && motor.cliquesComInstante > 0) saidaNoInicio = saidaDaTrilha(trilha)
                 if (!avaliados && motor.fase != FaseDoMetronomo.CONTAGEM) {
                     avaliados = true
                     publicar(EstadoDoMetronomo.Avaliados)
                 }
             }
-            if (!parado) publicar(motor.terminou(saidaDoTipo(trilha.routedDevice?.type)))
+            if (!parado) {
+                val noFim = SaidaDeAudio.conhecida(saidaDaTrilha(trilha), saidaNoInicio, som.saida.value)
+                publicar(motor.terminou(noFim, saidaNoInicio))
+            }
         } catch (e: Exception) {
             Log.w(TAG, "O metrônomo falhou", e)
             publicar(EstadoDoMetronomo.Falhou)
@@ -104,6 +114,10 @@ private class SessaoAudioTrack(
             trilha?.let(::liberar)
         }
     }
+
+    /** Por onde o `AudioTrack` está tocando agora; [SaidaDeAudio.DESCONHECIDA] se o Android não disser. */
+    private fun saidaDaTrilha(trilha: AudioTrack): SaidaDeAudio =
+        runCatching { saidaDoTipo(trilha.routedDevice?.type) }.getOrDefault(SaidaDeAudio.DESCONHECIDA)
 
     /** O valor inteiro de uma propriedade do `AudioManager`, ou [padrao] se ela não vier. */
     private fun propriedade(nome: String, padrao: Int): Int =
@@ -113,12 +127,7 @@ private class SessaoAudioTrack(
         val minimo = AudioTrack.getMinBufferSize(taxa, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT)
         check(minimo > 0) { "O Android não informou o buffer mínimo do áudio ($minimo) para $taxa Hz" }
         val trilha = AudioTrack.Builder()
-            .setAudioAttributes(
-                AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_MEDIA)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                    .build(),
-            )
+            .setAudioAttributes(ATRIBUTOS_DO_METRONOMO)
             .setAudioFormat(
                 AudioFormat.Builder()
                     .setSampleRate(taxa)

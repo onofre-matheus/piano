@@ -9,17 +9,23 @@ import io.github.onofrematheus.piano.core.feedback.TextoDoAtrasoMedido
  */
 sealed interface TelaDaCalibracao {
 
-    /** Lendo os textos e a última calibração. */
+    /** Lendo os textos e as calibrações. */
     data object Carregando : TelaDaCalibracao
 
     /**
-     * As instruções ([texto]), o atraso calibrado agora ([atual]: "Atraso calibrado: 42 ms (…)." ou
-     * "Atraso ainda não calibrado.") e, se a calibração anterior parou porque o app saiu da tela, o
-     * [aviso].
+     * As instruções ([texto]), o atraso calibrado para a saída do som de agora ([atual]: "Atraso
+     * calibrado: 42 ms (…).", "Antes das fases com metrônomo, calibre…" ou "Atraso ainda não calibrado
+     * com …"; `null` se as calibrações não puderam ser lidas), o [aviso] de que a calibração anterior
+     * parou porque o aluno saiu do app e o aviso de [volumeBaixo], acima do Começar.
      */
-    data class Pronta(val texto: TextoDaCalibracao, val atual: String, val aviso: String? = null) : TelaDaCalibracao
+    data class Pronta(
+        val texto: TextoDaCalibracao,
+        val atual: String?,
+        val aviso: String? = null,
+        val volumeBaixo: String? = null,
+    ) : TelaDaCalibracao
 
-    /** O metrônomo está tocando: a [fase] ("Contagem: só ouça." ou "Agora toque junto…") e a linha [durante]. */
+    /** O metrônomo está tocando: a [fase] ("Contagem: ouça e conte junto." ou "Agora toque junto…") e a linha [durante]. */
     data class Ouvindo(val fase: String, val durante: String) : TelaDaCalibracao
 
     /** Mediu; guardando o atraso. */
@@ -30,11 +36,16 @@ sealed interface TelaDaCalibracao {
 
     /**
      * Não mediu (ou mediu e não guardou): o [titulo] ("Não foi possível medir o atraso.", ou nada quando
-     * o [motivo] já diz que mediu), o [motivo] com o que fazer e, se havia um atraso calibrado antes, o
-     * que [continuaValendo].
+     * o [motivo] já diz que mediu), o [motivo] com o que fazer, o que [continuaValendo] (se a saída do
+     * som de agora tinha um atraso calibrado antes) e o aviso de [volumeBaixo], acima do Calibrar de novo.
      */
-    data class NaoMedida(val titulo: String?, val motivo: String, val continuaValendo: String?) : TelaDaCalibracao
+    data class NaoMedida(
+        val titulo: String?,
+        val motivo: String,
+        val continuaValendo: String?,
+        val volumeBaixo: String? = null,
+    ) : TelaDaCalibracao
 
-    /** Os textos ou a última calibração não puderam ser lidos. */
+    /** Os textos do app não puderam ser lidos. */
     data object NaoAbriu : TelaDaCalibracao
 }
