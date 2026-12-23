@@ -37,13 +37,15 @@ sealed interface TelaDaCalibracao {
     /**
      * Não mediu (ou mediu e não guardou): o [titulo] ("Não foi possível medir o atraso.", ou nada quando
      * o [motivo] já diz que mediu), o [motivo] com o que fazer, o que [continuaValendo] (se a saída do
-     * som de agora tinha um atraso calibrado antes) e o aviso de [volumeBaixo], acima do Calibrar de novo.
+     * som de agora tinha um atraso calibrado antes e se [mostraContinuaValendo]: não com o texto do
+     * Bluetooth) e o aviso de [volumeBaixo], acima do Calibrar de novo.
      */
     data class NaoMedida(
         val titulo: String?,
         val motivo: String,
         val continuaValendo: String?,
         val volumeBaixo: String? = null,
+        val mostraContinuaValendo: Boolean = true,
     ) : TelaDaCalibracao
 
     /** Os textos do app não puderam ser lidos. */

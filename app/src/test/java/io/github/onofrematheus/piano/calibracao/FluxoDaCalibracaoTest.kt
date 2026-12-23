@@ -69,6 +69,8 @@ class FluxoDaCalibracaoTest {
     private val cliquesParaTocar = "Depois da contagem, uma tecla a cada clique, até o último."
     private val pulso = "Toque no pulso, junto com o clique: não espere ouvi-lo para então tocar."
     private val volumeBaixo = "O volume de mídia do celular está baixo: aumente antes de calibrar, para ouvir os cliques."
+    private val bluetoothForaDaFaixa = "Com fone ou caixa Bluetooth, o clique chega tarde demais para o app saber se você " +
+        "tocou no tempo. Para as fases com metrônomo, use o alto-falante do celular ou um fone com fio e toque em Calibrar de novo."
     private val saidaMudou = "A saída do som mudou durante a calibração. Deixe o som saindo por onde você vai estudar " +
         "(alto-falante do celular, fone ou caixa) e toque em Calibrar de novo."
 
@@ -226,11 +228,43 @@ class FluxoDaCalibracaoTest {
         tocarJunto(cliques, atrasoMs = 230)
         sessao.terminar(cliques, SaidaDeAudio.BLUETOOTH)
         runCurrent()
+        assertEquals(bluetoothForaDaFaixa, (fluxo.tela.value as TelaDaCalibracao.NaoMedida).motivo)
+    }
+
+    @Test
+    fun `com o texto do Bluetooth, o atraso de antes nao aparece como valendo`() = runTest {
+        calibracoes.salvar(calibracaoAnterior(atrasoNs = 120_000_000, saida = SaidaDeAudio.BLUETOOTH))
+        calibracoes.salvar(calibracaoAnterior(atrasoNs = 40_000_000, saida = SaidaDeAudio.ALTO_FALANTE))
+        som.trocarPara(SaidaDeAudio.BLUETOOTH)
+        val fluxo = fluxo()
+        fluxo.comecar()
+        runCurrent()
+        val sessao = metronomo.ultima
+        val cliques = sessao.cliques(primeiroNs = System.nanoTime())
+        tocarJunto(cliques, atrasoMs = 230)
+        sessao.terminar(cliques, SaidaDeAudio.BLUETOOTH)
+        runCurrent()
         assertEquals(
-            "Com fone ou caixa Bluetooth, o clique chega tarde demais para o app saber se você tocou no tempo. Para as fases " +
-                "com metrônomo, use o alto-falante do celular ou um fone com fio e toque em Calibrar de novo.",
-            (fluxo.tela.value as TelaDaCalibracao.NaoMedida).motivo,
+            TelaDaCalibracao.NaoMedida(
+                titulo = "Não foi possível medir o atraso.",
+                motivo = bluetoothForaDaFaixa,
+                continuaValendo = null,
+                volumeBaixo = null,
+                mostraContinuaValendo = false,
+            ),
+            fluxo.tela.value,
         )
+        // O texto já pede outra saída e outra calibração: nem conferindo o som de novo, nem com a saída
+        // trocada para uma que tem calibração, o item aparece.
+        fluxo.conferirOSom()
+        runCurrent()
+        assertNull((fluxo.tela.value as TelaDaCalibracao.NaoMedida).continuaValendo)
+        som.trocarPara(SaidaDeAudio.ALTO_FALANTE)
+        fluxo.conferirOSom()
+        runCurrent()
+        val depois = fluxo.tela.value as TelaDaCalibracao.NaoMedida
+        assertEquals(bluetoothForaDaFaixa, depois.motivo)
+        assertNull(depois.continuaValendo)
     }
 
     @Test
@@ -357,12 +391,13 @@ class FluxoDaCalibracaoTest {
     }
 
     @Test
-    fun `a saida que ja era a de agora ao comecar nao conta como troca`() = runTest {
+    fun `durante os cliques, conferir o som rele a saida`() = runTest {
         som.trocarPara(SaidaDeAudio.FONE_COM_FIO)
         val fluxo = fluxo()
         fluxo.comecar()
         runCurrent()
-        // A mesma saída emitida de novo (o Android avisou de outro aparelho) não para nada.
+        // Conferir o som durante os cliques relê a saída (quem decide se ela mudou é a calibração em curso);
+        // a mesma de antes não para nada.
         som.trocarPara(SaidaDeAudio.FONE_COM_FIO)
         val antes = som.atualizacoes
         fluxo.conferirOSom()

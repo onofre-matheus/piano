@@ -117,14 +117,20 @@ class FluxoDaCalibracao(
      */
     fun conferirOSom() {
         val mundo = mundo ?: return
-        val atual = _tela.value
-        if (atual is TelaDaCalibracao.Ouvindo) som.atualizar()
-        if (atual !is TelaDaCalibracao.Pronta && atual !is TelaDaCalibracao.NaoMedida) return
-        som.atualizar()
-        _tela.value = when (atual) {
-            is TelaDaCalibracao.Pronta -> atual.copy(atual = linhaDoAtraso(mundo), volumeBaixo = volumeBaixo(mundo))
-            is TelaDaCalibracao.NaoMedida -> atual.copy(continuaValendo = continuaValendo(mundo), volumeBaixo = volumeBaixo(mundo))
-            else -> atual
+        when (val atual = _tela.value) {
+            is TelaDaCalibracao.Pronta -> {
+                som.atualizar()
+                _tela.value = atual.copy(atual = linhaDoAtraso(mundo), volumeBaixo = volumeBaixo(mundo))
+            }
+            is TelaDaCalibracao.NaoMedida -> {
+                som.atualizar()
+                _tela.value = atual.copy(
+                    continuaValendo = continuaValendo(mundo, atual.mostraContinuaValendo),
+                    volumeBaixo = volumeBaixo(mundo),
+                )
+            }
+            is TelaDaCalibracao.Ouvindo -> som.atualizar()
+            TelaDaCalibracao.Carregando, TelaDaCalibracao.Salvando, is TelaDaCalibracao.Medida, TelaDaCalibracao.NaoAbriu -> Unit
         }
     }
 
@@ -177,7 +183,9 @@ class FluxoDaCalibracao(
      */
     private fun linhaDoAtraso(mundo: Mundo): String? = ultimas?.let { mundo.linhaDoAtrasoCalibrado(it, som.saida.value) }
 
-    private fun continuaValendo(mundo: Mundo): String? = mundo.continuaValendo(ultimas.orEmpty(), som.saida.value)
+    /** O atraso que continua valendo para a saída de agora, se houver e se a tela o [mostra] (não com o texto do Bluetooth). */
+    private fun continuaValendo(mundo: Mundo, mostra: Boolean = true): String? =
+        if (mostra) mundo.continuaValendo(ultimas.orEmpty(), som.saida.value) else null
 
     private fun volumeBaixo(mundo: Mundo): String? = som.volumeDeMidia()?.let(mundo::volumeBaixo)
 
@@ -254,8 +262,9 @@ class FluxoDaCalibracao(
                 TelaDaCalibracao.NaoMedida(
                     titulo = mundo.textos.formatar(Texto.CALIBRACAO_NAO_MEDIU),
                     motivo = estado.motivo,
-                    continuaValendo = continuaValendo(mundo),
+                    continuaValendo = continuaValendo(mundo, estado.mostraContinuaValendo),
                     volumeBaixo = volumeBaixo(mundo),
+                    mostraContinuaValendo = estado.mostraContinuaValendo,
                 ),
             )
         }
