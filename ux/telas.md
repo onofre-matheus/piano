@@ -117,16 +117,24 @@ a tela rola.
 7. Texto, do mesmo tamanho e cor dos textos do bloco "Hoje", com o atraso do som que vale para a
    saída do som de agora (o alto-falante do celular, um fone ou caixa com fio, um fone ou caixa
    Bluetooth…). Cada saída do som tem a sua calibração: vale a última que mediu naquela saída.
-   - Antes de qualquer calibração: `Antes das fases com metrônomo, calibre o atraso do som. Leva cerca de 16 segundos.`
-   - Com uma calibração feita na saída do som de agora: `Atraso calibrado: <ms> ms (<saída do som>).`
-     (ex.: `Atraso calibrado: 42 ms (alto-falante do celular).`). Um atraso negativo aparece sempre
-     com o sinal de menos: `Atraso calibrado: −12 ms (alto-falante do celular).`
+   Nenhum número aparece com sinal: o sentido vem em palavras, `depois do clique` ou `antes do
+   clique` (um atraso que, arredondado, dá 0 ms aparece como `0 ms depois do clique`).
+   - Antes de qualquer calibração: `Atraso do som ainda não calibrado. Ele só vai ser usado a partir da fase 4, a primeira com metrônomo; dá para calibrar quando quiser, em cerca de 16 segundos.`
+   - Com uma calibração feita na saída do som de agora: `Atraso calibrado: <ms> ms depois do clique (<saída do som>).`
+     (ex.: `Atraso calibrado: 42 ms depois do clique (alto-falante do celular).`) ou, quando o aluno
+     tocou um pouco antes dos cliques: `Atraso calibrado: <ms> ms antes do clique (<saída do som>).`
+     (ex.: `Atraso calibrado: 12 ms antes do clique (alto-falante do celular).`).
      A saída do som é uma destas: `alto-falante do celular`, `fone ou caixa com fio`,
-     `fone ou caixa Bluetooth`, `som pelo cabo USB, talvez o próprio piano` ou `outra saída de som`.
-   - Com calibração feita só em outra saída do som: `Atraso ainda não calibrado com <saída do som>. Calibre antes das fases com metrônomo.`
-     (ex.: `Atraso ainda não calibrado com fone ou caixa Bluetooth. Calibre antes das fases com metrônomo.`)
+     `fone ou caixa Bluetooth`, `fone, caixa ou piano pelo USB` ou `outra saída de som`.
+   - O som sai agora por um fone ou caixa Bluetooth, sem calibração nele (haja ou não calibração em
+     outra saída): `Com fone ou caixa Bluetooth, o atraso ainda não foi calibrado. Para as fases com metrônomo, a partir da fase 4, prefira o alto-falante do celular ou um fone com fio.`
+   - Com calibração feita só em outra saída do som (e a de agora não é Bluetooth): `Atraso ainda não calibrado para a saída do som de agora (<saída do som>). Ele só vai ser usado a partir da fase 4, a primeira com metrônomo.`
+     (ex.: `Atraso ainda não calibrado para a saída do som de agora (fone ou caixa com fio). Ele só vai ser usado a partir da fase 4, a primeira com metrônomo.`)
    - Raro: se o celular não disser por onde o som sai agora, vale a última calibração de todas; se
-     ele também não tinha informado a saída dela: `Atraso calibrado: <ms> ms.` (sem os parênteses).
+     ele também não tinha informado a saída dela: `Atraso calibrado: <ms> ms depois do clique.` ou
+     `Atraso calibrado: <ms> ms antes do clique.` (sem os parênteses).
+   - Raro: uma calibração feita numa versão de teste antiga do app, com outras regras, não vale: a
+     saída dela aparece como não calibrada.
    - Raro: se o app não conseguir ler as calibrações, esta linha não aparece.
 8. Texto, do mesmo tamanho e cor: `Versão instalada: build-<n>` (ex.: `Versão instalada: build-7`). O número é o mesmo do título da página de download.
 9. Texto, do mesmo tamanho e cor: `Para atualizar, abra no navegador:`
@@ -154,8 +162,8 @@ O que acontece:
   enquanto a calibração ainda mostra `Guardando o atraso…`, a linha muda sozinha assim que o atraso
   for guardado.
 - Conectar ou desconectar um fone ou caixa (com fio ou Bluetooth) com o Início aberto: a linha do
-  item 7 muda sozinha, em cerca de um segundo, para a calibração da nova saída do som (ou para
-  `Atraso ainda não calibrado com <saída do som>. …`).
+  item 7 muda sozinha, em cerca de um segundo, para a calibração da nova saída do som (ou para o
+  texto de saída não calibrada, ou o do Bluetooth).
 
 ## Tela Preparação
 Aberta pelo `Abrir a fase <n>` do Início (ou por um `Revisar a fase <n>`, para revisar), ou pelo
@@ -533,45 +541,45 @@ que pisque no ritmo: **o único som é o clique do metrônomo**, que sai pelo al
 
 O clique é curto e seco. Os cliques vêm um por segundo, em grupos de dois: o primeiro de cada grupo
 é um pouco mais agudo e um pouco mais forte que o segundo. São 16 cliques: 4 de contagem (dois
-grupos), só para ouvir e contar junto, e 12 para tocar junto. Do `Começar` ao resultado, cerca de
-16 segundos.
+grupos), só para contar junto, ainda sem tocar, e 12 para tocar junto. Do `Começar` ao resultado,
+cerca de 16 segundos.
 
-Números negativos aparecem sempre com o sinal de menos (`−`), como em `−12 ms`.
+Nenhum número aparece com sinal: o sentido vem em palavras, `depois do clique` ou `antes do clique`.
 
 No topo de todos os estados, o título grande: `Calibrar o atraso`.
 
 ### Calibrar: instruções (ao abrir)
-Ao abrir, por uma fração de segundo, só o título e o status do piano; logo aparece o resto, nesta
-ordem:
+Ao abrir, por uma fração de segundo, só o título; logo aparece o resto, nesta ordem:
 
 1. Título: `Calibrar o atraso`
-2. O status do piano, com os mesmos textos e cores do Início (ex.: `Piano conectado: Roland Digital Piano`)
+2. Em letra maior: `Toque no pulso, junto com o clique: não espere ouvi-lo para então tocar.`
+3. **Só se a calibração anterior foi interrompida** (ver abaixo):
+   `A calibração foi interrompida (por uma ligação, outro app ou a tela apagada), e nada foi guardado. Quando quiser, toque em Começar.`
+4. `Ao tocar em Começar, vêm 4 cliques de contagem: ainda sem tocar, conte “um e dois e” baixinho junto com eles. Depois vêm mais 12: siga contando e toque uma tecla do meio do teclado junto com cada um, como quem bate palmas numa música, com a mão solta e toque leve. Leva cerca de 16 segundos.`
+5. `O som do celular sai com um pequeno atraso, o piano leva um instante para avisar o app, e cada pessoa toca junto com o metrônomo de um jeito um pouco diferente. O app mede tudo isso de uma vez para saber, nas fases com metrônomo (a partir da fase 4), se você tocou no tempo.`
+6. `Antes de começar, ajuste o volume de mídia do celular para ouvir bem o clique mesmo com o piano soando.`
+7. `Com fone ou caixa Bluetooth, o atraso é maior, pode mudar a cada conexão e às vezes nem dá para medir; para estudar com metrônomo, prefira o alto-falante do celular ou um fone com fio. Se usar Bluetooth, calibre de novo sempre que conectar.`
+8. **Só se a saída do som de agora já tem um atraso calibrado**, com o mesmo texto do Início (item 7
+   do Início): `Atraso calibrado: <ms> ms depois do clique (<saída do som>).` (ex.:
+   `Atraso calibrado: 42 ms depois do clique (alto-falante do celular).`) ou
+   `Atraso calibrado: <ms> ms antes do clique (<saída do som>).` Sem calibração nesta saída, a linha
+   não aparece (a duração aparece uma vez só, no item 4). Raro: se o app não conseguir ler as
+   calibrações, a linha também não aparece; o resto da tela aparece e dá para calibrar normalmente.
+9. O status do piano, com os mesmos textos e cores do Início (ex.: `Piano conectado: Roland Digital Piano`)
    e, quando o piano não está chegando, a mesma ajuda `Se o piano não aparecer:` logo abaixo.
-3. **Só se a calibração anterior parou porque você saiu do app** (ver abaixo):
-   `A calibração parou porque você saiu do app. Quando quiser, toque em Começar.`
-4. Em letra um pouco maior, o atraso que vale para a saída do som de agora, com o mesmo texto do
-   Início (item 7 do Início): `Antes das fases com metrônomo, calibre o atraso do som. Leva cerca de 16 segundos.`,
-   `Atraso calibrado: <ms> ms (<saída do som>).` (ex.: `Atraso calibrado: 42 ms (alto-falante do celular).`)
-   ou `Atraso ainda não calibrado com <saída do som>. Calibre antes das fases com metrônomo.`
-   Raro: se o app não conseguir ler as calibrações, esta linha não aparece; o resto da tela aparece
-   e dá para calibrar normalmente.
-5. `O som do celular sai com um pequeno atraso, o piano leva um instante para avisar o app, e cada pessoa toca junto com o metrônomo de um jeito um pouco diferente. O app mede tudo isso de uma vez para saber, nas fases com metrônomo, se você tocou no tempo.`
-6. `Ao tocar em Começar, o metrônomo dá 4 cliques de contagem: só ouça e conte junto, em silêncio. Depois vêm mais 12: toque uma tecla do meio do teclado junto com cada um, no mesmo instante do clique. Não espere ouvir o clique para então tocar: acompanhe o pulso, como quem bate palmas no tempo de uma música. Mão solta e toque leve. Leva cerca de 16 segundos.`
-7. `Antes de começar, ajuste o volume de mídia do celular para ouvir bem o clique mesmo com o piano soando.`
-8. `Com fone ou caixa Bluetooth, o atraso é maior, pode mudar a cada conexão e às vezes nem dá para medir; para estudar com metrônomo, prefira o alto-falante do celular ou um fone com fio. Calibre de novo sempre que trocar de fone, caixa ou alto-falante.`
-9. **Só se o volume de mídia do celular estiver abaixo de 30% do máximo**, em letra um pouco maior,
-   logo acima do `Começar`:
-   `O volume de mídia do celular está baixo: aumente antes de começar, para ouvir os cliques.`
-10. Botão: `Começar`. Só funciona com o piano conectado; sem piano, fica apagado (cinza) e tocar
-   nele não faz nada. O aviso do item 9 não impede de começar.
-11. Botão com contorno: `Voltar`
+10. **Só se o volume de mídia do celular estiver abaixo da metade do máximo**, em letra um pouco
+    maior, logo acima do `Começar`:
+    `O volume de mídia do celular está baixo: aumente antes de calibrar, para ouvir os cliques.`
+11. Botão: `Começar`. Só funciona com o piano conectado; sem piano, fica apagado (cinza) e tocar
+    nele não faz nada. O aviso do item 10 não impede de começar.
+12. Botão com contorno: `Voltar`
 
 O que acontece:
 - Plugar ou desplugar o piano: o status muda na hora, e o `Começar` acende ou apaga.
-- Aumentar ou baixar o volume pelos botões do celular com esta tela aberta: o aviso do item 9
+- Aumentar ou baixar o volume pelos botões do celular com esta tela aberta: o aviso do item 10
   aparece ou some em até meio segundo.
-- Conectar ou desconectar um fone ou caixa: em até meio segundo, a linha do item 4 passa a mostrar
-  a calibração da nova saída do som.
+- Conectar ou desconectar um fone ou caixa: em até meio segundo, a linha do item 8 passa a mostrar
+  a calibração da nova saída do som (ou some, se ela não tiver uma).
 - Tocar no piano nesta tela: nada (o app só ouve depois do `Começar`).
 - Tocar em `Começar` (com o piano conectado): os cliques começam logo, cerca de meio segundo
   depois, e a tela passa para "Calibrar: ouvindo".
@@ -583,10 +591,10 @@ O que acontece:
 1. Título: `Calibrar o atraso`
 2. O status do piano (ex.: `Piano conectado: Roland Digital Piano`)
 3. Em letra maior, uma linha que muda **uma vez só**:
-   - Durante os 3 primeiros cliques de contagem: `Contagem: ouça e conte junto.`
+   - Durante os 3 primeiros cliques de contagem: `Contagem: ainda sem tocar, conte “um e dois e”.`
    - A partir do último clique da contagem (o 4º), um segundo antes do primeiro clique para tocar
-     junto, para dar tempo de ler: `Agora toque junto com cada clique.`
-4. `Uma tecla a cada clique, no mesmo instante dele, até o último.`
+     junto, para dar tempo de ler: `Depois da contagem, uma tecla a cada clique, até o último.`
+4. `Toque no pulso, junto com o clique: não espere ouvi-lo para então tocar.`
 5. Botão com contorno: `Parar`
 
 Nada mais muda na tela enquanto os cliques tocam: não há contador de cliques nem nada piscando.
@@ -599,12 +607,12 @@ O que acontece:
 - Tocar em `Parar`, ou o voltar do celular: o som para na hora, nada é guardado, e a tela volta às
   instruções (sem aviso). Para sair da tela, toque em `Voltar` lá (ou o voltar do celular de novo).
 - Desplugar o piano: o som para na hora, e a tela passa a "Calibrar: não mediu", com o motivo do piano.
-- Ir para outro app, para a tela inicial do celular, ou apagar a tela pelo botão do celular: o som
-  para na hora, nada é guardado. Ao voltar ao app, a tela mostra as instruções com o aviso
-  `A calibração parou porque você saiu do app. Quando quiser, toque em Começar.`
-- Conectar ou desconectar um fone ou caixa no meio: os cliques continuam até o fim (pela saída
-  nova), mas a calibração não mede, e a tela passa a "Calibrar: não mediu", com o motivo da saída
-  do som.
+- Conectar ou desconectar um fone ou caixa (com fio ou Bluetooth): o som para na hora (em até meio
+  segundo, às vezes um pouco mais com Bluetooth), nada é guardado, e a tela passa a "Calibrar: não
+  mediu", com o motivo da saída do som.
+- Ir para outro app, para a tela inicial do celular, ou apagar a tela pelo botão do celular (ou
+  receber uma ligação): o som para na hora, nada é guardado. Ao voltar ao app, a tela mostra as
+  instruções com o aviso do item 3.
 - Girar o celular: a calibração continua, os cliques não param e a tela continua igual.
 
 ### Calibrar: guardando
@@ -616,25 +624,29 @@ Por uma fração de segundo depois do resultado (a tela continua acesa):
 ### Calibrar: atraso medido
 1. Título: `Calibrar o atraso`
 2. Em letra maior, um destes:
-   - `Atraso medido: <ms> ms.` (ex.: `Atraso medido: 42 ms.`)
+   - `Atraso calibrado: <ms> ms depois do clique.` (ex.: `Atraso calibrado: 42 ms depois do clique.`;
+     também `0 ms depois do clique`, quando o valor arredondado dá zero)
    - Quando o aluno tocou, em média, um pouco antes dos cliques:
-     `Atraso medido: −<ms> ms. Você tocou, em média, <ms> ms antes dos cliques, o que é comum ao tocar com metrônomo; o app vai tratar esse ponto como o seu “junto com o clique”.`
-     O mesmo número aparece duas vezes, com o sinal de menos só na primeira (ex.:
-     `Atraso medido: −12 ms. Você tocou, em média, 12 ms antes dos cliques, …`).
+     `Atraso calibrado: <ms> ms antes do clique.` (ex.: `Atraso calibrado: 12 ms antes do clique.`)
 3. `Saída do som: <saída do som>.` (ex.: `Saída do som: alto-falante do celular.`). Não aparece se o
    celular não informou por onde o som saiu.
-4. `Variação dos seus toques: <ms> ms (o app aceita até 30 ms).` (ex.: `Variação dos seus toques: 6 ms (o app aceita até 30 ms).`)
-5. `Guardado. O app vai descontar esse atraso nas fases com metrônomo. Se trocar de fone, caixa ou alto-falante, calibre de novo.`
+4. A explicação do número, com o mesmo número do item 2:
+   - Depois do clique: `Em média, suas teclas chegaram ao app <ms> milésimos de segundo depois de cada clique, somando o atraso do som, o do piano e o seu jeito de tocar junto. Não é uma nota: qualquer valor aceito serve, e não precisa repetir para mudar o número.`
+   - Antes do clique: `Em média, suas teclas chegaram ao app <ms> milésimos de segundo antes de cada clique: quem toca com metrônomo costuma antecipar um pouco, e isso é normal. Não é uma nota: qualquer valor aceito serve, e não precisa repetir para mudar o número.`
+5. `Guardado. Nas fases com metrônomo, a partir da fase 4, esse instante vai valer como o seu “junto com o clique”. O app guarda um atraso para cada saída do som e usa sozinho o da saída ligada, então não precisa calibrar a cada dia. Calibre de novo se trocar de piano ou, com fone ou caixa Bluetooth, sempre que conectar.`
 6. O status do piano (e a ajuda, se ele não está chegando), como nas instruções.
 7. Botão: `Voltar`
 8. Botão com contorno: `Calibrar de novo`. Só funciona com o piano conectado; sem piano, fica
    apagado (cinza).
 
+A variação dos toques não aparece (fica só guardada com a medição).
+
 A tela pode apagar sozinha de novo, no tempo de sempre do celular.
 
 O que acontece:
 - Tocar em `Voltar`, ou o voltar do celular: volta ao Início, que já mostra
-  `Atraso calibrado: <ms> ms (<saída do som>).` (enquanto o som sair pela mesma saída).
+  `Atraso calibrado: <ms> ms depois do clique (<saída do som>).` (ou `antes do clique`), enquanto o
+  som sair pela mesma saída.
 - Tocar em `Calibrar de novo` (com o piano conectado): os cliques recomeçam direto, sem passar pelas
   instruções, e a tela passa a "Calibrar: ouvindo". A calibração nova, se medir, passa a valer no
   lugar desta, para a saída do som em que foi feita.
@@ -647,25 +659,27 @@ som de agora (se houver) continua valendo.
 1. Título: `Calibrar o atraso`
 2. Em letra maior: `Não foi possível medir o atraso.` (não aparece no caso "mediu, mas não guardou",
    abaixo)
-3. O motivo, com o que fazer: um destes textos (os números são exemplos):
-   - Poucas teclas junto com os cliques (menos de 9 dos 12): `Só 3 dos 12 cliques tiveram uma tecla junto, e o app precisa de pelo menos 9. Toque uma tecla a cada clique, do primeiro depois da contagem até o último. Se o clique estiver baixo, aumente o volume de mídia do celular.`
-   - Teclas espalhadas (variação acima de 30 ms): `Os toques variaram demais em volta dos cliques (45 ms; o app aceita até 30 ms). Desta vez, conte “um e dois e” baixinho junto com os cliques e toque sempre a mesma tecla, com o mesmo dedo e a mão solta.`
-   - Teclas tocadas, em média, mais de 150 ms depois dos cliques: `O atraso medido, 230 ms, é grande demais para ser só do som: parece que você esperou ouvir cada clique para então tocar. Desta vez, conte junto com a contagem e toque no mesmo instante do clique, como quem bate palmas no tempo de uma música. Se estiver com fone ou caixa Bluetooth, tente com o alto-falante do celular.`
-   - Teclas tocadas, em média, mais de 80 ms antes dos cliques: `Você tocou, em média, 100 ms antes dos cliques: adiantado demais para medir. Deixe o clique chegar: conte junto com a contagem e toque no mesmo instante dele, sem correr.`
+3. O motivo, com o que fazer: um destes textos (os números são exemplos). Quando há mais de um
+   motivo, vale o primeiro desta lista:
+   - Um fone ou caixa conectou ou desconectou no meio: `A saída do som mudou durante a calibração. Deixe o som saindo por onde você vai estudar (alto-falante do celular, fone ou caixa) e toque em Calibrar de novo.`
    - O celular não informou quando o som saiu (raro; mais comum com Bluetooth): `O celular não informou quando os cliques tocaram, então não dá para medir. Se estiver com fone ou caixa Bluetooth, tente com o alto-falante do celular ou um fone com fio; se já estiver assim, toque em Calibrar de novo.`
-   - Um fone ou caixa conectou ou desconectou no meio: `A saída do som mudou durante a calibração. Toque em Calibrar de novo.`
+   - Poucas teclas junto com os cliques (menos de 9 dos 12): `Só 3 dos 12 cliques tiveram uma tecla junto, e o app precisa de pelo menos 9. Toque uma tecla a cada clique, do primeiro depois da contagem até o último. Se o clique estiver baixo, aumente o volume de mídia do celular.`
+   - Teclas tocadas, em média, mais de 150 ms depois dos cliques: `Suas teclas chegaram, em média, 230 milésimos de segundo depois de cada clique: tarde demais para ser só o atraso do som. Parece que você esperou ouvir o clique para então tocar. Desta vez, conte “um e dois e” baixinho desde a contagem e toque no mesmo instante do clique, como quem bate palmas numa música. Se estiver com fone ou caixa Bluetooth, tente com o alto-falante do celular.`
+   - Com fone ou caixa Bluetooth, atraso fora da faixa (para qualquer lado): `Com fone ou caixa Bluetooth, o clique chega tarde demais para o app saber se você tocou no tempo. Para as fases com metrônomo, use o alto-falante do celular ou um fone com fio e toque em Calibrar de novo.`
+   - Teclas tocadas, em média, mais de 80 ms antes dos cliques: `Suas teclas chegaram, em média, 100 milésimos de segundo antes de cada clique: adiantado demais para medir. Desta vez, conte “um e dois e” baixinho desde a contagem e toque no mesmo instante do clique, sem correr na frente dele.`
+   - Teclas espalhadas (variação acima de 30 milésimos de segundo, já arredondada: 30,4 passa, 30,6 não): `Os toques variaram demais em volta dos cliques: 45 milésimos de segundo, e o app aceita até 30. Desta vez, conte “um e dois e” baixinho desde a contagem e toque sempre a mesma tecla, com o mesmo dedo e a mão solta.`
    - O piano desconectou no meio: `O piano desconectou durante a calibração. Quando ele voltar, toque em Calibrar de novo.`
    - O som não pôde tocar (raro): `Não foi possível tocar o som do metrônomo. Feche os apps que estejam usando o som e toque em Calibrar de novo.`
    - Mediu, mas não guardou (raro, um defeito do app): `O atraso foi medido, mas não foi possível guardá-lo. Toque em Calibrar de novo.`
-4. **Só se a saída do som de agora tinha um atraso calibrado antes:**
-   `Continua valendo o atraso calibrado antes: <ms> ms (<saída do som>).` (ex.:
-   `Continua valendo o atraso calibrado antes: 42 ms (alto-falante do celular).`; negativo, com o
-   sinal: `Continua valendo o atraso calibrado antes: −12 ms (alto-falante do celular).`). Raro: se
-   o celular não tinha informado a saída daquela calibração, `Continua valendo o atraso calibrado antes: 42 ms.`
+4. **Só se a saída do som de agora tinha um atraso calibrado antes** (sem número):
+   `Continua valendo o último atraso calibrado para a saída do som de agora (<saída do som>).` (ex.:
+   `Continua valendo o último atraso calibrado para a saída do som de agora (alto-falante do celular).`).
+   Raro: se o celular não tinha informado a saída daquela calibração,
+   `Continua valendo o último atraso calibrado.`
 5. O status do piano (e a ajuda, se ele não está chegando), como nas instruções.
-6. **Só se o volume de mídia do celular estiver abaixo de 30% do máximo**, em letra um pouco maior,
-   logo acima do `Calibrar de novo`:
-   `O volume de mídia do celular está baixo: aumente antes de começar, para ouvir os cliques.`
+6. **Só se o volume de mídia do celular estiver abaixo da metade do máximo**, em letra um pouco
+   maior, logo acima do `Calibrar de novo`:
+   `O volume de mídia do celular está baixo: aumente antes de calibrar, para ouvir os cliques.`
 7. Botão: `Calibrar de novo`. Só funciona com o piano conectado; sem piano, fica apagado (cinza).
 8. Botão com contorno: `Voltar`
 
