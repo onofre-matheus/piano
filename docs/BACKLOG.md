@@ -66,8 +66,11 @@ Legenda: US = história de usuário · T = história técnica · [ ] pendente ·
   - [ ] Início: o bloco “Hoje” chega depois e empurra o botão Testar o piano para baixo (risco de toque sem querer).
 
 ## Iteração 3 — Metrônomo e o chefão
-- [ ] T3.1 Metrônomo de baixa latência no relógio do MIDI, com compasso de contagem.
-- [ ] US-06 Como aluno, quero calibrar a latência em menos de 30 s.
+- [x] T3.1 Metrônomo de baixa latência no relógio do MIDI, com compasso de contagem (PR #7, ADR 0008).
+- [x] US-06 Como aluno, quero calibrar a latência em menos de 30 s (PR #7, ADR 0008).
+  - 4 cliques de contagem e 12 para tocar junto, a 60 BPM, em cerca de 16 s. Uma calibração por saída do som (alto-falante, fone com fio, Bluetooth, USB). Números no bloco `calibracao` do `progression.json`.
+  - Na parte B, a calibração aplicada deve ser escolhida pela `routedDevice` da sessão do metrônomo, a mesma fonte com que foi salva. A estimativa do `AudioManager` abaixo do Android 13 fica só para a linha do Início (senior; ADR 0008, Riscos).
+  - Na parte B, decidir se uma calibração Bluetooth só vale na conexão em que foi medida (professor).
 - [ ] T3.2 Alinhamento em modo metrônomo; métricas de ritmo, legato, sincronia, dedo fraco e atrasado, pedal.
   - Dedo fraco só entre os dedos 2, 3 e 4. Os dedos 1 e 5 contra os demais contam como “acento nos tempos”, porque no Hanon nº 1 eles caem sempre nos tempos.
   - A nota final fica fora da igualdade de força.
@@ -79,6 +82,25 @@ Legenda: US = história de usuário · T = história técnica · [ ] pendente ·
 - [ ] US-08 Recuo sem punição (sugestão de consolidar).
   - Pausa depois de 6 reprovadas seguidas na mesma fase (valor no `progression.json`, `"pausa_apos_reprovadas_seguidas": 6`), como dica principal, sugerida sem bloquear: “Por hoje, chega desta fase. Solte as mãos e descanse; amanhã ela costuma sair mais fácil. Se quiser continuar ao piano, toque outra coisa, de ouvido.” O “De novo” pula a Preparação e o lembrete contra tensão (professor, PR #6).
 **Entrega:** o Hanon nº 1 completo, do reconhecimento ao chefão.
+- Da revisão do PR #7 (calibração), para depois do teste do Matheus no piano:
+  - [ ] Acento do clique a 65%: se o 1º clique de cada par não se distinguir no piano real, subir até 70% (professor).
+  - [ ] Aviso de volume abaixo de 50%: confirmar no teste se o limite serve. Pensar num clique de teste antes de começar (agente usuario).
+  - [ ] Textos a observar (agente usuario); o professor decide se mudam:
+    - “Toque no pulso” pode ser lido como o punho;
+    - não fica claro como contar “um e dois e” nos 4 cliques de contagem (uma vez ou duas);
+    - “Não é uma nota”, num app de piano, lê-se como nota musical;
+    - “42 ms depois do clique” soa como erro do aluno;
+    - mistura de “ms” e “milésimos de segundo”;
+    - “uma tecla do meio do teclado” não diz se pode trocar de tecla.
+  - [ ] Bluetooth (agente usuario e professor):
+    - as mensagens parecem se contradizer (“prefira”, “use”, “calibre de novo sempre que conectar”);
+    - com Bluetooth ligado, “o atraso ainda não foi calibrado” faz parecer que a calibração do alto-falante sumiu;
+    - uma calibração antiga no Bluetooth aparece como válida;
+    - mostrar o parágrafo `bluetooth` das instruções só com saída Bluetooth ou desconhecida.
+  - [ ] Depois de “A saída do som mudou”, dizer para onde o som está indo agora (agente usuario).
+  - [ ] Piano USB que também toca o som: a desconexão pode aparecer como “saída mudou” (senior; ADR 0008, Riscos). Se acontecer no teste, ignorar as trocas que partem de USB durante os cliques.
+  - [ ] Quando houver regras de calibração v3 na `main`: texto próprio (`atraso_regras_mudaram`) ou recalcular as calibrações antigas pelas medições guardadas, em vez de descartá-las (professor).
+  - [ ] Teste do `SomDoCelularAndroid` abaixo do Android 13 (`@Config(sdk = [32])`) (senior).
 
 ## Iteração 4 — Mais mundos
 - [ ] Hanon 2–20 a partir dos PDFs, conferidos pelo professor e pelo Matheus.

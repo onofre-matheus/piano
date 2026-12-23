@@ -1,6 +1,6 @@
 # 0008 — Metrônomo de baixa latência e calibração do atraso
 
-- **Status:** proposta
+- **Status:** aceita (senior, professor e usuario aprovaram no ciclo 3 do PR #7; o Matheus confirma no piano real)
 - **Data:** 2026-12-20
 - **Iteração:** 3, parte A (T3.1 e US-06)
 
