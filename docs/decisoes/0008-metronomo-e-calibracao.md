@@ -27,7 +27,8 @@
 - O buffer é o maior entre o mínimo do Android e 4 blocos, e não é encolhido até o mínimo: o atraso
   do som não precisa ser o menor possível, porque o instante do clique é **medido** (§3), e não
   suposto. Um buffer com folga falha menos num celular ocupado.
-- Uma thread própria (`PianoCoach-metronomo`), com `THREAD_PRIORITY_URGENT_AUDIO`. O laço: o
+- Uma thread própria (`PianoCoach-metronomo`), com `THREAD_PRIORITY_URGENT_AUDIO` (pedida dentro
+  do `try`: se o Android recusar, vira o estado "falhou", e não um erro solto na thread). O laço: o
   misturador do `:core` preenche o bloco (silêncio e os cliques nos frames certos), `write`
   bloqueante, e de tempos em tempos `getTimestamp`. Nada é alocado no laço: o bloco, o
   `AudioTimestamp` e as janelas do relógio são criados antes (um teste do `:core` mede a alocação).
@@ -42,9 +43,12 @@
   vierem, 2 s depois de escrito). `pause`, `flush` e `release` na própria thread. `parar()` só
   levanta uma bandeira: a thread sai em no máximo um bloco e libera o `AudioTrack`.
 - Falha ao criar ou tocar o `AudioTrack` vira o estado "falhou", com texto próprio na tela.
-- A saída do som vem de `AudioTrack.getRoutedDevice()` no fim da sessão: alto-falante do celular,
-  fone com fio, Bluetooth, USB (pode ser o próprio piano, se ele também for uma placa de som USB),
-  outra ou desconhecida. Não pede permissão.
+- A saída do som vem de `AudioTrack.getRoutedDevice()`, lida duas vezes: quando o primeiro clique
+  ganha instante e no fim da sessão: alto-falante do celular, fone com fio, Bluetooth, USB (pode ser
+  o próprio piano, se ele também for uma placa de som USB), outra ou desconhecida. Se as duas são
+  conhecidas e diferentes, a saída mudou no meio, e a calibração recusa (§5). Se o `AudioTrack` não
+  disser a saída no fim, vale a do começo e, sem ela, a de agora pelo `AudioManager` (§6). Não pede
+  permissão.
 - Sem foco de áudio por enquanto: uma música tocando em outro app não é pausada.
 - Nenhuma permissão nova; nenhuma biblioteca nova.
 
@@ -61,12 +65,14 @@
 ### 2. O clique e a contagem
 - Gerado em código, sem arquivo de som (`SomDoClique`, no `:core`): uma rajada curta de 25 ms, um
   seno com ataque de 0,5 ms e queda exponencial (constante de 5 ms). O tempo comum tem 1000 Hz a 50%
-  do volume máximo; o acento (1º tempo do compasso), 1500 Hz a 80%. O começo do clique cai no frame
-  exato do tempo.
-- **Contagem:** um compasso antes do primeiro tempo avaliado, com o mesmo som (acento no 1º tempo).
-  Na calibração, em 2/4: 2 cliques de contagem e 8 para tocar junto.
-- **Nada pisca no ritmo:** a tela da calibração muda de texto só duas vezes (quando acaba a contagem
-  e no fim). O único som é o clique.
+  do volume máximo; o acento (1º tempo do compasso), 1500 Hz a 65% (pedido do professor: destaca o
+  tempo forte sem assustar). O começo do clique cai no frame exato do tempo.
+- **Contagem:** compassos antes do primeiro tempo avaliado, com o mesmo som (acento no 1º tempo). Na
+  calibração, em 2/4: 2 compassos, 4 cliques de contagem, e 12 para tocar junto.
+- **Nada pisca no ritmo:** a tela da calibração muda de texto só duas vezes. "Agora toque junto com
+  cada clique." aparece no **último clique da contagem** (um tempo antes do primeiro para tocar, para
+  dar tempo de ler), e não no primeiro clique para tocar; depois, só no fim. Sem contagem, a troca
+  seria no primeiro clique. O único som é o clique.
 
 ### 3. Do frame ao `nanoTime`: `RelogioDoAudio` (`:core`)
 - Modelo: `instante = deslocamento + frame × (10⁹ / taxa)`. A inclinação é a taxa nominal; o
@@ -80,12 +86,25 @@
   si (dentro de 5 ms), é um salto de verdade (o som falhou por um instante, a saída mudou): a janela
   recomeça com eles e o salto é contado (`saltos`). Assim um par absurdo nunca muda o modelo, e um
   salto real é adotado em 3 pares.
+- **O motor recusa o par com frame ainda não escrito** (`frame > próximo frame a escrever`): o som não
+  pode estar tocando o que ainda não existe. Isso tira o primeiro par absurdo (um frame milhões à
+  frente) antes de ele entrar na janela.
 - **Cada clique ganha o seu instante quando soa:** quando o relógio aceita um par com frame igual ou
-  depois do frame do clique, com a janela daquele momento. Nunca com o modelo do fim da execução: com
-  deriva, ele erraria dezenas de ms nos cliques de 10 minutos antes.
-- **Limite:** os cliques entre um salto real e a adoção dele (no máximo 3 pares, cerca de 150 ms)
-  podem ganhar o instante pelo modelo antigo. Na calibração, a mediana e a dispersão absorvem um
-  clique assim; a parte B decide o que fazer numa execução.
+  depois do frame do clique, com a janela daquele momento, e **só com pelo menos 2 pares concordantes
+  na janela**: o primeiro par sozinho nunca dá instante a clique nenhum (ele pode estar errado, e não
+  há com que comparar). Nunca com o modelo do fim da execução: com deriva, ele erraria dezenas de ms
+  nos cliques de 10 minutos antes.
+- **Num salto adotado,** os cliques ainda sem instante que soaram antes do primeiro par do salto (entre
+  o último par bom e o primeiro par suspeito) ficam **sem instante**: não se sabe de que lado do salto
+  eles soaram, e o modelo novo erraria pelo tamanho do salto. Os que soaram depois do primeiro par do
+  salto ganham o modelo novo (é o deles).
+- **Limite:** com um par a cada 50 ms, um salto deixa sem instante no máximo os cliques que soaram nos
+  50 ms antes do primeiro par suspeito: na prática, um clique, e só quando o salto vem logo depois
+  dele. Na calibração, um clique a menos não muda nada (são 12, e bastam 9); a parte B decide o que
+  fazer numa execução. Também fica sem instante um clique que só o primeiro par (depois descartado
+  por um salto) cobria.
+- **Instantes impossíveis** (cliques que não avançam) não fecham o app: a tentativa confere antes de
+  montar a medição e trata como "o celular não informou quando os cliques tocaram".
 
 ### 4. A grade (`GradeDoMetronomo`, `:core`)
 - BPM inteiro, tempos por compasso (2 no Hanon, 2/4), compassos de contagem e tempos avaliados. O
@@ -109,32 +128,48 @@ essa soma: quem toca "junto com o clique" como tocou na calibração tem `d_i` p
    contagem, ou longe de todos, são ignoradas.
 2. Estimativa: a mediana de todos esses desvios. Para cada clique, fica a tecla mais perto da
    estimativa: uma tecla a mais, um acorde ou um repique não mudam o resultado.
-3. Exige pelo menos 6 dos 8 cliques com tecla (`minimo_de_cliques_casados`). Se o aluno entrou no
+3. Exige pelo menos 9 dos 12 cliques com tecla (`minimo_de_cliques_casados`). Se o aluno entrou no
    segundo clique, tudo bem.
 4. Atraso = mediana dos desvios que ficaram; dispersão = desvio absoluto mediano. Recusa se a
    dispersão passar de 30 ms.
-5. Recusa se o atraso ficar fora de −100 a 400 ms.
-6. Se o celular não informou o instante de cliques suficientes (sem timestamps), recusa com um motivo
-   próprio, antes dos outros.
+5. Recusa se o atraso ficar fora de −80 a 150 ms.
 
-**O limite de baixo diverge da recomendação (0 a 400 ms).** Com o alto-falante do celular, o
-`getTimestamp` pode já contar quase todo o atraso, e quem toca junto com um metrônomo costuma
-antecipar 20 a 50 ms. Um valor um pouco negativo é um resultado de verdade, não um erro: recusá-lo
-travaria a calibração justo de quem toca no tempo. −100 ms só recusa quem claramente não seguiu os
-cliques. O valor está no `progression.json` e fica para o professor.
+Antes de tudo isso, recusa, com motivo próprio: (a) se a saída do som mudou no meio (§1: as duas
+leituras conhecidas e diferentes); (b) se o celular não informou o instante de cliques suficientes
+(sem timestamps). A ordem completa: saída mudou, sem horário do som, poucas teclas, espalhado, atraso
+grande demais, adiantado demais.
+
+**O teto de 150 ms é um só para todas as saídas** (decisão do professor, no ciclo 2). O de 400 ms
+aceitava quem espera ouvir o clique para então tocar: o tempo de reação a um som fica por volta de 200
+a 250 ms, e esse "atraso" seria descontado das fases como se fosse do celular. Com 150 ms, uma reação
+ao clique é recusada com um texto que explica isso. Um fone ou caixa Bluetooth costuma passar de
+150 ms e também é recusado: estudar ritmo com Bluetooth não é recomendado, e a tela sugere o
+alto-falante ou um fone com fio.
+
+**O limite de baixo diverge da recomendação (0 ms).** Com o alto-falante do celular, o `getTimestamp`
+pode já contar quase todo o atraso, e quem toca junto com um metrônomo costuma antecipar 20 a 50 ms.
+Um valor um pouco negativo é um resultado de verdade, não um erro: recusá-lo travaria a calibração
+justo de quem toca no tempo. −80 ms (valor do professor) só recusa quem claramente correu na frente
+dos cliques.
 
 **Os números** ficam no `progression.json`, num bloco `calibracao`: `bpm` 60, `tempos_por_compasso` 2,
-`compassos_de_contagem` 1, `cliques` 8, `minimo_de_cliques_casados` 6, `dispersao_maxima_ms` 30,
-`atraso_minimo_ms` −100, `atraso_maximo_ms` 400. A leitura recusa combinações sem sentido, por
-exemplo meio intervalo (500 ms a 60 BPM) menor que o maior atraso aceito: a tecla de um clique cairia
-na janela do seguinte.
+`compassos_de_contagem` 2, `cliques` 12, `minimo_de_cliques_casados` 9, `dispersao_maxima_ms` 30,
+`atraso_minimo_ms` −80, `atraso_maximo_ms` 150 e `volume_minimo_pct` 30 (o aviso de volume, abaixo).
+A leitura recusa combinações sem sentido, por exemplo meio intervalo (500 ms a 60 BPM) menor que o
+maior atraso aceito: a tecla de um clique cairia na janela do seguinte.
 
-**Duração:** 0,5 s + 10 cliques de 1 s + meio intervalo, cerca de 11 s; com a leitura da tela, bem
-menos de 30 s.
+**Duração:** 0,5 s + 16 cliques (o último 15 s depois do primeiro) + meio intervalo: 16 s. O texto da
+tela calcula esse número da regra (`duracaoS`), e não o tem escrito.
+
+**O volume de mídia.** Antes de começar, a tela lê o volume de mídia
+(`AudioManager.getStreamVolume(STREAM_MUSIC)`, sem permissão) e, abaixo de `volume_minimo_pct` % do
+máximo, mostra um aviso acima do Começar (e do Calibrar de novo, depois de uma recusa). O aviso não
+impede de começar. Com a tela à vista, o volume é conferido a cada 500 ms (constante técnica): o aviso
+some quando o aluno aumenta o volume pelos botões do celular. Quem decide se está baixo é o `:core`
+(`RegraDeCalibracao.volumeBaixo`).
 
 **Quando calibrar de novo:** ao trocar de fone, caixa ou Bluetooth (PLANO §9). A tela diz isso antes e
-depois de medir. A saída do som fica guardada com o atraso, para a parte B poder avisar quando a saída
-de agora não for a calibrada.
+depois de medir. Cada saída do som guarda a sua calibração (§6).
 
 **Os textos** (instruções, resultado, recusas, a linha do Início) ficam no `feedback_pt.json`, na seção
 `calibracao`; os botões, no `strings.xml`. A tentativa (`TentativaDeCalibracao`, `:core`) recebe as
@@ -145,10 +180,27 @@ teclas, a desconexão do piano e o fim do metrônomo, e devolve o estado da tela
 - Cada calibração aceita é uma linha (o histórico fica): `id`, `inicio_epoch_ms` (relógio de parede,
   só para a data), `atraso_ns`, `dispersao_ns`, `cliques_casados`, `cliques`, `saida_de_audio`
   (código: `alto_falante`, `fone_com_fio`, `bluetooth`, `usb`, `outra`, `desconhecida`),
-  `versao_do_app`, `versao_das_regras` (da calibração, hoje 1) e `medicao_json`: os instantes dos
-  cliques e das teclas, relativos ao primeiro clique, em JSON com versão. É a regra 5 aplicada à
-  calibração: dá para recalcular se o algoritmo melhorar.
-- A que vale é a **última** (maior `id`). Uma calibração recusada não é salva e não apaga a anterior.
+  `versao_do_app`, `versao_das_regras` (da calibração, hoje 2: as regras do ciclo 2) e
+  `medicao_json`: os instantes dos cliques e das teclas, relativos ao primeiro clique, em JSON com
+  versão. É a regra 5 aplicada à calibração: dá para recalcular se o algoritmo melhorar.
+- **`medicao_json` na versão 2**, com o diagnóstico do som: `saltos_do_relogio`,
+  `cliques_com_instante` (conferido na leitura) e `saida_no_inicio` / `saida_no_fim`. A leitura aceita
+  a versão 1 (das versões de teste), com o diagnóstico como desconhecido.
+- **Vale a última de cada saída do som** (maior `id` daquela `saida_de_audio`), escolhida no `:core`
+  (`calibracaoQueVale`): quem calibrou o alto-falante e depois o Bluetooth volta a ter o atraso do
+  alto-falante ao desconectar o Bluetooth. Sem saber a saída de agora, vale a mais nova de todas. Uma
+  saída sem calibração não herda a de outra: o Início diz "Atraso ainda não calibrado com …". Uma
+  calibração recusada não é salva e não apaga a anterior. O esquema não muda: a consulta é
+  `WHERE id IN (SELECT MAX(id) … GROUP BY saida_de_audio)`.
+- **A saída de agora** vem do `AudioManager` (`SomDoCelular`, no `:app`): no Android 13 em diante,
+  `getAudioDevicesForAttributes` com os atributos do metrônomo (o aparelho que o Android escolheria);
+  antes, a mais provável entre as conectadas (`SaidaDeAudio.provavel`, no `:core`: Bluetooth, fone com
+  fio, USB, alto-falante; o SCO das ligações é ignorado). Um `AudioDeviceCallback` acompanha as
+  trocas, e relê de novo 700 ms depois (o aviso pode chegar antes de o som mudar de caminho). Nenhuma
+  permissão.
+- **O Início acompanha** as calibrações (um `Flow` do Room) e a saída de agora: uma calibração que
+  termina de ser guardada depois de o aluno voltar ao Início, ou um fone que conecta, mudam a linha
+  sozinhos.
 - **Por que Room, e não SharedPreferences ou DataStore:** o backup em JSON da Iteração 4 exporta um
   banco só; o histórico cabe sem esforço; e o caminho de migração, que a parte B vai precisar de
   qualquer jeito (a execução com metrônomo guarda o BPM e o atraso usado), fica testado já. DataStore
@@ -157,26 +209,37 @@ teclas, a desconexão do piano e o fim do metrônomo, e devolve o estado da tela
   o banco da versão 1 a partir do `1.json` versionado, com execuções, abre com o Room da versão 2 e a
   migração (o próprio Room confere o esquema depois de migrar), e lê as execuções e uma calibração
   nova. O esquema 2 é exportado e versionado (`app/schemas/.../2.json`).
-- `RepositorioDeCalibracoes` (interface no `:core`: `salvar` e `ultima`) e a implementação Room no `:app`.
+- `RepositorioDeCalibracoes` (interface no `:core`: `salvar` e `ultimasPorSaida`) e a implementação
+  Room no `:app`, que também a oferece como `Flow` (`CalibracoesObservaveis`: o `:core` não usa
+  coroutines).
 
 ### 7. Telas
-- **Início:** abaixo de "Testar o piano", a linha do atraso ("Atraso calibrado: 42 ms, com o
-  alto-falante do celular." ou "Atraso ainda não calibrado.") e o botão "Calibrar o atraso".
-- **Calibrar o atraso:** antes de começar (para que serve, como fazer, o lembrete do Bluetooth, o
-  atraso atual, o piano e o Começar, ativo só com o piano conectado), ouvindo (contagem, depois
-  "toque junto"), medido (o atraso, a saída, a variação dos toques) e não medido (o motivo). A tela
-  fica acesa. O metrônomo para ao sair da tela ou quando o app vai para o segundo plano, mas não ao
-  girar o celular.
+- **Início:** abaixo de "Testar o piano", a linha do atraso da saída do som de agora ("Atraso
+  calibrado: 42 ms (alto-falante do celular).", "Antes das fases com metrônomo, calibre o atraso do
+  som. Leva cerca de 16 segundos." ou "Atraso ainda não calibrado com …") e o botão "Calibrar o
+  atraso". Um atraso negativo aparece sempre com o sinal de menos tipográfico (−).
+- **Calibrar o atraso:** antes de começar (o atraso atual da saída de agora, para que serve, como
+  fazer, o lembrete do volume, o do Bluetooth, o aviso de volume baixo quando for o caso, o piano e o
+  Começar, ativo só com o piano conectado), ouvindo (contagem, depois "toque junto"), medido (o
+  atraso, a saída, a variação dos toques) e não medido (o motivo, o atraso que continua valendo nesta
+  saída, o aviso de volume baixo). A tela fica acesa enquanto o metrônomo toca. O metrônomo para ao
+  sair da tela ou quando o app vai para o segundo plano, mas não ao girar o celular. Se as calibrações
+  não puderem ser lidas, a tela abre sem a linha do atraso, e dá para calibrar.
 
 ## Testes
 - `:core`: a grade (contagem, acentos, frames sem deriva em 10 min a 108 BPM), o clique (começa no
   frame certo, acento mais forte, sem saturar), o misturador (blocos de qualquer tamanho dão o mesmo
-  som, sem alocar), o relógio (pares exatos, com ruído, absurdos, deriva, salto real), o motor do
-  metrônomo contra um `AudioTrack` simulado (o instante de cada clique a menos de 1 ms do real) e a
-  calibração (bons, aluno atrasado constante, teclas a mais, faltando, espalhado, Bluetooth com
-  250 ms, adiantado, fora da faixa, sem horário do som).
-- `:app` (Robolectric): a migração do banco, o repositório das calibrações, o fluxo da tela com um
-  metrônomo falso e o `FakeNoteSource`, e a tela.
+  som, sem alocar; pulado, e não aprovado, numa JVM que não mede alocação), o relógio (pares exatos,
+  com ruído, absurdos, deriva, salto real), o motor do metrônomo contra um `AudioTrack` simulado (o
+  instante de cada clique a menos de 1 ms do real; a troca de texto no último clique da contagem; o
+  par com frame não escrito; um par só não confirma; timestamps só depois de 0,6 s com o primeiro par
+  1,5 s errado; um tropeço 5 ms depois de um clique) e a calibração (bons, aluno atrasado constante,
+  teclas a mais, faltando, espalhado, 150 ms aceito e 151 recusado, quem reage ao clique, adiantado,
+  sem horário do som, saída que mudou, instantes impossíveis, volume, a escolha por saída, a medição
+  v1 e v2).
+- `:app` (Robolectric): a migração do banco, a última de cada saída (também pelo `Flow`), o fluxo da
+  tela com um metrônomo falso, um som do celular falso e o `FakeNoteSource`, o Início acompanhando as
+  calibrações e a saída, e a tela.
 
 ## Consequências
 - O `:app` ganha o pacote `audio`; o banco passa à versão 2, com a primeira migração do projeto.
@@ -195,3 +258,7 @@ teclas, a desconexão do piano e o fim do metrônomo, e devolve o estado da tela
   clique nos alto-falantes do piano. A calibração mede esse caminho como qualquer outro.
 - **O som real só se confere no celular:** volume, timbre do clique, se o Começar soa logo, e se o
   atraso medido é estável entre calibrações seguidas (o PR lista o que testar).
+- **A saída de agora antes do Android 13 é uma estimativa:** com um fone com fio e um Bluetooth
+  conectados juntos, o Android pode tocar pelo último conectado, e o app achar que é o Bluetooth. A
+  calibração em si usa a saída que o `AudioTrack` informa; só a escolha de qual calibração mostrar no
+  Início pode errar nesse caso raro.
