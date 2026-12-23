@@ -10,6 +10,7 @@ import io.github.onofrematheus.piano.core.teste.CalibracaoSintetica
 import io.github.onofrematheus.piano.core.teste.CalibracaoSintetica.Companion.RUIDO_DE_QUEM_TOCA_JUNTO
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -148,13 +149,19 @@ class TentativaDeCalibracaoTest {
     private val saidaMudou = "A saída do som mudou durante a calibração. Deixe o som saindo por onde você vai estudar " +
         "(alto-falante do celular, fone ou caixa) e toque em Calibrar de novo."
 
-    private fun motivoCom(atrasoMs: Double, saida: SaidaDeAudio): String {
+    private fun naoMedidaCom(
+        atrasoMs: Double,
+        saida: SaidaDeAudio,
+        faltando: Set<Int> = emptySet(),
+    ): EstadoDaCalibracao.NaoMedida {
         val tentativa = mundo.novaCalibracao()
-        sintetica.toques(atrasoMs).forEach { tentativa.receber(tecla(it)) }
+        sintetica.toques(atrasoMs, faltando = faltando).forEach { tentativa.receber(tecla(it)) }
         tentativa.metronomo(terminou(saida))
         assertNull(tentativa.paraSalvar)
-        return assertIs<EstadoDaCalibracao.NaoMedida>(tentativa.estado).motivo
+        return assertIs<EstadoDaCalibracao.NaoMedida>(tentativa.estado)
     }
+
+    private fun motivoCom(atrasoMs: Double, saida: SaidaDeAudio): String = naoMedidaCom(atrasoMs, saida).motivo
 
     @Test
     fun `com Bluetooth, 230 ms tem o texto do Bluetooth, que nao diz que o aluno esperou o clique`() {
@@ -174,6 +181,21 @@ class TentativaDeCalibracaoTest {
         assertTrue(motivoCom(-400.0, SaidaDeAudio.ALTO_FALANTE).startsWith("Suas teclas chegaram, em média, 400 milésimos de segundo antes"))
         // Sem saber a saída, o texto de sempre.
         assertTrue(motivoCom(230.0, SaidaDeAudio.DESCONHECIDA).startsWith("Suas teclas chegaram, em média, 230 milésimos"))
+    }
+
+    @Test
+    fun `com o texto do Bluetooth, a tela nao mostra o atraso que continua valendo`() {
+        // O texto já pede o alto-falante ou um fone com fio e outra calibração.
+        assertFalse(naoMedidaCom(230.0, SaidaDeAudio.BLUETOOTH).mostraContinuaValendo)
+        assertFalse(naoMedidaCom(-400.0, SaidaDeAudio.BLUETOOTH).mostraContinuaValendo)
+        // Os textos de sempre mostram, também os outros motivos com Bluetooth.
+        assertTrue(naoMedidaCom(230.0, SaidaDeAudio.ALTO_FALANTE).mostraContinuaValendo)
+        assertTrue(naoMedidaCom(-400.0, SaidaDeAudio.DESCONHECIDA).mostraContinuaValendo)
+        assertTrue(naoMedidaCom(42.0, SaidaDeAudio.BLUETOOTH, faltando = setOf(0, 1, 2, 3)).mostraContinuaValendo)
+        val mudou = mundo.novaCalibracao()
+        mudou.saidaDoSom(SaidaDeAudio.ALTO_FALANTE)
+        mudou.saidaDoSom(SaidaDeAudio.BLUETOOTH)
+        assertTrue(assertIs<EstadoDaCalibracao.NaoMedida>(mudou.estado).mostraContinuaValendo)
     }
 
     @Test

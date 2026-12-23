@@ -14,6 +14,7 @@ import io.github.onofrematheus.piano.core.feedback.TextosDeFeedback
 import io.github.onofrematheus.piano.core.feedback.atrasoMedido
 import io.github.onofrematheus.piano.core.feedback.faseDaCalibracao
 import io.github.onofrematheus.piano.core.feedback.motivoDaRecusa
+import io.github.onofrematheus.piano.core.feedback.recusaDoBluetooth
 import io.github.onofrematheus.piano.core.metronomo.EstadoDoMetronomo
 import io.github.onofrematheus.piano.core.metronomo.FaseDoMetronomo
 import io.github.onofrematheus.piano.core.metronomo.GradeDoMetronomo
@@ -29,8 +30,12 @@ sealed interface EstadoDaCalibracao {
     /** Mediu: falta só salvar ([TentativaDeCalibracao.paraSalvar]). */
     data class Medida(val texto: TextoDoAtrasoMedido) : EstadoDaCalibracao
 
-    /** Não mediu: o [motivo], com o que fazer (as teclas, o som, o piano desconectado, a saída do som que mudou). */
-    data class NaoMedida(val motivo: String) : EstadoDaCalibracao
+    /**
+     * Não mediu: o [motivo], com o que fazer (as teclas, o som, o piano desconectado, a saída do som que
+     * mudou). Com [mostraContinuaValendo], a tela mostra também o atraso de antes que continua valendo;
+     * não com o texto do Bluetooth ([recusaDoBluetooth]), que já pede outra saída e outra calibração.
+     */
+    data class NaoMedida(val motivo: String, val mostraContinuaValendo: Boolean = true) : EstadoDaCalibracao
 }
 
 /**
@@ -91,7 +96,7 @@ class TentativaDeCalibracao(val regra: RegraDeCalibracao, private val textos: Te
         if (doComeco == null || doComeco == SaidaDeAudio.DESCONHECIDA) {
             saidaNoComeco = saida
         } else if (SaidaDeAudio.mudou(doComeco, saida)) {
-            estado = EstadoDaCalibracao.NaoMedida(textos.motivoDaRecusa(MotivoDaRecusa.SaidaMudou, saida))
+            estado = naoMedida(MotivoDaRecusa.SaidaMudou, saida)
         }
     }
 
@@ -108,7 +113,7 @@ class TentativaDeCalibracao(val regra: RegraDeCalibracao, private val textos: Te
             else -> null
         }
         if (motivoAntes != null) {
-            estado = EstadoDaCalibracao.NaoMedida(textos.motivoDaRecusa(motivoAntes, fim.saida))
+            estado = naoMedida(motivoAntes, fim.saida)
             return
         }
         val medicao = MedicaoDaCalibracao(
@@ -126,9 +131,12 @@ class TentativaDeCalibracao(val regra: RegraDeCalibracao, private val textos: Te
                 paraSalvar = CalibracaoParaSalvar(resultado, fim.saida, medicao)
                 EstadoDaCalibracao.Medida(textos.atrasoMedido(resultado, fim.saida))
             }
-            is ResultadoDaCalibracao.Recusada -> EstadoDaCalibracao.NaoMedida(textos.motivoDaRecusa(resultado.motivo, fim.saida))
+            is ResultadoDaCalibracao.Recusada -> naoMedida(resultado.motivo, fim.saida)
         }
     }
+
+    private fun naoMedida(motivo: MotivoDaRecusa, saida: SaidaDeAudio): EstadoDaCalibracao.NaoMedida =
+        EstadoDaCalibracao.NaoMedida(textos.motivoDaRecusa(motivo, saida), mostraContinuaValendo = !recusaDoBluetooth(motivo, saida))
 }
 
 /** Uma calibração aceita, à espera da data e da versão do app para virar uma [Calibracao]. */

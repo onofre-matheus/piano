@@ -130,9 +130,17 @@ fun TextosDeFeedback.atrasoMedido(aceita: ResultadoDaCalibracao.Aceita, saida: S
 }
 
 /**
- * Por que não mediu, com o que fazer. Com a [saida] do som da medição em Bluetooth, o atraso fora da
- * faixa (para qualquer lado) tem um texto próprio, que não sugere que o aluno esperou o clique e indica
- * o alto-falante ou um fone com fio. Com a saída desconhecida, os textos de sempre.
+ * A recusa do Bluetooth: com a [saida] do som da medição em Bluetooth, o atraso fora da faixa, para
+ * qualquer lado. Tem um texto próprio ([motivoDaRecusa]) e, na tela, não vem com o atraso que continua
+ * valendo: o texto já pede o alto-falante ou um fone com fio e outra calibração.
+ */
+fun recusaDoBluetooth(motivo: MotivoDaRecusa, saida: SaidaDeAudio): Boolean =
+    saida == SaidaDeAudio.BLUETOOTH && (motivo is MotivoDaRecusa.AtrasoGrandeDemais || motivo is MotivoDaRecusa.AdiantadoDemais)
+
+/**
+ * Por que não mediu, com o que fazer. Na [recusaDoBluetooth], um texto próprio, que não sugere que o
+ * aluno esperou o clique e indica o alto-falante ou um fone com fio. Com a saída desconhecida, os
+ * textos de sempre.
  */
 fun TextosDeFeedback.motivoDaRecusa(motivo: MotivoDaRecusa, saida: SaidaDeAudio): String = when (motivo) {
     is MotivoDaRecusa.SemHorarioDoSom -> formatar(Texto.CALIBRACAO_SEM_HORARIO_DO_SOM)
@@ -140,12 +148,12 @@ fun TextosDeFeedback.motivoDaRecusa(motivo: MotivoDaRecusa, saida: SaidaDeAudio)
         formatar(Texto.CALIBRACAO_POUCAS_TECLAS, "casados" to motivo.casados, "cliques" to motivo.cliques, "minimo" to motivo.minimo)
     is MotivoDaRecusa.Espalhado ->
         formatar(Texto.CALIBRACAO_ESPALHADO, "variacao" to milissegundos(motivo.dispersaoNs), "maxima" to milissegundos(motivo.maximaNs))
-    is MotivoDaRecusa.AtrasoGrandeDemais -> if (saida == SaidaDeAudio.BLUETOOTH) {
+    is MotivoDaRecusa.AtrasoGrandeDemais -> if (recusaDoBluetooth(motivo, saida)) {
         formatar(Texto.CALIBRACAO_ATRASO_GRANDE_DEMAIS_BLUETOOTH)
     } else {
         formatar(Texto.CALIBRACAO_ATRASO_GRANDE_DEMAIS, "ms" to milissegundos(motivo.atrasoNs))
     }
-    is MotivoDaRecusa.AdiantadoDemais -> if (saida == SaidaDeAudio.BLUETOOTH) {
+    is MotivoDaRecusa.AdiantadoDemais -> if (recusaDoBluetooth(motivo, saida)) {
         formatar(Texto.CALIBRACAO_ATRASO_GRANDE_DEMAIS_BLUETOOTH)
     } else {
         formatar(Texto.CALIBRACAO_ADIANTADO_DEMAIS, "ms" to milissegundos(motivo.atrasoNs))
