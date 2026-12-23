@@ -43,7 +43,8 @@ internal val ATRIBUTOS_DO_METRONOMO: AudioAttributes = AudioAttributes.Builder()
  * O [SomDoCelular] de verdade, pelo `AudioManager`. A saída: no Android 13 em diante, o aparelho que
  * o próprio Android escolhe para um som com os atributos do metrônomo; antes disso, a mais provável
  * entre as conectadas (`SaidaDeAudio.provavel`). Um `AudioDeviceCallback` acompanha as trocas, na
- * main thread. Vive o processo inteiro (uma instância, no `PianoCoachApp`).
+ * main thread, e relê a saída de novo um pouco depois (o Android pode avisar do aparelho antes de
+ * mudar o caminho do som). Vive o processo inteiro (uma instância, no `PianoCoachApp`).
  */
 class SomDoCelularAndroid(contexto: Context) : SomDoCelular {
 
@@ -52,17 +53,27 @@ class SomDoCelularAndroid(contexto: Context) : SomDoCelular {
     private val _saida = MutableStateFlow(lerSaida())
     override val saida: StateFlow<SaidaDeAudio> = _saida.asStateFlow()
 
+    private val principal = Handler(Looper.getMainLooper())
+    private val releitura = Runnable { atualizar() }
+
     init {
         runCatching {
             audioManager?.registerAudioDeviceCallback(
                 object : AudioDeviceCallback() {
-                    override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>?) = atualizar()
+                    override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>?) = mudou()
 
-                    override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>?) = atualizar()
+                    override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>?) = mudou()
                 },
-                Handler(Looper.getMainLooper()),
+                principal,
             )
         }.onFailure { Log.w(TAG, "Sem aviso de troca da saída do som", it) }
+    }
+
+    /** Um aparelho de som conectou ou desconectou: relê já e de novo um pouco depois. */
+    private fun mudou() {
+        atualizar()
+        principal.removeCallbacks(releitura)
+        principal.postDelayed(releitura, RELER_DEPOIS_MS)
     }
 
     override fun atualizar() {
@@ -91,5 +102,6 @@ class SomDoCelularAndroid(contexto: Context) : SomDoCelular {
 
     private companion object {
         const val TAG = "PianoCoach"
+        const val RELER_DEPOIS_MS = 700L
     }
 }
