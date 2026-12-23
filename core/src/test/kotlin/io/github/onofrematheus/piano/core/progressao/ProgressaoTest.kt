@@ -402,7 +402,7 @@ class ProgressaoTest {
                 dispersaoMaximaMs = 30,
                 atrasoMinimoMs = -80,
                 atrasoMaximoMs = 150,
-                volumeMinimoPct = 30,
+                volumeMinimoPct = 50,
             ),
             progressao.calibracao,
         )
