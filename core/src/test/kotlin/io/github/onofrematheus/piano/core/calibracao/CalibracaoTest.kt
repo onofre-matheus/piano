@@ -1,6 +1,7 @@
 package io.github.onofrematheus.piano.core.calibracao
 
 import io.github.onofrematheus.piano.core.Recursos
+import io.github.onofrematheus.piano.core.feedback.atrasoMedido
 import io.github.onofrematheus.piano.core.feedback.lerTextosDeFeedback
 import io.github.onofrematheus.piano.core.feedback.motivoDaRecusa
 import io.github.onofrematheus.piano.core.model.DadosInvalidosException
@@ -141,6 +142,29 @@ class CalibracaoTest {
         val texto = textos.motivoDaRecusa(motivo, SaidaDeAudio.ALTO_FALANTE)
         assertTrue("31 milésimos de segundo, e o app aceita até 30." in texto, texto)
         assertEquals(31, msArredondados(motivo.dispersaoNs))
+    }
+
+    @Test
+    fun `o atraso e comparado arredondado, como aparece no texto`() {
+        val textos = lerTextosDeFeedback(Recursos.lerTexto(Recursos.FEEDBACK))
+        // 150,4 ms aparece como 150, e o app aceita até 150.
+        val depois = aceita(sintetica.toques(150.4))
+        assertMs(150.4, depois.atrasoNs)
+        assertEquals("Atraso calibrado: 150 ms depois do clique.", textos.atrasoMedido(depois, SaidaDeAudio.ALTO_FALANTE).atraso)
+        // 150,6 ms aparece como 151: recusado.
+        val tarde = assertIs<MotivoDaRecusa.AtrasoGrandeDemais>(recusada(sintetica.toques(150.6)))
+        assertMs(150.6, tarde.atrasoNs)
+        val textoTarde = textos.motivoDaRecusa(tarde, SaidaDeAudio.ALTO_FALANTE)
+        assertTrue("151 milésimos de segundo depois" in textoTarde, textoTarde)
+        // −80,4 ms aparece como "80 antes", e o app aceita até 80 antes.
+        val antes = aceita(sintetica.toques(-80.4))
+        assertMs(-80.4, antes.atrasoNs)
+        assertEquals("Atraso calibrado: 80 ms antes do clique.", textos.atrasoMedido(antes, SaidaDeAudio.ALTO_FALANTE).atraso)
+        // −80,6 ms aparece como "81 antes": recusado.
+        val adiantado = assertIs<MotivoDaRecusa.AdiantadoDemais>(recusada(sintetica.toques(-80.6)))
+        assertMs(-80.6, adiantado.atrasoNs)
+        val textoAdiantado = textos.motivoDaRecusa(adiantado, SaidaDeAudio.ALTO_FALANTE)
+        assertTrue("81 milésimos de segundo antes" in textoAdiantado, textoAdiantado)
     }
 
     @Test

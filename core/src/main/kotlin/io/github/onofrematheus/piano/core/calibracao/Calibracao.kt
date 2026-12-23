@@ -12,9 +12,10 @@ import kotlin.math.ceil
  *
  * A grade: [bpm], [temposPorCompasso], [compassosDeContagem] e [cliques] (os cliques para tocar
  * junto, depois da contagem). A aceitação: pelo menos [minimoDeCliquesCasados] cliques com uma tecla,
- * atraso entre [atrasoMinimoMs] e [atrasoMaximoMs] e dispersão (desvio absoluto mediano), arredondada
- * em ms como aparece na tela, até [dispersaoMaximaMs]. Meio intervalo entre cliques tem de ser maior que o maior atraso aceito, para
- * cá e para lá: senão a tecla de um clique cairia na janela do seguinte.
+ * atraso entre [atrasoMinimoMs] e [atrasoMaximoMs] e dispersão (desvio absoluto mediano) até
+ * [dispersaoMaximaMs], os dois arredondados em ms como aparecem na tela. Meio intervalo entre cliques tem
+ * de ser maior que o maior atraso aceito, para cá e para lá: senão a tecla de um clique cairia na janela
+ * do seguinte.
  *
  * Antes de começar: o volume de mídia abaixo de [volumeMinimoPct] % do máximo ganha um aviso ([volumeBaixo]).
  */
@@ -206,8 +207,9 @@ const val VERSAO_DAS_REGRAS_DA_CALIBRACAO = 2
  * informou), cliques com tecla de menos, atraso acima do máximo, atraso abaixo do mínimo e, por
  * último, dispersão acima do máximo. O atraso fora da faixa vem antes da dispersão porque trata a
  * causa: quem espera ouvir o clique para tocar, ou corre na frente dele, costuma também espalhar os
- * toques. A dispersão é comparada arredondada em ms ([msArredondados]), como aparece no texto: 30,4 ms
- * passa, 30,6 ms ("31") não.
+ * toques. O atraso e a dispersão são comparados arredondados em ms ([msArredondados]), como aparecem no
+ * texto: 150,4 ms passa, 150,6 ms ("151") não; −80,4 ms passa, −80,6 ms ("81 antes") não; 30,4 ms de
+ * dispersão passa, 30,6 ms ("31") não.
  */
 fun calibrar(medicao: MedicaoDaCalibracao, regra: RegraDeCalibracao): ResultadoDaCalibracao {
     if (medicao.saidaMudou) return ResultadoDaCalibracao.Recusada(MotivoDaRecusa.SaidaMudou)
@@ -235,9 +237,10 @@ fun calibrar(medicao: MedicaoDaCalibracao, regra: RegraDeCalibracao): ResultadoD
     val escolhidos = desviosPorClique.values.map { desvios -> desvios.minBy { abs(it - estimativa) } }
     val atraso = mediana(escolhidos)
     val dispersao = mediana(escolhidos.map { abs(it - atraso) })
+    val atrasoMs = msArredondados(atraso)
     val motivo = when {
-        atraso > regra.atrasoMaximoNs -> MotivoDaRecusa.AtrasoGrandeDemais(atraso, regra.atrasoMaximoNs)
-        atraso < regra.atrasoMinimoNs -> MotivoDaRecusa.AdiantadoDemais(atraso, regra.atrasoMinimoNs)
+        atrasoMs > regra.atrasoMaximoMs -> MotivoDaRecusa.AtrasoGrandeDemais(atraso, regra.atrasoMaximoNs)
+        atrasoMs < regra.atrasoMinimoMs -> MotivoDaRecusa.AdiantadoDemais(atraso, regra.atrasoMinimoNs)
         msArredondados(dispersao) > regra.dispersaoMaximaMs -> MotivoDaRecusa.Espalhado(dispersao, regra.dispersaoMaximaNs)
         else -> null
     }
