@@ -660,13 +660,15 @@ som de agora (se houver) continua valendo.
 2. Em letra maior: `Não foi possível medir o atraso.` (não aparece no caso "mediu, mas não guardou",
    abaixo)
 3. O motivo, com o que fazer: um destes textos (os números são exemplos). Quando há mais de um
-   motivo, vale o primeiro desta lista:
+   motivo, vale o primeiro desta lista, com uma exceção: o piano que desconecta e a saída do som que
+   muda param a calibração na hora, durante os cliques, e entre esses dois vale o que acontecer
+   primeiro (com um piano que também toca o som, os dois podem vir juntos):
    - Um fone ou caixa conectou ou desconectou no meio: `A saída do som mudou durante a calibração. Deixe o som saindo por onde você vai estudar (alto-falante do celular, fone ou caixa) e toque em Calibrar de novo.`
    - O celular não informou quando o som saiu (raro; mais comum com Bluetooth): `O celular não informou quando os cliques tocaram, então não dá para medir. Se estiver com fone ou caixa Bluetooth, tente com o alto-falante do celular ou um fone com fio; se já estiver assim, toque em Calibrar de novo.`
    - Poucas teclas junto com os cliques (menos de 9 dos 12): `Só 3 dos 12 cliques tiveram uma tecla junto, e o app precisa de pelo menos 9. Toque uma tecla a cada clique, do primeiro depois da contagem até o último. Se o clique estiver baixo, aumente o volume de mídia do celular.`
-   - Teclas tocadas, em média, mais de 150 ms depois dos cliques: `Suas teclas chegaram, em média, 230 milésimos de segundo depois de cada clique: tarde demais para ser só o atraso do som. Parece que você esperou ouvir o clique para então tocar. Desta vez, conte “um e dois e” baixinho desde a contagem e toque no mesmo instante do clique, como quem bate palmas numa música. Se estiver com fone ou caixa Bluetooth, tente com o alto-falante do celular.`
+   - Teclas tocadas, em média, mais de 150 ms depois dos cliques (já arredondado: 150,4 passa, 150,6 não): `Suas teclas chegaram, em média, 230 milésimos de segundo depois de cada clique: tarde demais para ser só o atraso do som. Parece que você esperou ouvir o clique para então tocar. Desta vez, conte “um e dois e” baixinho desde a contagem e toque no mesmo instante do clique, como quem bate palmas numa música. Se estiver com fone ou caixa Bluetooth, tente com o alto-falante do celular.`
    - Com fone ou caixa Bluetooth, atraso fora da faixa (para qualquer lado): `Com fone ou caixa Bluetooth, o clique chega tarde demais para o app saber se você tocou no tempo. Para as fases com metrônomo, use o alto-falante do celular ou um fone com fio e toque em Calibrar de novo.`
-   - Teclas tocadas, em média, mais de 80 ms antes dos cliques: `Suas teclas chegaram, em média, 100 milésimos de segundo antes de cada clique: adiantado demais para medir. Desta vez, conte “um e dois e” baixinho desde a contagem e toque no mesmo instante do clique, sem correr na frente dele.`
+   - Teclas tocadas, em média, mais de 80 ms antes dos cliques (já arredondado: 80,4 passa, 80,6 não): `Suas teclas chegaram, em média, 100 milésimos de segundo antes de cada clique: adiantado demais para medir. Desta vez, conte “um e dois e” baixinho desde a contagem e toque no mesmo instante do clique, sem correr na frente dele.`
    - Teclas espalhadas (variação acima de 30 milésimos de segundo, já arredondada: 30,4 passa, 30,6 não): `Os toques variaram demais em volta dos cliques: 45 milésimos de segundo, e o app aceita até 30. Desta vez, conte “um e dois e” baixinho desde a contagem e toque sempre a mesma tecla, com o mesmo dedo e a mão solta.`
    - O piano desconectou no meio: `O piano desconectou durante a calibração. Quando ele voltar, toque em Calibrar de novo.`
    - O som não pôde tocar (raro): `Não foi possível tocar o som do metrônomo. Feche os apps que estejam usando o som e toque em Calibrar de novo.`
@@ -676,6 +678,7 @@ som de agora (se houver) continua valendo.
    `Continua valendo o último atraso calibrado para a saída do som de agora (alto-falante do celular).`).
    Raro: se o celular não tinha informado a saída daquela calibração,
    `Continua valendo o último atraso calibrado.`
+   Não aparece quando o motivo é o do Bluetooth (atraso fora da faixa com fone ou caixa Bluetooth).
 5. O status do piano (e a ajuda, se ele não está chegando), como nas instruções.
 6. **Só se o volume de mídia do celular estiver abaixo da metade do máximo**, em letra um pouco
    maior, logo acima do `Calibrar de novo`:

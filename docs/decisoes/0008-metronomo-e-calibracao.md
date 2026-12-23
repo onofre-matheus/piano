@@ -137,7 +137,7 @@ essa soma: quem toca "junto com o clique" como tocou na calibração tem `d_i` p
 3. Exige pelo menos 9 dos 12 cliques com tecla (`minimo_de_cliques_casados`). Se o aluno entrou no
    segundo clique, tudo bem.
 4. Atraso = mediana dos desvios que ficaram; dispersão = desvio absoluto mediano.
-5. Recusa se o atraso ficar fora de −80 a 150 ms.
+5. Recusa se o atraso, arredondado em ms do jeito que aparece no texto, ficar fora de −80 a 150 ms: 150,4 ms ("150") passa e 150,6 ms ("151") não; −80,4 ms ("80 antes") passa e −80,6 ms ("81 antes") não. Assim o mesmo número nunca aparece aceito numa tentativa e recusado em outra.
 6. Recusa se a dispersão, arredondada em ms do jeito que aparece no texto, passar de 30 ms: 30,4 ms
    ("30") passa; 30,6 ms ("31") não. Assim a tela nunca diz "variaram 30, e o app aceita até 30".
 
@@ -224,7 +224,8 @@ recalculável do `medicao_json`).
   deixa aquela saída como não calibrada (não volta à anterior); com o app gravando o próprio JSON,
   isso não deve acontecer.
 - **A saída de agora** vem do `AudioManager` (`SomDoCelular`, no `:app`): no Android 13 em diante,
-  `getAudioDevicesForAttributes` com os atributos do metrônomo (o aparelho que o Android escolheria);
+  `getAudioDevicesForAttributes` com os atributos do metrônomo (o aparelho que o Android escolheria;
+  se ele não diz nenhum, a saída fica desconhecida, sem palpite);
   antes, a mais provável entre as conectadas (`SaidaDeAudio.provavel`, no `:core`: Bluetooth, fone com
   fio, USB, alto-falante; o SCO das ligações é ignorado). Um `AudioDeviceCallback` acompanha as
   trocas, e relê de novo 700 ms depois (o aviso pode chegar antes de o som mudar de caminho). Nenhuma
@@ -260,8 +261,9 @@ recalculável do `medicao_json`).
   - ouvindo: o piano, a linha da contagem que troca uma vez, o pulso e o Parar;
   - medido: o atraso (antes ou depois do clique), a saída, a explicação do número, o "guardado", o
     piano, o Voltar e o Calibrar de novo;
-  - não medido: o motivo, o atraso que continua valendo nesta saída (sem número), o piano, o aviso de
-    volume baixo, o Calibrar de novo e o Voltar.
+  - não medido: o motivo, o atraso que continua valendo nesta saída (sem número; não com o texto do
+    Bluetooth, que já pede outra saída e outra calibração), o piano, o aviso de volume baixo, o
+    Calibrar de novo e o Voltar.
 
   A tela fica acesa enquanto o metrônomo toca. O metrônomo para ao sair da tela, quando o app vai
   para o segundo plano ou quando a saída do som muda, mas não ao girar o celular. Se as calibrações
@@ -276,17 +278,19 @@ recalculável do `medicao_json`).
   par com frame não escrito; um par só não confirma; timestamps só depois de 0,6 s com o primeiro par
   1,5 s errado; um tropeço 5 ms depois de um clique, conferindo que nenhum par caiu entre o clique e
   o tropeço) e a calibração (bons, aluno atrasado constante, teclas a mais, faltando, espalhado, a
-  dispersão na borda (30,3 aceita, 30,6 recusada com "31"), 150 ms aceito e 151 recusado, quem reage
-  ao clique, adiantado, a ordem das recusas (230 ms e −120 ms espalhados recusam pelo atraso), o
-  texto do Bluetooth (230 ms e −400 ms) e o do alto-falante, sem horário do som, saída que mudou no
-  fim e durante os cliques, a troca antes dos instantes impossíveis, volume, a escolha por saída, as
+  dispersão na borda (30,3 aceita, 30,6 recusada com "31"), o atraso na borda (150,4 aceito, 150,6
+  recusado com "151"; −80,4 aceito, −80,6 recusado com "81"), quem reage ao clique, adiantado, a
+  ordem das recusas (230 ms e −120 ms espalhados recusam pelo atraso), o texto do Bluetooth (230 ms e
+  −400 ms, sem o que continua valendo) e o do alto-falante, sem horário do som, saída que mudou no fim
+  e durante os cliques, a troca antes dos instantes impossíveis, volume, a escolha por saída, as
   regras antigas, a medição v1 e v2, e o sentido em palavras, sem sinal).
 - `:app` (Robolectric): a migração do banco, a última de cada saída (também pelo `Flow`, com uma nova
   emissão depois de guardar), uma linha corrompida que não derruba a boa, o `SomDoCelularAndroid`
-  contra o `ShadowAudioManager` (a saída escolhida pelo Android, o aviso de troca, a releitura e o
-  volume), o fluxo da tela com um metrônomo falso, um som do celular falso e o `FakeNoteSource` (o
-  som que para quando a saída muda), o Início acompanhando as calibrações e a saída, e a tela (o "Leva
-  cerca de" uma vez só).
+  contra o `ShadowAudioManager` (a saída escolhida pelo Android, nenhuma escolhida dando desconhecida,
+  o aviso de troca, a releitura e o volume), o fluxo da tela com um metrônomo falso, um som do celular
+  falso e o `FakeNoteSource` (o som que para quando a saída muda, e o texto do Bluetooth sem o que
+  continua valendo), o Início acompanhando as calibrações e a saída, e a tela (o "Leva cerca de" uma
+  vez só).
 
 ## Consequências
 - O `:app` ganha o pacote `audio`; o banco passa à versão 2, com a primeira migração do projeto.
@@ -303,6 +307,11 @@ recalculável do `medicao_json`).
   tropeço. Na calibração, a mediana absorve um clique ruim.
 - **O piano como saída de som:** se o piano também for uma placa de som USB, o Android pode tocar o
   clique nos alto-falantes do piano. A calibração mede esse caminho como qualquer outro.
+- **Piano USB que também é placa de som, desconectando no meio:** com o som saindo pelo piano, o cabo
+  que solta tira de uma vez o MIDI e a saída do som. A desconexão do piano e a troca da saída chegam
+  quase juntas, e vale a que chegar primeiro: a tela pode dizer "a saída do som mudou" em vez de "o
+  piano desconectou". Nos dois casos nada é guardado e o texto pede para calibrar de novo; o código
+  não muda por isso.
 - **O som real só se confere no celular:** volume, timbre do clique, se o Começar soa logo, e se o
   atraso medido é estável entre calibrações seguidas (o PR lista o que testar).
 - **A saída de agora antes do Android 13 é uma estimativa:** com um fone com fio e um Bluetooth
