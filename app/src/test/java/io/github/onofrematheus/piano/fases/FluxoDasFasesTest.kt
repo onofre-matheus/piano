@@ -435,7 +435,8 @@ class FluxoDasFasesTest {
     fun `o Inicio mostra o atraso calibrado da saida de agora, e Calibrar o atraso vai e volta`() = runTest {
         val fluxo = fluxo()
         assertEquals(
-            "Antes das fases com metrônomo, calibre o atraso do som. Leva cerca de 16 segundos.",
+            "Atraso do som ainda não calibrado. Ele só vai ser usado a partir da fase 4, a primeira com metrônomo; dá para " +
+                "calibrar quando quiser, em cerca de 16 segundos.",
             fluxo.tela<TelaDasFases.Inicio>().atraso,
         )
 
@@ -446,13 +447,22 @@ class FluxoDasFasesTest {
         fluxo.voltar()
         runCurrent()
         assertEquals(
-            "Atraso ainda não calibrado com alto-falante do celular. Calibre antes das fases com metrônomo.",
+            "Atraso ainda não calibrado para a saída do som de agora (alto-falante do celular). Ele só vai ser usado a " +
+                "partir da fase 4, a primeira com metrônomo.",
             fluxo.tela<TelaDasFases.Inicio>().atraso,
         )
         // Pluga o fone: a linha troca sozinha.
         som.trocarPara(SaidaDeAudio.FONE_COM_FIO)
         runCurrent()
-        assertEquals("Atraso calibrado: 42 ms (fone ou caixa com fio).", fluxo.tela<TelaDasFases.Inicio>().atraso)
+        assertEquals("Atraso calibrado: 42 ms depois do clique (fone ou caixa com fio).", fluxo.tela<TelaDasFases.Inicio>().atraso)
+        // Conecta um Bluetooth, sem calibração: a linha sugere o alto-falante ou um fone com fio.
+        som.trocarPara(SaidaDeAudio.BLUETOOTH)
+        runCurrent()
+        assertEquals(
+            "Com fone ou caixa Bluetooth, o atraso ainda não foi calibrado. Para as fases com metrônomo, a partir da fase 4, " +
+                "prefira o alto-falante do celular ou um fone com fio.",
+            fluxo.tela<TelaDasFases.Inicio>().atraso,
+        )
         assertTrue("relê a saída ao abrir o Início", som.atualizacoes > 0)
     }
 
@@ -462,7 +472,7 @@ class FluxoDasFasesTest {
         // O aluno voltou ao Início enquanto o atraso ainda era guardado: o Início acompanha.
         calibracoes.salvar(calibracao(-12_000_000, SaidaDeAudio.ALTO_FALANTE))
         runCurrent()
-        assertEquals("Atraso calibrado: −12 ms (alto-falante do celular).", fluxo.tela<TelaDasFases.Inicio>().atraso)
+        assertEquals("Atraso calibrado: 12 ms antes do clique (alto-falante do celular).", fluxo.tela<TelaDasFases.Inicio>().atraso)
         // Fora do Início, a linha não é mais acompanhada; de volta, vale a mais nova da saída.
         fluxo.abrirTestarPiano()
         calibracoes.salvar(calibracao(20_000_000, SaidaDeAudio.ALTO_FALANTE))
@@ -470,7 +480,7 @@ class FluxoDasFasesTest {
         assertEquals(TelaDasFases.TestarPiano, fluxo.tela.value)
         fluxo.abrirInicio()
         runCurrent()
-        assertEquals("Atraso calibrado: 20 ms (alto-falante do celular).", fluxo.tela<TelaDasFases.Inicio>().atraso)
+        assertEquals("Atraso calibrado: 20 ms depois do clique (alto-falante do celular).", fluxo.tela<TelaDasFases.Inicio>().atraso)
     }
 
     @Test

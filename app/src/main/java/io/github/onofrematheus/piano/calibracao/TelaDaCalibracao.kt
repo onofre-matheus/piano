@@ -13,10 +13,10 @@ sealed interface TelaDaCalibracao {
     data object Carregando : TelaDaCalibracao
 
     /**
-     * As instruções ([texto]), o atraso calibrado para a saída do som de agora ([atual]: "Atraso
-     * calibrado: 42 ms (…).", "Antes das fases com metrônomo, calibre…" ou "Atraso ainda não calibrado
-     * com …"; `null` se as calibrações não puderam ser lidas), o [aviso] de que a calibração anterior
-     * parou porque o aluno saiu do app e o aviso de [volumeBaixo], acima do Começar.
+     * As instruções ([texto]), o [aviso] de que a calibração anterior foi interrompida, o atraso
+     * calibrado para a saída do som de agora ([atual]: "Atraso calibrado: 42 ms depois do clique (…).";
+     * `null` se a saída de agora não tem calibração, ou se as calibrações não puderam ser lidas) e o
+     * aviso de [volumeBaixo], acima do Começar.
      */
     data class Pronta(
         val texto: TextoDaCalibracao,
@@ -25,8 +25,8 @@ sealed interface TelaDaCalibracao {
         val volumeBaixo: String? = null,
     ) : TelaDaCalibracao
 
-    /** O metrônomo está tocando: a [fase] ("Contagem: ouça e conte junto." ou "Agora toque junto…") e a linha [durante]. */
-    data class Ouvindo(val fase: String, val durante: String) : TelaDaCalibracao
+    /** O metrônomo está tocando: a [fase] ("Contagem: ainda sem tocar, …" ou "Depois da contagem, …") e o lembrete do [pulso]. */
+    data class Ouvindo(val fase: String, val pulso: String) : TelaDaCalibracao
 
     /** Mediu; guardando o atraso. */
     data object Salvando : TelaDaCalibracao

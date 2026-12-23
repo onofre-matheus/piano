@@ -15,9 +15,11 @@ import io.github.onofrematheus.piano.calibracao.TelaDaCalibracao
 import io.github.onofrematheus.piano.core.midi.EstadoDoPiano
 
 /**
- * Tela Calibrar o atraso: as instruções e o Começar (só com o piano conectado), com o aviso de volume
- * de mídia baixo logo acima; durante a calibração, uma linha que muda só uma vez (no último clique da
- * contagem) e o Parar; no fim, o atraso medido ou por que não mediu, com Calibrar de novo e Voltar.
+ * Tela Calibrar o atraso: as instruções, que começam pelo pulso (a instrução principal), e o Começar
+ * (só com o piano conectado), com o aviso de volume de mídia baixo logo acima; durante a calibração,
+ * uma linha que muda só uma vez (no último clique da contagem), o pulso de novo e o Parar; no fim, o
+ * atraso medido ou por que não mediu, com Calibrar de novo e Voltar. A ordem de cada estado está no
+ * `ux/telas.md`.
  * Só texto: nada pisca no ritmo, o único som é o clique do metrônomo. A tela fica acesa enquanto o
  * metrônomo toca.
  */
@@ -36,15 +38,17 @@ fun TelaCalibrarOAtraso(
             style = MaterialTheme.typography.headlineMedium,
         )
         when (calibracao) {
-            TelaDaCalibracao.Carregando -> PianoComAjuda(estado)
+            // Só o título por uma fração de segundo: o status do piano aparece no lugar dele, mais abaixo.
+            TelaDaCalibracao.Carregando -> Unit
             is TelaDaCalibracao.Pronta -> {
-                PianoComAjuda(estado)
+                Text(text = calibracao.texto.pulso, style = MaterialTheme.typography.titleLarge)
                 calibracao.aviso?.let { TextoDaTela(it) }
-                calibracao.atual?.let { Text(text = it, style = MaterialTheme.typography.titleMedium) }
-                TextoDaTela(calibracao.texto.paraQue)
                 TextoDaTela(calibracao.texto.como)
+                TextoDaTela(calibracao.texto.paraQue)
                 TextoDaTela(calibracao.texto.volume)
                 TextoDaTela(calibracao.texto.bluetooth)
+                calibracao.atual?.let { TextoDaTela(it) }
+                PianoComAjuda(estado)
                 calibracao.volumeBaixo?.let { AvisoDeVolume(it) }
                 Button(onClick = aoComecar, enabled = conectado) {
                     Text(stringResource(R.string.botao_comecar))
@@ -63,7 +67,7 @@ fun TelaCalibrarOAtraso(
                     // O leitor de tela anuncia a troca da contagem para o tocar junto.
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
-                TextoDaTela(calibracao.durante)
+                TextoDaTela(calibracao.pulso)
                 OutlinedButton(onClick = aoParar) {
                     Text(stringResource(R.string.botao_parar))
                 }
@@ -75,7 +79,7 @@ fun TelaCalibrarOAtraso(
             is TelaDaCalibracao.Medida -> {
                 Text(text = calibracao.texto.atraso, style = MaterialTheme.typography.titleLarge)
                 calibracao.texto.saida?.let { TextoDaTela(it) }
-                TextoDaTela(calibracao.texto.variacao)
+                TextoDaTela(calibracao.texto.explicacao)
                 TextoDaTela(calibracao.texto.guardado)
                 PianoComAjuda(estado)
                 Button(onClick = aoVoltar) {

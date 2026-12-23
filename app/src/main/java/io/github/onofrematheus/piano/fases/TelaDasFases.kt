@@ -14,9 +14,10 @@ sealed interface TelaDasFases {
 
     /**
      * Início. [hoje] é `null` enquanto carrega; [falhou] se os exercícios não abriram. [atraso] é a
-     * linha da calibração para a saída do som de agora ("Atraso calibrado: 42 ms (…).", "Antes das
-     * fases com metrônomo, calibre…" ou "Atraso ainda não calibrado com …"), `null` enquanto carrega
-     * ou se não pôde ser lida; acompanha as calibrações guardadas e as trocas de saída.
+     * linha da calibração para a saída do som de agora ("Atraso calibrado: 42 ms depois do clique
+     * (…).", "Atraso do som ainda não calibrado. …", "Atraso ainda não calibrado para a saída do som de
+     * agora (…). …" ou o texto do Bluetooth), `null` enquanto carrega ou se não pôde ser lida;
+     * acompanha as calibrações guardadas e as trocas de saída.
      */
     data class Inicio(val hoje: TextoDoInicio?, val falhou: Boolean = false, val atraso: String? = null) : TelaDasFases
 

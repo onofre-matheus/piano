@@ -53,7 +53,7 @@ fun TelaInicio(
         OutlinedButton(onClick = aoCalibrar) {
             Text(stringResource(R.string.inicio_calibrar_atraso))
         }
-        // "Atraso calibrado: 42 ms (…)." ou "Atraso ainda não calibrado."; nada enquanto carrega.
+        // "Atraso calibrado: 42 ms depois do clique (…)." ou um "ainda não calibrado"; nada enquanto carrega.
         inicio.atraso?.let { TextoDaTela(it) }
         Text(
             text = stringResource(R.string.inicio_versao, versao),

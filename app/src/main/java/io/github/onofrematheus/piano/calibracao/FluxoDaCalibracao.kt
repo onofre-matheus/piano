@@ -41,7 +41,8 @@ import kotlinx.coroutines.withContext
  * interface, nessa mesma thread.
  *
  * O [som] do celular diz a saída de agora (vale a calibração dela) e o volume de mídia (o aviso de
- * volume baixo); com a tela à vista, [vigiarOSom] confere os dois a cada [intervaloDoSomMs].
+ * volume baixo); com a tela à vista, [vigiarOSom] confere os dois a cada [intervaloDoSomMs]. Durante
+ * os cliques, a saída de agora vai para a [TentativaDeCalibracao]: se ela muda, o som para na hora.
  */
 class FluxoDaCalibracao(
     private val escopo: CoroutineScope,
@@ -110,10 +111,14 @@ class FluxoDaCalibracao(
         vigia = null
     }
 
-    /** Relê o volume e a saída do som e atualiza o que depende deles nas instruções e no "não mediu". */
+    /**
+     * Relê o volume e a saída do som e atualiza o que depende deles nas instruções e no "não mediu".
+     * Durante os cliques, só relê a saída: quem acompanha a troca é a calibração em curso.
+     */
     fun conferirOSom() {
         val mundo = mundo ?: return
         val atual = _tela.value
+        if (atual is TelaDaCalibracao.Ouvindo) som.atualizar()
         if (atual !is TelaDaCalibracao.Pronta && atual !is TelaDaCalibracao.NaoMedida) return
         som.atualizar()
         _tela.value = when (atual) {
@@ -166,8 +171,11 @@ class FluxoDaCalibracao(
     private fun pronta(mundo: Mundo, aviso: String?): TelaDaCalibracao.Pronta =
         TelaDaCalibracao.Pronta(mundo.textoDaCalibracao(), linhaDoAtraso(mundo), aviso, volumeBaixo(mundo))
 
-    /** A linha do atraso para a saída do som de agora, ou `null` se as calibrações não puderam ser lidas. */
-    private fun linhaDoAtraso(mundo: Mundo): String? = ultimas?.let { mundo.linhaDoAtraso(it, som.saida.value) }
+    /**
+     * A linha do atraso calibrado para a saída do som de agora, ou `null` se ela não tem calibração (a
+     * tela não repete o convite do Início) ou se as calibrações não puderam ser lidas.
+     */
+    private fun linhaDoAtraso(mundo: Mundo): String? = ultimas?.let { mundo.linhaDoAtrasoCalibrado(it, som.saida.value) }
 
     private fun continuaValendo(mundo: Mundo): String? = mundo.continuaValendo(ultimas.orEmpty(), som.saida.value)
 
@@ -178,7 +186,7 @@ class FluxoDaCalibracao(
         val geracao: Long,
         val tentativa: TentativaDeCalibracao,
         val inicioEpochMs: Long,
-        val durante: String,
+        val pulso: String,
     )
 
     /** Começa uma calibração, se o piano estiver conectado. */
@@ -190,7 +198,7 @@ class FluxoDaCalibracao(
             geracao = minha,
             tentativa = mundo.novaCalibracao(),
             inicioEpochMs = relogio.agoraEpochMs(),
-            durante = mundo.textoDaCalibracao().durante,
+            pulso = mundo.textoDaCalibracao().pulso,
         )
         val tentativa = emCurso.tentativa
         aoMudar(emCurso)
@@ -208,6 +216,15 @@ class FluxoDaCalibracao(
                     tentativa.pianoDesconectou()
                     aoMudar(emCurso)
                 }
+            }
+        }
+        // A saída do som de agora, sempre pelo SomDoCelular (a mesma fonte do começo ao fim): a primeira
+        // é a do Começar; se mudar no meio, a tentativa para e o som para na hora, como na desconexão.
+        som.atualizar()
+        noJob.launch(start = CoroutineStart.UNDISPATCHED) {
+            som.saida.collect { saida ->
+                tentativa.saidaDoSom(saida)
+                aoMudar(emCurso)
             }
         }
         if (minha != geracao) return
@@ -231,7 +248,7 @@ class FluxoDaCalibracao(
         if (emCurso.geracao != geracao) return
         val mundo = checkNotNull(mundo)
         when (val estado = emCurso.tentativa.estado) {
-            is EstadoDaCalibracao.Ouvindo -> _tela.value = TelaDaCalibracao.Ouvindo(estado.fase, emCurso.durante)
+            is EstadoDaCalibracao.Ouvindo -> _tela.value = TelaDaCalibracao.Ouvindo(estado.fase, emCurso.pulso)
             is EstadoDaCalibracao.Medida -> guardar(emCurso, estado)
             is EstadoDaCalibracao.NaoMedida -> trocarDeTela(
                 TelaDaCalibracao.NaoMedida(

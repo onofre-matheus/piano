@@ -4,6 +4,7 @@ import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -63,10 +64,12 @@ class TelaCalibrarOAtrasoTest {
 
     private val paraQue = "O som do celular sai com um pequeno atraso, o piano leva um instante para avisar o app, e cada " +
         "pessoa toca junto com o metrônomo de um jeito um pouco diferente. O app mede tudo isso de uma vez para saber, nas " +
-        "fases com metrônomo, se você tocou no tempo."
-    private val naoCalibrado = "Antes das fases com metrônomo, calibre o atraso do som. Leva cerca de 16 segundos."
-    private val contagem = "Contagem: ouça e conte junto."
-    private val volumeBaixo = "O volume de mídia do celular está baixo: aumente antes de começar, para ouvir os cliques."
+        "fases com metrônomo (a partir da fase 4), se você tocou no tempo."
+    private val naoCalibrado = "Atraso do som ainda não calibrado. Ele só vai ser usado a partir da fase 4, a primeira com " +
+        "metrônomo; dá para calibrar quando quiser, em cerca de 16 segundos."
+    private val pulso = "Toque no pulso, junto com o clique: não espere ouvi-lo para então tocar."
+    private val contagem = "Contagem: ainda sem tocar, conte “um e dois e”."
+    private val volumeBaixo = "O volume de mídia do celular está baixo: aumente antes de calibrar, para ouvir os cliques."
 
     private fun abrir() {
         regra.setContent {
@@ -105,14 +108,17 @@ class TelaCalibrarOAtrasoTest {
     @Test
     fun `do Inicio a calibracao medida, e o Inicio mostra o atraso`() {
         abrirACalibracao()
-        regra.onNodeWithText(naoCalibrado).assertExists()
+        regra.onNodeWithText(pulso).assertExists()
+        // Sem calibração, a tela não repete o convite do Início: a duração aparece uma vez só, no "como".
+        regra.onNodeWithText(naoCalibrado).assertDoesNotExist()
+        regra.onAllNodesWithText("Leva cerca de", substring = true).assertCountEquals(1)
         regra.onNodeWithText(
             "Antes de começar, ajuste o volume de mídia do celular para ouvir bem o clique mesmo com o piano soando.",
         ).performScrollTo()
         regra.onNodeWithText(
             "Com fone ou caixa Bluetooth, o atraso é maior, pode mudar a cada conexão e às vezes nem dá para medir; para " +
-                "estudar com metrônomo, prefira o alto-falante do celular ou um fone com fio. Calibre de novo sempre que " +
-                "trocar de fone, caixa ou alto-falante.",
+                "estudar com metrônomo, prefira o alto-falante do celular ou um fone com fio. Se usar Bluetooth, calibre de " +
+                "novo sempre que conectar.",
         ).performScrollTo()
         regra.onNodeWithText(volumeBaixo).assertDoesNotExist()
         regra.onNodeWithText("Começar").performScrollTo().assertIsEnabled()
@@ -120,13 +126,13 @@ class TelaCalibrarOAtrasoTest {
 
         tocarEm("Começar")
         esperar(contagem)
-        regra.onNodeWithText("Uma tecla a cada clique, no mesmo instante dele, até o último.").assertExists()
+        regra.onNodeWithText(pulso).assertExists()
         regra.onNodeWithText("Parar").assertExists()
         assertTrue("durante a calibração, a tela fica acesa", vista.keepScreenOn)
 
         val sessao = metronomo.ultima
         sessao.avaliados()
-        esperar("Agora toque junto com cada clique.")
+        esperar("Depois da contagem, uma tecla a cada clique, até o último.")
         regra.onNodeWithText(contagem).assertDoesNotExist()
 
         val cliques = sessao.cliques(primeiroNs = System.nanoTime())
@@ -137,27 +143,35 @@ class TelaCalibrarOAtrasoTest {
             regra.waitForIdle()
         }
         sessao.terminar(cliques, SaidaDeAudio.FONE_COM_FIO)
-        esperar("Atraso medido: 42 ms.")
+        esperar("Atraso calibrado: 42 ms depois do clique.")
         regra.onNodeWithText("Saída do som: fone ou caixa com fio.").assertExists()
-        regra.onNodeWithText("Variação dos seus toques: 0 ms (o app aceita até 30 ms).").assertExists()
-        regra.onNodeWithText(
-            "Guardado. O app vai descontar esse atraso nas fases com metrônomo. Se trocar de fone, caixa ou alto-falante, calibre de novo.",
-        ).assertExists()
+        regra.onNodeWithText("Em média, suas teclas chegaram ao app 42 milésimos de segundo depois de cada clique", substring = true)
+            .assertExists()
+        regra.onNodeWithText("Guardado. Nas fases com metrônomo, a partir da fase 4,", substring = true).assertExists()
+        regra.onNodeWithText("Variação", substring = true).assertDoesNotExist()
         regra.onNodeWithText("Calibrar de novo").performScrollTo().assertIsEnabled()
         assertFalse("com o resultado na tela, ela pode apagar", vista.keepScreenOn)
         assertEquals(42_000_000L, calibracoes.todas.single().calibracao.atrasoNs)
 
         tocarEm("Voltar")
         // O som sai pelo alto-falante: a calibração com fio não vale para ele.
-        esperar("Atraso ainda não calibrado com alto-falante do celular. Calibre antes das fases com metrônomo.")
+        esperar(
+            "Atraso ainda não calibrado para a saída do som de agora (alto-falante do celular). Ele só vai ser usado a " +
+                "partir da fase 4, a primeira com metrônomo.",
+        )
         som.trocarPara(SaidaDeAudio.FONE_COM_FIO)
-        esperar("Atraso calibrado: 42 ms (fone ou caixa com fio).")
+        esperar("Atraso calibrado: 42 ms depois do clique (fone ou caixa com fio).")
         regra.onNodeWithText("Calibrar o atraso").assertExists()
+
+        // De volta à calibração, com o fio: a linha do atraso calibrado aparece nas instruções.
+        tocarEm("Calibrar o atraso")
+        esperar(paraQue)
+        regra.onNodeWithText("Atraso calibrado: 42 ms depois do clique (fone ou caixa com fio).").performScrollTo().assertExists()
     }
 
     @Test
     fun `com o volume de midia baixo, o aviso fica logo acima do Comecar`() {
-        som.volume = VolumeDeMidia(3, 15)
+        som.volume = VolumeDeMidia(7, 15)
         abrirACalibracao()
         regra.onNodeWithText(volumeBaixo).performScrollTo().assertExists()
         regra.onNodeWithText("Começar").performScrollTo().assertIsEnabled()
@@ -197,7 +211,7 @@ class TelaCalibrarOAtrasoTest {
         regra.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         esperar(paraQue)
         assertTrue(metronomo.ultima.parada)
-        regra.onNodeWithText("A calibração parou", substring = true).assertDoesNotExist()
+        regra.onNodeWithText("A calibração foi interrompida", substring = true).assertDoesNotExist()
 
         regra.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         esperar(naoCalibrado)
@@ -212,7 +226,10 @@ class TelaCalibrarOAtrasoTest {
         regra.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
         assertTrue("o som não continua sem a tela", metronomo.ultima.parada)
         regra.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
-        esperar("A calibração parou porque você saiu do app. Quando quiser, toque em Começar.")
+        esperar(
+            "A calibração foi interrompida (por uma ligação, outro app ou a tela apagada), e nada foi guardado. Quando " +
+                "quiser, toque em Começar.",
+        )
         regra.onNodeWithText("Começar").performScrollTo().assertIsEnabled()
     }
 }

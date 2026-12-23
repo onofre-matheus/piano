@@ -65,10 +65,12 @@ class FluxoDaCalibracaoTest {
         }
     }
 
-    private val naoCalibrado = "Antes das fases com metrônomo, calibre o atraso do som. Leva cerca de 16 segundos."
-    private val contagem = "Contagem: ouça e conte junto."
-    private val durante = "Uma tecla a cada clique, no mesmo instante dele, até o último."
-    private val volumeBaixo = "O volume de mídia do celular está baixo: aumente antes de começar, para ouvir os cliques."
+    private val contagem = "Contagem: ainda sem tocar, conte “um e dois e”."
+    private val cliquesParaTocar = "Depois da contagem, uma tecla a cada clique, até o último."
+    private val pulso = "Toque no pulso, junto com o clique: não espere ouvi-lo para então tocar."
+    private val volumeBaixo = "O volume de mídia do celular está baixo: aumente antes de calibrar, para ouvir os cliques."
+    private val saidaMudou = "A saída do som mudou durante a calibração. Deixe o som saindo por onde você vai estudar " +
+        "(alto-falante do celular, fone ou caixa) e toque em Calibrar de novo."
 
     private fun TestScope.pronta(fluxo: FluxoDaCalibracao): TelaDaCalibracao.Pronta {
         runCurrent()
@@ -76,20 +78,21 @@ class FluxoDaCalibracaoTest {
     }
 
     @Test
-    fun `abre nas instrucoes, com o atraso ainda nao calibrado`() = runTest {
+    fun `abre nas instrucoes, sem a linha do atraso enquanto nao ha calibracao`() = runTest {
         val pronta = pronta(fluxo())
-        assertEquals(naoCalibrado, pronta.atual)
+        // Sem calibração na saída de agora, a tela não repete o convite do Início.
+        assertNull(pronta.atual)
+        assertEquals(pulso, pronta.texto.pulso)
         assertEquals(
             "O som do celular sai com um pequeno atraso, o piano leva um instante para avisar o app, e cada pessoa toca " +
                 "junto com o metrônomo de um jeito um pouco diferente. O app mede tudo isso de uma vez para saber, nas fases " +
-                "com metrônomo, se você tocou no tempo.",
+                "com metrônomo (a partir da fase 4), se você tocou no tempo.",
             pronta.texto.paraQue,
         )
         assertEquals(
-            "Ao tocar em Começar, o metrônomo dá 4 cliques de contagem: só ouça e conte junto, em silêncio. Depois vêm " +
-                "mais 12: toque uma tecla do meio do teclado junto com cada um, no mesmo instante do clique. Não espere ouvir " +
-                "o clique para então tocar: acompanhe o pulso, como quem bate palmas no tempo de uma música. Mão solta e " +
-                "toque leve. Leva cerca de 16 segundos.",
+            "Ao tocar em Começar, vêm 4 cliques de contagem: ainda sem tocar, conte “um e dois e” baixinho junto com eles. " +
+                "Depois vêm mais 12: siga contando e toque uma tecla do meio do teclado junto com cada um, como quem bate " +
+                "palmas numa música, com a mão solta e toque leve. Leva cerca de 16 segundos.",
             pronta.texto.como,
         )
         assertEquals(
@@ -98,8 +101,8 @@ class FluxoDaCalibracaoTest {
         )
         assertEquals(
             "Com fone ou caixa Bluetooth, o atraso é maior, pode mudar a cada conexão e às vezes nem dá para medir; para " +
-                "estudar com metrônomo, prefira o alto-falante do celular ou um fone com fio. Calibre de novo sempre que " +
-                "trocar de fone, caixa ou alto-falante.",
+                "estudar com metrônomo, prefira o alto-falante do celular ou um fone com fio. Se usar Bluetooth, calibre de " +
+                "novo sempre que conectar.",
             pronta.texto.bluetooth,
         )
         assertNull(pronta.aviso)
@@ -123,7 +126,7 @@ class FluxoDaCalibracaoTest {
         val fluxo = fluxo()
         fluxo.comecar()
         runCurrent()
-        assertEquals(TelaDaCalibracao.Ouvindo(contagem, durante), fluxo.tela.value)
+        assertEquals(TelaDaCalibracao.Ouvindo(contagem, pulso), fluxo.tela.value)
         val sessao = metronomo.ultima
         assertEquals(60, sessao.grade.bpm)
         assertEquals(4, sessao.grade.temposDeContagem)
@@ -131,7 +134,7 @@ class FluxoDaCalibracaoTest {
 
         sessao.avaliados()
         runCurrent()
-        assertEquals(TelaDaCalibracao.Ouvindo("Agora toque junto com cada clique.", durante), fluxo.tela.value)
+        assertEquals(TelaDaCalibracao.Ouvindo(cliquesParaTocar, pulso), fluxo.tela.value)
 
         val cliques = sessao.cliques(primeiroNs = System.nanoTime())
         tocarJunto(cliques, atrasoMs = 42)
@@ -139,11 +142,18 @@ class FluxoDaCalibracaoTest {
         runCurrent()
 
         val medida = fluxo.tela.value as TelaDaCalibracao.Medida
-        assertEquals("Atraso medido: 42 ms.", medida.texto.atraso)
+        assertEquals("Atraso calibrado: 42 ms depois do clique.", medida.texto.atraso)
         assertEquals("Saída do som: alto-falante do celular.", medida.texto.saida)
-        assertEquals("Variação dos seus toques: 0 ms (o app aceita até 30 ms).", medida.texto.variacao)
         assertEquals(
-            "Guardado. O app vai descontar esse atraso nas fases com metrônomo. Se trocar de fone, caixa ou alto-falante, calibre de novo.",
+            "Em média, suas teclas chegaram ao app 42 milésimos de segundo depois de cada clique, somando o atraso do som, " +
+                "o do piano e o seu jeito de tocar junto. Não é uma nota: qualquer valor aceito serve, e não precisa repetir " +
+                "para mudar o número.",
+            medida.texto.explicacao,
+        )
+        assertEquals(
+            "Guardado. Nas fases com metrônomo, a partir da fase 4, esse instante vai valer como o seu “junto com o clique”. " +
+                "O app guarda um atraso para cada saída do som e usa sozinho o da saída ligada, então não precisa calibrar a " +
+                "cada dia. Calibre de novo se trocar de piano ou, com fone ou caixa Bluetooth, sempre que conectar.",
             medida.texto.guardado,
         )
 
@@ -165,7 +175,7 @@ class FluxoDaCalibracaoTest {
         fluxo.sair()
         assertTrue(sessao.parada)
         fluxo.abrir()
-        assertEquals("Atraso calibrado: 42 ms (alto-falante do celular).", pronta(fluxo).atual)
+        assertEquals("Atraso calibrado: 42 ms depois do clique (alto-falante do celular).", pronta(fluxo).atual)
     }
 
     @Test
@@ -179,11 +189,8 @@ class FluxoDaCalibracaoTest {
         sessao.terminar(cliques, SaidaDeAudio.DESCONHECIDA)
         runCurrent()
         val medida = fluxo.tela.value as TelaDaCalibracao.Medida
-        assertEquals(
-            "Atraso medido: −12 ms. Você tocou, em média, 12 ms antes dos cliques, o que é comum ao tocar com metrônomo; " +
-                "o app vai tratar esse ponto como o seu “junto com o clique”.",
-            medida.texto.atraso,
-        )
+        assertEquals("Atraso calibrado: 12 ms antes do clique.", medida.texto.atraso)
+        assertTrue(medida.texto.explicacao.startsWith("Em média, suas teclas chegaram ao app 12 milésimos de segundo antes de cada clique"))
         assertNull(medida.texto.saida)
         assertEquals(-12_000_000L, calibracoes.todas.single().calibracao.atrasoNs)
     }
@@ -199,12 +206,31 @@ class FluxoDaCalibracaoTest {
         sessao.terminar(cliques, SaidaDeAudio.ALTO_FALANTE)
         runCurrent()
         assertEquals(
-            "O atraso medido, 230 ms, é grande demais para ser só do som: parece que você esperou ouvir cada clique para " +
-                "então tocar. Desta vez, conte junto com a contagem e toque no mesmo instante do clique, como quem bate palmas " +
-                "no tempo de uma música. Se estiver com fone ou caixa Bluetooth, tente com o alto-falante do celular.",
+            "Suas teclas chegaram, em média, 230 milésimos de segundo depois de cada clique: tarde demais para ser só o " +
+                "atraso do som. Parece que você esperou ouvir o clique para então tocar. Desta vez, conte “um e dois e” " +
+                "baixinho desde a contagem e toque no mesmo instante do clique, como quem bate palmas numa música. Se estiver " +
+                "com fone ou caixa Bluetooth, tente com o alto-falante do celular.",
             (fluxo.tela.value as TelaDaCalibracao.NaoMedida).motivo,
         )
         assertTrue(calibracoes.todas.isEmpty())
+    }
+
+    @Test
+    fun `com Bluetooth, o atraso fora da faixa tem o texto do Bluetooth`() = runTest {
+        som.trocarPara(SaidaDeAudio.BLUETOOTH)
+        val fluxo = fluxo()
+        fluxo.comecar()
+        runCurrent()
+        val sessao = metronomo.ultima
+        val cliques = sessao.cliques(primeiroNs = System.nanoTime())
+        tocarJunto(cliques, atrasoMs = 230)
+        sessao.terminar(cliques, SaidaDeAudio.BLUETOOTH)
+        runCurrent()
+        assertEquals(
+            "Com fone ou caixa Bluetooth, o clique chega tarde demais para o app saber se você tocou no tempo. Para as fases " +
+                "com metrônomo, use o alto-falante do celular ou um fone com fio e toque em Calibrar de novo.",
+            (fluxo.tela.value as TelaDaCalibracao.NaoMedida).motivo,
+        )
     }
 
     @Test
@@ -212,7 +238,7 @@ class FluxoDaCalibracaoTest {
         calibracoes.salvar(calibracaoAnterior(atrasoNs = 37_000_000, saida = SaidaDeAudio.BLUETOOTH))
         som.trocarPara(SaidaDeAudio.BLUETOOTH)
         val fluxo = fluxo()
-        assertEquals("Atraso calibrado: 37 ms (fone ou caixa Bluetooth).", pronta(fluxo).atual)
+        assertEquals("Atraso calibrado: 37 ms depois do clique (fone ou caixa Bluetooth).", pronta(fluxo).atual)
         fluxo.comecar()
         runCurrent()
         val sessao = metronomo.ultima
@@ -225,7 +251,7 @@ class FluxoDaCalibracaoTest {
                 titulo = "Não foi possível medir o atraso.",
                 motivo = "Só 3 dos 12 cliques tiveram uma tecla junto, e o app precisa de pelo menos 9. Toque uma tecla a cada " +
                     "clique, do primeiro depois da contagem até o último. Se o clique estiver baixo, aumente o volume de mídia do celular.",
-                continuaValendo = "Continua valendo o atraso calibrado antes: 37 ms (fone ou caixa Bluetooth).",
+                continuaValendo = "Continua valendo o último atraso calibrado para a saída do som de agora (fone ou caixa Bluetooth).",
                 volumeBaixo = null,
             ),
             fluxo.tela.value,
@@ -238,10 +264,7 @@ class FluxoDaCalibracaoTest {
     fun `a calibracao de outra saida nao vale para a de agora`() = runTest {
         calibracoes.salvar(calibracaoAnterior(atrasoNs = 140_000_000, saida = SaidaDeAudio.BLUETOOTH))
         val fluxo = fluxo()
-        assertEquals(
-            "Atraso ainda não calibrado com alto-falante do celular. Calibre antes das fases com metrônomo.",
-            pronta(fluxo).atual,
-        )
+        assertNull(pronta(fluxo).atual)
         fluxo.comecar()
         runCurrent()
         metronomo.ultima.falhar()
@@ -254,16 +277,13 @@ class FluxoDaCalibracaoTest {
         calibracoes.salvar(calibracaoAnterior(atrasoNs = 40_000_000, saida = SaidaDeAudio.ALTO_FALANTE))
         calibracoes.salvar(calibracaoAnterior(atrasoNs = 140_000_000, saida = SaidaDeAudio.BLUETOOTH))
         val fluxo = fluxo()
-        assertEquals("Atraso calibrado: 40 ms (alto-falante do celular).", pronta(fluxo).atual)
+        assertEquals("Atraso calibrado: 40 ms depois do clique (alto-falante do celular).", pronta(fluxo).atual)
         som.trocarPara(SaidaDeAudio.BLUETOOTH)
         fluxo.conferirOSom()
-        assertEquals("Atraso calibrado: 140 ms (fone ou caixa Bluetooth).", pronta(fluxo).atual)
+        assertEquals("Atraso calibrado: 140 ms depois do clique (fone ou caixa Bluetooth).", pronta(fluxo).atual)
         som.trocarPara(SaidaDeAudio.FONE_COM_FIO)
         fluxo.conferirOSom()
-        assertEquals(
-            "Atraso ainda não calibrado com fone ou caixa com fio. Calibre antes das fases com metrônomo.",
-            pronta(fluxo).atual,
-        )
+        assertNull(pronta(fluxo).atual)
     }
 
     @Test
@@ -282,14 +302,15 @@ class FluxoDaCalibracaoTest {
         fluxo.comecar()
         runCurrent()
         fluxo.parar()
-        assertEquals("Atraso calibrado: 30 ms (alto-falante do celular).", pronta(fluxo).atual)
+        assertEquals("Atraso calibrado: 30 ms depois do clique (alto-falante do celular).", pronta(fluxo).atual)
         som.trocarPara(SaidaDeAudio.BLUETOOTH)
         fluxo.conferirOSom()
-        assertEquals("Atraso calibrado: 140 ms (fone ou caixa Bluetooth).", pronta(fluxo).atual)
+        assertEquals("Atraso calibrado: 140 ms depois do clique (fone ou caixa Bluetooth).", pronta(fluxo).atual)
     }
 
     @Test
-    fun `a saida do som mudou no meio, nao mede e diz o que fazer`() = runTest {
+    fun `a saida do som mudou no meio pelo metronomo, nao mede e diz o que fazer`() = runTest {
+        // A segunda proteção: o AudioTrack diz uma saída no primeiro clique e outra no fim.
         val fluxo = fluxo()
         fluxo.comecar()
         runCurrent()
@@ -298,16 +319,62 @@ class FluxoDaCalibracaoTest {
         tocarJunto(cliques, atrasoMs = 42)
         sessao.terminar(cliques, saida = SaidaDeAudio.BLUETOOTH, saidaNoInicio = SaidaDeAudio.ALTO_FALANTE)
         runCurrent()
-        assertEquals(
-            "A saída do som mudou durante a calibração. Toque em Calibrar de novo.",
-            (fluxo.tela.value as TelaDaCalibracao.NaoMedida).motivo,
-        )
+        assertEquals(saidaMudou, (fluxo.tela.value as TelaDaCalibracao.NaoMedida).motivo)
         assertTrue(calibracoes.todas.isEmpty())
     }
 
     @Test
+    fun `um fone conectado durante os cliques para o som na hora, sem medir`() = runTest {
+        val fluxo = fluxo()
+        fluxo.comecar()
+        runCurrent()
+        val sessao = metronomo.ultima
+        sessao.avaliados()
+        val cliques = sessao.cliques(primeiroNs = System.nanoTime())
+        tocarJunto(cliques, atrasoMs = 42, quais = 0 until 2)
+        assertTrue(fluxo.tela.value is TelaDaCalibracao.Ouvindo)
+        som.trocarPara(SaidaDeAudio.BLUETOOTH)
+        runCurrent()
+        assertTrue("o som para na hora", sessao.parada)
+        assertEquals(
+            TelaDaCalibracao.NaoMedida(
+                titulo = "Não foi possível medir o atraso.",
+                motivo = saidaMudou,
+                continuaValendo = null,
+            ),
+            fluxo.tela.value,
+        )
+        // O que o metrônomo ainda dissesse depois não muda nada, e nada é guardado.
+        sessao.terminar(cliques, SaidaDeAudio.BLUETOOTH)
+        runCurrent()
+        assertEquals(saidaMudou, (fluxo.tela.value as TelaDaCalibracao.NaoMedida).motivo)
+        assertTrue(calibracoes.todas.isEmpty())
+        // Calibrar de novo, já no Bluetooth: a nova calibração toma o Bluetooth como a saída do começo.
+        fluxo.comecar()
+        runCurrent()
+        assertTrue(fluxo.tela.value is TelaDaCalibracao.Ouvindo)
+        assertFalse(metronomo.ultima.parada)
+    }
+
+    @Test
+    fun `a saida que ja era a de agora ao comecar nao conta como troca`() = runTest {
+        som.trocarPara(SaidaDeAudio.FONE_COM_FIO)
+        val fluxo = fluxo()
+        fluxo.comecar()
+        runCurrent()
+        // A mesma saída emitida de novo (o Android avisou de outro aparelho) não para nada.
+        som.trocarPara(SaidaDeAudio.FONE_COM_FIO)
+        val antes = som.atualizacoes
+        fluxo.conferirOSom()
+        runCurrent()
+        assertTrue(fluxo.tela.value is TelaDaCalibracao.Ouvindo)
+        assertFalse(metronomo.ultima.parada)
+        assertEquals("durante os cliques, a saída continua sendo relida", antes + 1, som.atualizacoes)
+    }
+
+    @Test
     fun `com o volume de midia baixo, o aviso aparece antes do Comecar e some ao aumentar`() = runTest {
-        som.volume = VolumeDeMidia(4, 15)
+        som.volume = VolumeDeMidia(7, 15)
         val fluxo = fluxo()
         assertEquals(volumeBaixo, pronta(fluxo).volumeBaixo)
         // O aviso não impede de começar.
@@ -317,7 +384,7 @@ class FluxoDaCalibracaoTest {
         metronomo.ultima.falhar()
         runCurrent()
         assertEquals(volumeBaixo, (fluxo.tela.value as TelaDaCalibracao.NaoMedida).volumeBaixo)
-        som.volume = VolumeDeMidia(10, 15)
+        som.volume = VolumeDeMidia(8, 15)
         fluxo.conferirOSom()
         assertNull((fluxo.tela.value as TelaDaCalibracao.NaoMedida).volumeBaixo)
         // Sem o volume do Android, nenhum aviso.
@@ -449,7 +516,8 @@ class FluxoDaCalibracaoTest {
         fluxo.foiParaOSegundoPlano()
         runCurrent()
         assertEquals(
-            "A calibração parou porque você saiu do app. Quando quiser, toque em Começar.",
+            "A calibração foi interrompida (por uma ligação, outro app ou a tela apagada), e nada foi guardado. Quando " +
+                "quiser, toque em Começar.",
             (fluxo.tela.value as TelaDaCalibracao.Pronta).aviso,
         )
         assertTrue(sessao.parada)
@@ -471,7 +539,7 @@ class FluxoDaCalibracaoTest {
             TelaDaCalibracao.NaoMedida(
                 titulo = null,
                 motivo = "O atraso foi medido, mas não foi possível guardá-lo. Toque em Calibrar de novo.",
-                continuaValendo = "Continua valendo o atraso calibrado antes: 37 ms (alto-falante do celular).",
+                continuaValendo = "Continua valendo o último atraso calibrado para a saída do som de agora (alto-falante do celular).",
             ),
             fluxo.tela.value,
         )
