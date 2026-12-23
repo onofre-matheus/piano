@@ -64,6 +64,19 @@ class SomDoCelularAndroidTest {
     }
 
     @Test
+    fun `sem aparelho escolhido para o metronomo, a saida e desconhecida, sem palpite`() {
+        oAndroidTocariaPor(aparelho(AudioDeviceInfo.TYPE_BUILTIN_SPEAKER))
+        val som = SomDoCelularAndroid(contexto)
+        assertEquals(SaidaDeAudio.ALTO_FALANTE, som.saida.value)
+        // O Android deixa de dizer por onde tocaria, e um fone com fio está conectado: o palpite de antes
+        // do Android 13 diria fone com fio; no Android 13 em diante, fica desconhecida.
+        sombra.setAudioDevicesForAttributes(ATRIBUTOS_DO_METRONOMO, ImmutableList.of())
+        sombra.addOutputDevice(aparelho(AudioDeviceInfo.TYPE_WIRED_HEADPHONES), true)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(SaidaDeAudio.DESCONHECIDA, som.saida.value)
+    }
+
+    @Test
     fun `o volume de midia vem do STREAM_MUSIC`() {
         sombra.setStreamMaxVolume(15)
         audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, 4, 0)

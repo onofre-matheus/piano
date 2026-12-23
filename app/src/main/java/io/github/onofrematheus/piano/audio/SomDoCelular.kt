@@ -90,7 +90,11 @@ class SomDoCelularAndroid(contexto: Context) : SomDoCelular {
     private fun lerSaida(): SaidaDeAudio = runCatching {
         val gerente = audioManager ?: return SaidaDeAudio.DESCONHECIDA
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            gerente.getAudioDevicesForAttributes(ATRIBUTOS_DO_METRONOMO).firstOrNull()?.let { return saidaDoTipo(it.type) }
+            // A lista vazia é o Android não sabendo dizer: desconhecida, e não o palpite de antes do Android 13,
+            // que poderia parecer uma troca de saída no meio da calibração.
+            val aparelho = gerente.getAudioDevicesForAttributes(ATRIBUTOS_DO_METRONOMO).firstOrNull()
+                ?: return SaidaDeAudio.DESCONHECIDA
+            return saidaDoTipo(aparelho.type)
         }
         SaidaDeAudio.provavel(
             gerente.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
