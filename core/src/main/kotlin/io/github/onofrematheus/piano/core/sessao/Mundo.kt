@@ -1,20 +1,30 @@
 package io.github.onofrematheus.piano.core.sessao
 
 import io.github.onofrematheus.piano.core.Recursos
+import io.github.onofrematheus.piano.core.calibracao.CalibracaoSalva
+import io.github.onofrematheus.piano.core.calibracao.VolumeDeMidia
+import io.github.onofrematheus.piano.core.calibracao.calibracaoQueVale
 import io.github.onofrematheus.piano.core.execucao.ExecucaoSalva
 import io.github.onofrematheus.piano.core.execucao.RepositorioDeExecucoes
 import io.github.onofrematheus.piano.core.execucao.progressoDoMundo
 import io.github.onofrematheus.piano.core.exercicios.gerarNotas
 import io.github.onofrematheus.piano.core.exercicios.lerExercicio
 import io.github.onofrematheus.piano.core.feedback.Relatorio
+import io.github.onofrematheus.piano.core.feedback.TextoDaCalibracao
 import io.github.onofrematheus.piano.core.feedback.TextoDaPreparacao
 import io.github.onofrematheus.piano.core.feedback.TextoDoInicio
 import io.github.onofrematheus.piano.core.feedback.TextosDeFeedback
+import io.github.onofrematheus.piano.core.feedback.calibracao
+import io.github.onofrematheus.piano.core.feedback.continuaValendo
 import io.github.onofrematheus.piano.core.feedback.inicio
+import io.github.onofrematheus.piano.core.feedback.linhaDoAtraso
+import io.github.onofrematheus.piano.core.feedback.linhaDoAtrasoCalibrado
 import io.github.onofrematheus.piano.core.feedback.lerTextosDeFeedback
 import io.github.onofrematheus.piano.core.feedback.preparacao
 import io.github.onofrematheus.piano.core.feedback.relatorioDoModoEspera
+import io.github.onofrematheus.piano.core.feedback.volumeBaixo
 import io.github.onofrematheus.piano.core.feedback.repeticoesDoTrecho
+import io.github.onofrematheus.piano.core.metronomo.SaidaDeAudio
 import io.github.onofrematheus.piano.core.model.Exercicio
 import io.github.onofrematheus.piano.core.model.Fase
 import io.github.onofrematheus.piano.core.model.Modo
@@ -79,6 +89,27 @@ class Mundo(
         val fase = progressao.fase(salva.fase)
         return textos.relatorioDoModoEspera(fase, progressao, salva, situacaoDepois, usouOPedal)
     }
+
+    /** A linha do atraso no Início: a calibração que vale para a [saida] de agora, entre as [ultimas], ou o convite para calibrar. */
+    fun linhaDoAtraso(ultimas: Collection<CalibracaoSalva>, saida: SaidaDeAudio): String =
+        textos.linhaDoAtraso(ultimas, saida, progressao.calibracao)
+
+    /** A linha do atraso na tela Calibrar o atraso: só se a [saida] de agora tem uma calibração que vale, entre as [ultimas]. */
+    fun linhaDoAtrasoCalibrado(ultimas: Collection<CalibracaoSalva>, saida: SaidaDeAudio): String? =
+        textos.linhaDoAtrasoCalibrado(ultimas, saida)
+
+    /** Os textos fixos da tela Calibrar o atraso. */
+    fun textoDaCalibracao(): TextoDaCalibracao = textos.calibracao(progressao.calibracao)
+
+    /** O aviso de volume de mídia baixo antes de começar, ou `null`. */
+    fun volumeBaixo(volume: VolumeDeMidia): String? = textos.volumeBaixo(volume, progressao.calibracao)
+
+    /** Depois de uma calibração que não mediu: o atraso que continua valendo para a [saida] de agora, se houver. */
+    fun continuaValendo(ultimas: Collection<CalibracaoSalva>, saida: SaidaDeAudio): String? =
+        textos.continuaValendo(calibracaoQueVale(ultimas, saida))
+
+    /** Uma calibração do atraso nova, com a regra do `progression.json`. */
+    fun novaCalibracao(): TentativaDeCalibracao = TentativaDeCalibracao(progressao.calibracao, textos)
 
     companion object {
         /** O mundo 1, Hanon nº 1, dos arquivos que vêm no `:core`. Faz IO: no app, fora da main thread. */

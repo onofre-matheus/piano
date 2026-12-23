@@ -39,6 +39,7 @@
     <string name="inicio_revisao">Revisão</string>
     <string name="inicio_nao_abriu">Não foi possível abrir os exercícios. Feche o app e abra de novo.</string>
     <string name="inicio_testar_piano">Testar o piano</string>
+    <string name="inicio_calibrar_atraso">Calibrar o atraso</string>
     <string name="inicio_versao">Versão instalada: %1$s</string>
     <string name="inicio_como_atualizar">Para atualizar, abra no navegador:</string>
     <string name="inicio_endereco_atualizacao" translatable="false">github.com/onofre-matheus/piano/releases/latest</string>
@@ -52,6 +53,12 @@
     <!-- Relatório -->
     <string name="relatorio_dica_principal">Dica principal</string>
     <string name="relatorio_tambem">Também</string>
+
+    <!-- Calibrar o atraso. Os textos que explicam e o resultado ficam no feedback_pt.json do :core. -->
+    <string name="calibrar_titulo">Calibrar o atraso</string>
+    <string name="calibrar_guardando">Guardando o atraso…</string>
+    <string name="calibrar_nao_abriu">Não foi possível abrir a calibração. Volte ao Início e tente de novo.</string>
+    <string name="botao_calibrar_de_novo">Calibrar de novo</string>
 
     <!-- Testar o piano -->
     <string name="testar_titulo">Testar o piano</string>

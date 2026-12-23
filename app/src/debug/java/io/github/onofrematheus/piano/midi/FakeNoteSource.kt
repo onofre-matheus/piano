@@ -34,9 +34,12 @@ class FakeNoteSource : NoteSource {
     private val receptor = ReceptorMidi { evento -> _eventos.tryEmit(evento) }
     private var proximaSequencia = 1L
 
-    fun abaixar(nota: Int) = emitir(MidiEvent.NotaLigada(nota, VELOCIDADE, CANAL, System.nanoTime()))
+    /** [instanteNs]: agora, como o piano; os testes podem dar outro (a calibração precisa de teclas no tempo dos cliques). */
+    fun abaixar(nota: Int, instanteNs: Long = System.nanoTime()) =
+        emitir(MidiEvent.NotaLigada(nota, VELOCIDADE, CANAL, instanteNs))
 
-    fun soltar(nota: Int) = emitir(MidiEvent.NotaDesligada(nota, 0, CANAL, System.nanoTime()))
+    fun soltar(nota: Int, instanteNs: Long = System.nanoTime()) =
+        emitir(MidiEvent.NotaDesligada(nota, 0, CANAL, instanteNs))
 
     fun pedal(pressionado: Boolean) = emitir(
         MidiEvent.Controle(CONTROLE_PEDAL_DE_SUSTENTACAO, if (pressionado) 127 else 0, CANAL, System.nanoTime()),

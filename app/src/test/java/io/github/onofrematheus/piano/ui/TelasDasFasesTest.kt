@@ -15,6 +15,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import io.github.onofrematheus.piano.ExtrasDeTeste
+import io.github.onofrematheus.piano.calibracao.CalibracoesDeTeste
+import io.github.onofrematheus.piano.calibracao.MetronomoDeTeste
+import io.github.onofrematheus.piano.calibracao.SomDeTeste
 import io.github.onofrematheus.piano.core.gravacao.FormatoMidiBruto
 import io.github.onofrematheus.piano.core.midi.MidiEvent
 import io.github.onofrematheus.piano.core.progressao.MotivoDeNaoContar
@@ -46,6 +49,8 @@ class TelasDasFasesTest {
     private val mundo = Mundo.primeiro()
     private val piano = PianoDeTeste()
     private val repositorio = RepositorioDeTeste()
+    private val calibracoes = CalibracoesDeTeste()
+    private val metronomo = MetronomoDeTeste()
 
     /** Tirar e pôr de volta a interface, com o mesmo ViewModel: o que acontece ao girar o celular. */
     private var naTela by mutableStateOf(true)
@@ -67,7 +72,16 @@ class TelasDasFasesTest {
         regra.setContent {
             vista = LocalView.current
             if (naTela) {
-                PianoCoachUi(piano, SemExtras, "build-42", repositorio, carregarMundo = { mundo })
+                PianoCoachUi(
+                    piano = piano,
+                    extrasDeTeste = SemExtras,
+                    versao = "build-42",
+                    execucoes = repositorio,
+                    calibracoes = calibracoes,
+                    metronomo = metronomo,
+                    som = SomDeTeste(),
+                    carregarMundo = { mundo },
+                )
             }
         }
     }

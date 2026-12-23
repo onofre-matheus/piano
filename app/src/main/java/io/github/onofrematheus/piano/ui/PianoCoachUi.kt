@@ -1,17 +1,28 @@
 package io.github.onofrematheus.piano.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.onofrematheus.piano.ExtrasDeTeste
+import io.github.onofrematheus.piano.audio.Metronomo
+import io.github.onofrematheus.piano.audio.SomDoCelular
+import io.github.onofrematheus.piano.calibracao.CalibracaoViewModel
+import io.github.onofrematheus.piano.calibracao.CalibracoesObservaveis
+import io.github.onofrematheus.piano.calibracao.FluxoDaCalibracao
+import io.github.onofrematheus.piano.calibracao.TelaDaCalibracao
 import io.github.onofrematheus.piano.core.execucao.RepositorioDeExecucoes
+import io.github.onofrematheus.piano.core.midi.EstadoDoPiano
 import io.github.onofrematheus.piano.core.sessao.Mundo
 import io.github.onofrematheus.piano.fases.FasesViewModel
 import io.github.onofrematheus.piano.fases.TelaDasFases
@@ -28,6 +39,9 @@ fun PianoCoachUi(
     extrasDeTeste: ExtrasDeTeste,
     versao: String,
     execucoes: RepositorioDeExecucoes,
+    calibracoes: CalibracoesObservaveis,
+    metronomo: Metronomo,
+    som: SomDoCelular,
     carregarMundo: suspend () -> Mundo,
 ) {
     val estado by piano.estado.collectAsStateWithLifecycle()
@@ -35,11 +49,15 @@ fun PianoCoachUi(
     val eventos = remember(piano, extrasDeTeste) { merge(piano.eventos, extrasDeTeste.eventos) }
     // Do escopo da Activity: sobrevivem ao giro do celular.
     val testar: TestarPianoViewModel = viewModel { TestarPianoViewModel() }
-    val fases: FasesViewModel = viewModel { FasesViewModel(piano, execucoes, carregarMundo, versao) }
+    val fases: FasesViewModel = viewModel { FasesViewModel(piano, execucoes, calibracoes, som, carregarMundo, versao) }
+    val calibrar: CalibracaoViewModel = viewModel {
+        CalibracaoViewModel(piano, metronomo, calibracoes, som, carregarMundo, versao)
+    }
     val fluxo = fases.fluxo
     val tela by fluxo.tela.collectAsStateWithLifecycle()
 
-    // O voltar do sistema: no Início, fecha o app, como sempre; no Tocando, é o Parar; nas outras, volta.
+    // O voltar do sistema: no Início, fecha o app, como sempre; no Tocando (e durante a calibração do
+    // atraso), é o Parar; nas outras, volta.
     BackHandler(enabled = tela !is TelaDasFases.Inicio) { fluxo.voltar() }
 
     when (val atual = tela) {
@@ -53,7 +71,13 @@ fun PianoCoachUi(
                 testar.recomecar()
                 fluxo.abrirTestarPiano()
             },
+            aoCalibrar = {
+                // Cada visita a Calibrar o atraso começa nas instruções, com o atraso que vale agora.
+                calibrar.fluxo.abrir()
+                fluxo.abrirCalibracao()
+            },
         )
+        TelaDasFases.CalibrarOAtraso -> CalibrarOAtraso(estado, calibrar.fluxo, aoVoltar = fluxo::abrirInicio)
         TelaDasFases.TestarPiano -> {
             val dono = LocalLifecycleOwner.current
             // Acompanha só com a tela à vista: para ao voltar para o Início (a tela sai da
@@ -94,4 +118,41 @@ fun PianoCoachUi(
             aoVoltarAoInicio = fluxo::abrirInicio,
         )
     }
+}
+
+/**
+ * A tela Calibrar o atraso ligada ao [FluxoDaCalibracao]. O metrônomo só toca com a tela à vista: ir
+ * para o segundo plano (ou apagar a tela) para a calibração, e sair da tela também; girar o celular,
+ * não (a calibração continua no ViewModel). Durante a calibração, o voltar do sistema é o Parar. Com
+ * a tela à vista, o fluxo confere o volume e a saída do som de tempos em tempos.
+ */
+@Composable
+private fun CalibrarOAtraso(
+    estado: EstadoDoPiano,
+    calibracao: FluxoDaCalibracao,
+    aoVoltar: () -> Unit,
+) {
+    val tela by calibracao.tela.collectAsStateWithLifecycle()
+    val atividade = LocalActivity.current
+    LifecycleResumeEffect(calibracao) {
+        calibracao.vigiarOSom()
+        onPauseOrDispose { calibracao.pararDeVigiarOSom() }
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+        if (atividade?.isChangingConfigurations != true) calibracao.foiParaOSegundoPlano()
+    }
+    DisposableEffect(calibracao) {
+        onDispose {
+            if (atividade?.isChangingConfigurations != true) calibracao.sair()
+        }
+    }
+    // Composto depois do BackHandler da raiz: enquanto o metrônomo toca, este tem a vez.
+    BackHandler(enabled = tela is TelaDaCalibracao.Ouvindo) { calibracao.parar() }
+    TelaCalibrarOAtraso(
+        estado = estado,
+        calibracao = tela,
+        aoComecar = calibracao::comecar,
+        aoParar = calibracao::parar,
+        aoVoltar = aoVoltar,
+    )
 }

@@ -1,5 +1,9 @@
 package io.github.onofrematheus.piano.fases
 
+import io.github.onofrematheus.piano.calibracao.CalibracoesDeTeste
+import io.github.onofrematheus.piano.calibracao.SomDeTeste
+import io.github.onofrematheus.piano.core.calibracao.Calibracao
+import io.github.onofrematheus.piano.core.calibracao.MedicaoDaCalibracao
 import io.github.onofrematheus.piano.core.feedback.CabecalhoDaFase
 import io.github.onofrematheus.piano.core.midi.BlocoMidi
 import io.github.onofrematheus.piano.core.midi.BlocoRecebido
@@ -7,6 +11,7 @@ import io.github.onofrematheus.piano.core.midi.EstadoDoLeitorMidi
 import io.github.onofrematheus.piano.core.midi.EstadoDoPiano
 import io.github.onofrematheus.piano.core.midi.MidiEvent
 import io.github.onofrematheus.piano.core.gravacao.FormatoMidiBruto
+import io.github.onofrematheus.piano.core.metronomo.SaidaDeAudio
 import io.github.onofrematheus.piano.core.progressao.MotivoDeNaoContar
 import io.github.onofrematheus.piano.core.progressao.SituacaoDaExecucao
 import io.github.onofrematheus.piano.core.sessao.Mundo
@@ -37,6 +42,8 @@ class FluxoDasFasesTest {
     private val mundo = Mundo.primeiro()
     private val piano = PianoDeTeste()
     private val repositorio = RepositorioDeTeste()
+    private val calibracoes = CalibracoesDeTeste()
+    private val som = SomDeTeste()
 
     /** O relógio de verdade (os blocos do teclado usam `System.nanoTime()`), que o teste pode adiantar. */
     private class RelogioAdiantavel : Relogio {
@@ -53,6 +60,8 @@ class FluxoDasFasesTest {
         escopo = backgroundScope,
         piano = fonte,
         repositorio = repositorio,
+        calibracoes = calibracoes,
+        som = som,
         carregarMundo = { mundo },
         versaoDoApp = "build-42",
         relogio = relogio,
@@ -407,5 +416,80 @@ class FluxoDasFasesTest {
         assertEquals(2, hoje.faseAtual?.numero) // o botão principal: "Abrir a fase 2"
         assertEquals("Aprovadas seguidas: 0 de 3", hoje.progresso)
         assertNotEquals(null, hoje.maos)
+    }
+
+    /** Uma calibração aceita, pela [saida]. */
+    private fun calibracao(atrasoNs: Long, saida: SaidaDeAudio) = Calibracao(
+        inicioEpochMs = 1_765_500_000_000,
+        atrasoNs = atrasoNs,
+        dispersaoNs = 3_000_000,
+        cliquesCasados = 12,
+        cliques = 12,
+        saida = saida,
+        versaoDoApp = "build-42",
+        versaoDasRegras = 2,
+        medicao = MedicaoDaCalibracao(60, 2, 4, List(16) { it * 1_000_000_000L }, List(12) { (it + 4) * 1_000_000_000L }),
+    )
+
+    @Test
+    fun `o Inicio mostra o atraso calibrado da saida de agora, e Calibrar o atraso vai e volta`() = runTest {
+        val fluxo = fluxo()
+        assertEquals(
+            "Atraso do som ainda não calibrado. Ele só vai ser usado a partir da fase 4, a primeira com metrônomo; dá para " +
+                "calibrar quando quiser, em cerca de 16 segundos.",
+            fluxo.tela<TelaDasFases.Inicio>().atraso,
+        )
+
+        fluxo.abrirCalibracao()
+        assertEquals(TelaDasFases.CalibrarOAtraso, fluxo.tela.value)
+        calibracoes.salvar(calibracao(41_600_000, SaidaDeAudio.FONE_COM_FIO))
+        // O voltar do sistema leva ao Início, que relê o atraso: calibrado com fio, mas o som sai pelo alto-falante.
+        fluxo.voltar()
+        runCurrent()
+        assertEquals(
+            "Atraso ainda não calibrado para a saída do som de agora (alto-falante do celular). Ele só vai ser usado a " +
+                "partir da fase 4, a primeira com metrônomo.",
+            fluxo.tela<TelaDasFases.Inicio>().atraso,
+        )
+        // Pluga o fone: a linha troca sozinha.
+        som.trocarPara(SaidaDeAudio.FONE_COM_FIO)
+        runCurrent()
+        assertEquals("Atraso calibrado: 42 ms depois do clique (fone ou caixa com fio).", fluxo.tela<TelaDasFases.Inicio>().atraso)
+        // Conecta um Bluetooth, sem calibração: a linha sugere o alto-falante ou um fone com fio.
+        som.trocarPara(SaidaDeAudio.BLUETOOTH)
+        runCurrent()
+        assertEquals(
+            "Com fone ou caixa Bluetooth, o atraso ainda não foi calibrado. Para as fases com metrônomo, a partir da fase 4, " +
+                "prefira o alto-falante do celular ou um fone com fio.",
+            fluxo.tela<TelaDasFases.Inicio>().atraso,
+        )
+        assertTrue("relê a saída ao abrir o Início", som.atualizacoes > 0)
+    }
+
+    @Test
+    fun `uma calibracao guardada com o Inicio ja a vista aparece nele`() = runTest {
+        val fluxo = fluxo()
+        // O aluno voltou ao Início enquanto o atraso ainda era guardado: o Início acompanha.
+        calibracoes.salvar(calibracao(-12_000_000, SaidaDeAudio.ALTO_FALANTE))
+        runCurrent()
+        assertEquals("Atraso calibrado: 12 ms antes do clique (alto-falante do celular).", fluxo.tela<TelaDasFases.Inicio>().atraso)
+        // Fora do Início, a linha não é mais acompanhada; de volta, vale a mais nova da saída.
+        fluxo.abrirTestarPiano()
+        calibracoes.salvar(calibracao(20_000_000, SaidaDeAudio.ALTO_FALANTE))
+        runCurrent()
+        assertEquals(TelaDasFases.TestarPiano, fluxo.tela.value)
+        fluxo.abrirInicio()
+        runCurrent()
+        assertEquals("Atraso calibrado: 20 ms depois do clique (alto-falante do celular).", fluxo.tela<TelaDasFases.Inicio>().atraso)
+    }
+
+    @Test
+    fun `se a calibracao nao puder ser lida, o Inicio aparece sem a linha do atraso`() = runTest {
+        calibracoes.falharAoLer = true
+        val fluxo = fluxo()
+        val inicio = fluxo.tela<TelaDasFases.Inicio>()
+        assertNull(inicio.atraso)
+        assertEquals(false, inicio.falhou)
+        assertNotEquals(null, inicio.hoje)
     }
 }

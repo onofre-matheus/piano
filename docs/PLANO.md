@@ -144,7 +144,7 @@ Notas 98% · Ritmo bom 81% · Execuções aprovadas neste BPM: 1 de 3
 
 **Tempo:** os eventos de `MidiReceiver.onSend` trazem timestamp em nanossegundos no domínio de `System.nanoTime()`. Metrônomo e MIDI usam o mesmo relógio. Nada pesado nas threads de MIDI e de áudio. A execução gravada guarda os instantes a partir do início dela; o relógio de parede só dá a data no histórico.
 
-**Calibração de latência:** o aluno toca uma tecla junto com 8 cliques; a mediana do desvio vira a latência calibrada (salva em `Config`). Recomendado antes da primeira fase com metrônomo, e sempre que trocar de fone ou caixa de som.
+**Calibração de latência:** o aluno toca uma tecla junto com 12 cliques; a mediana do desvio vira a latência calibrada (salva em `Config`). Recomendado antes da primeira fase com metrônomo, e sempre que trocar de fone ou caixa de som.
 
 **Backup:** exportar e importar todos os dados como JSON via Storage Access Framework.
 

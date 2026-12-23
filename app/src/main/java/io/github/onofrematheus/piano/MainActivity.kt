@@ -28,6 +28,9 @@ class MainActivity : ComponentActivity() {
                         extrasDeTeste = app.extrasDeTeste,
                         versao = versao,
                         execucoes = app.execucoes,
+                        calibracoes = app.calibracoes,
+                        metronomo = app.metronomo,
+                        som = app.som,
                         carregarMundo = { app.dadosDoNucleo.mundo() },
                     )
                 }

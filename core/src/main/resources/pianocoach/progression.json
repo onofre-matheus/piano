@@ -5,6 +5,17 @@
   "arredondar_volume_pct": 5,
   "ressincronizar_apos_passos": 3,
   "ressincronizar_ate_passos_perdidos": 2,
+  "calibracao": {
+    "bpm": 60,
+    "tempos_por_compasso": 2,
+    "compassos_de_contagem": 2,
+    "cliques": 12,
+    "minimo_de_cliques_casados": 9,
+    "dispersao_maxima_ms": 30,
+    "atraso_minimo_ms": -80,
+    "atraso_maximo_ms": 150,
+    "volume_minimo_pct": 50
+  },
   "fases": [
     {
       "numero": 1,
