@@ -50,19 +50,30 @@ interface RepositorioDeCalibracoes {
 }
 
 /**
+ * A calibração vale nas regras de hoje: foi medida com a [VERSAO_DAS_REGRAS_DA_CALIBRACAO] atual. Uma
+ * de regras antigas (por exemplo, a versão 1, que aceitava até 400 ms) fica guardada, mas não vale:
+ * a saída dela aparece como não calibrada.
+ */
+val CalibracaoSalva.valeNasRegrasDeHoje: Boolean
+    get() = calibracao.versaoDasRegras == VERSAO_DAS_REGRAS_DA_CALIBRACAO
+
+/**
  * A calibração que vale para a [saida] do som de agora, entre as [ultimas] (as últimas de cada saída,
- * ou todas): a salva por último com essa mesma saída, ou `null` se ela nunca foi calibrada. O atraso
- * do Bluetooth não serve para o alto-falante, nem o contrário.
+ * ou todas): a salva por último com essa mesma saída e nas regras de hoje ([valeNasRegrasDeHoje]), ou
+ * `null` se ela nunca foi calibrada assim. O atraso do Bluetooth não serve para o alto-falante, nem o
+ * contrário.
  *
  * Se o celular não diz por onde o som sai agora ([SaidaDeAudio.DESCONHECIDA]), vale a salva por último,
  * de qualquer saída: é o melhor palpite.
  */
-fun calibracaoQueVale(ultimas: Collection<CalibracaoSalva>, saida: SaidaDeAudio): CalibracaoSalva? =
-    if (saida == SaidaDeAudio.DESCONHECIDA) {
-        ultimas.maxByOrNull { it.id }
+fun calibracaoQueVale(ultimas: Collection<CalibracaoSalva>, saida: SaidaDeAudio): CalibracaoSalva? {
+    val valem = ultimas.filter { it.valeNasRegrasDeHoje }
+    return if (saida == SaidaDeAudio.DESCONHECIDA) {
+        valem.maxByOrNull { it.id }
     } else {
-        ultimas.filter { it.calibracao.saida == saida }.maxByOrNull { it.id }
+        valem.filter { it.calibracao.saida == saida }.maxByOrNull { it.id }
     }
+}
 
 /**
  * A [MedicaoDaCalibracao], relativa ao primeiro clique, em JSON com `"versao": 2` (a coluna
@@ -91,12 +102,13 @@ fun MedicaoDaCalibracao.paraJson(): String {
 /**
  * Lê a medição gravada por [paraJson]; recusa, com o motivo, versão desconhecida e valores impossíveis.
  * A versão 1 (das primeiras versões de teste) não tinha o diagnóstico do som: ele volta como
- * desconhecido.
+ * desconhecido. O `cliques_com_instante` gravado é só para quem lê o JSON: a leitura o tira de
+ * `cliques_ns` e ignora o gravado, mesmo que não bata.
  */
 fun lerMedicaoDaCalibracao(json: String): MedicaoDaCalibracao =
     lerDados(json, MedicaoJson.serializer(), "medição da calibração") { lida ->
         require(lida.versao in 1..VERSAO_DA_MEDICAO) { "versão ${lida.versao} desconhecida; o app lê até a $VERSAO_DA_MEDICAO" }
-        val medicao = MedicaoDaCalibracao(
+        MedicaoDaCalibracao(
             bpm = lida.bpm,
             temposPorCompasso = lida.temposPorCompasso,
             temposDeContagem = lida.temposDeContagem,
@@ -106,10 +118,6 @@ fun lerMedicaoDaCalibracao(json: String): MedicaoDaCalibracao =
             saidaNoInicio = lida.saidaNoInicio?.let(SaidaDeAudio::doCodigo),
             saidaNoFim = SaidaDeAudio.doCodigo(lida.saidaNoFim),
         )
-        lida.cliquesComInstante?.let {
-            require(it == medicao.cliquesComInstante) { "cliques_com_instante ($it) não bate com cliques_ns (${medicao.cliquesComInstante})" }
-        }
-        medicao
     }
 
 private const val VERSAO_DA_MEDICAO = 2

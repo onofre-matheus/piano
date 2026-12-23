@@ -18,6 +18,7 @@ import io.github.onofrematheus.piano.core.feedback.calibracao
 import io.github.onofrematheus.piano.core.feedback.continuaValendo
 import io.github.onofrematheus.piano.core.feedback.inicio
 import io.github.onofrematheus.piano.core.feedback.linhaDoAtraso
+import io.github.onofrematheus.piano.core.feedback.linhaDoAtrasoCalibrado
 import io.github.onofrematheus.piano.core.feedback.lerTextosDeFeedback
 import io.github.onofrematheus.piano.core.feedback.preparacao
 import io.github.onofrematheus.piano.core.feedback.relatorioDoModoEspera
@@ -89,9 +90,13 @@ class Mundo(
         return textos.relatorioDoModoEspera(fase, progressao, salva, situacaoDepois, usouOPedal)
     }
 
-    /** A linha do atraso no Início e na tela Calibrar o atraso: a calibração que vale para a [saida] de agora, entre as [ultimas]. */
+    /** A linha do atraso no Início: a calibração que vale para a [saida] de agora, entre as [ultimas], ou o convite para calibrar. */
     fun linhaDoAtraso(ultimas: Collection<CalibracaoSalva>, saida: SaidaDeAudio): String =
         textos.linhaDoAtraso(ultimas, saida, progressao.calibracao)
+
+    /** A linha do atraso na tela Calibrar o atraso: só se a [saida] de agora tem uma calibração que vale, entre as [ultimas]. */
+    fun linhaDoAtrasoCalibrado(ultimas: Collection<CalibracaoSalva>, saida: SaidaDeAudio): String? =
+        textos.linhaDoAtrasoCalibrado(ultimas, saida)
 
     /** Os textos fixos da tela Calibrar o atraso. */
     fun textoDaCalibracao(): TextoDaCalibracao = textos.calibracao(progressao.calibracao)

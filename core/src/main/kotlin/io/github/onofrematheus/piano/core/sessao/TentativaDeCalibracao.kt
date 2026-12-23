@@ -23,21 +23,22 @@ import io.github.onofrematheus.piano.core.midi.MidiEvent
 /** Em que pé está uma [TentativaDeCalibracao], com os textos da tela prontos. */
 sealed interface EstadoDaCalibracao {
 
-    /** O metrônomo está tocando. [fase]: "Contagem: só ouça." ou "Agora toque junto com cada clique." */
+    /** O metrônomo está tocando. [fase]: "Contagem: ainda sem tocar, …" ou "Depois da contagem, uma tecla a cada clique, …". */
     data class Ouvindo(val fase: String) : EstadoDaCalibracao
 
     /** Mediu: falta só salvar ([TentativaDeCalibracao.paraSalvar]). */
     data class Medida(val texto: TextoDoAtrasoMedido) : EstadoDaCalibracao
 
-    /** Não mediu: o [motivo], com o que fazer (as teclas, o som, o piano desconectado). */
+    /** Não mediu: o [motivo], com o que fazer (as teclas, o som, o piano desconectado, a saída do som que mudou). */
     data class NaoMedida(val motivo: String) : EstadoDaCalibracao
 }
 
 /**
  * Uma calibração do atraso, do Começar ao resultado (docs/decisoes/0008-metronomo-e-calibracao.md):
  * o metrônomo toca a [grade]; o `:app` passa as teclas ([receber]), o que o metrônomo informa
- * ([metronomo]) e a desconexão do piano ([pianoDesconectou]). No fim, [calibrar] decide; a aceita
- * fica em [paraSalvar]. Depois de medida ou não medida, nada mais muda.
+ * ([metronomo]), a desconexão do piano ([pianoDesconectou]) e a saída do som de agora ([saidaDoSom]).
+ * No fim, [calibrar] decide; a aceita fica em [paraSalvar]. Depois de medida ou não medida, nada mais
+ * muda.
  *
  * Só a thread da interface a usa.
  */
@@ -46,6 +47,9 @@ class TentativaDeCalibracao(val regra: RegraDeCalibracao, private val textos: Te
     val grade: GradeDoMetronomo = regra.grade()
 
     private val toques = mutableListOf<Long>()
+
+    /** A primeira saída do som conhecida que [saidaDoSom] recebeu: a do Começar. */
+    private var saidaNoComeco: SaidaDeAudio? = null
 
     var estado: EstadoDaCalibracao = EstadoDaCalibracao.Ouvindo(textos.faseDaCalibracao(FaseDoMetronomo.CONTAGEM))
         private set
@@ -76,12 +80,35 @@ class TentativaDeCalibracao(val regra: RegraDeCalibracao, private val textos: Te
     }
 
     /**
-     * Monta a medição e decide. Instantes impossíveis (fora da grade ou que não avançam) nunca fecham o
-     * app: viram "sem horário do som", como se o celular não tivesse informado nenhum.
+     * A saída do som de agora, sempre pela mesma fonte (no app, o `AudioManager`), do Começar até o fim:
+     * a primeira conhecida fica como a do começo. Se depois vier outra conhecida
+     * ([SaidaDeAudio.mudou]), a calibração para na hora, sem medir, como com o piano desconectado: não
+     * adianta o aluno tocar o resto dos cliques. Uma leitura desconhecida não é troca.
+     */
+    fun saidaDoSom(saida: SaidaDeAudio) {
+        if (estado !is EstadoDaCalibracao.Ouvindo) return
+        val doComeco = saidaNoComeco
+        if (doComeco == null || doComeco == SaidaDeAudio.DESCONHECIDA) {
+            saidaNoComeco = saida
+        } else if (SaidaDeAudio.mudou(doComeco, saida)) {
+            estado = EstadoDaCalibracao.NaoMedida(textos.motivoDaRecusa(MotivoDaRecusa.SaidaMudou, saida))
+        }
+    }
+
+    /**
+     * Monta a medição e decide. A saída do som que mudou vem primeiro, como em [calibrar] (a ordem do ADR
+     * 0008, §5). Instantes impossíveis (fora da grade ou que não avançam) nunca fecham o app: viram "sem
+     * horário do som", como se o celular não tivesse informado nenhum.
      */
     private fun terminar(fim: EstadoDoMetronomo.Terminou) {
-        if (fim.instantesNs.size != grade.totalDeTempos || !instantesAvancam(fim.instantesNs)) {
-            estado = EstadoDaCalibracao.NaoMedida(textos.motivoDaRecusa(MotivoDaRecusa.SemHorarioDoSom(0, regra.minimoDeCliquesCasados)))
+        val motivoAntes = when {
+            SaidaDeAudio.mudou(fim.saidaNoInicio, fim.saida) -> MotivoDaRecusa.SaidaMudou
+            fim.instantesNs.size != grade.totalDeTempos || !instantesAvancam(fim.instantesNs) ->
+                MotivoDaRecusa.SemHorarioDoSom(0, regra.minimoDeCliquesCasados)
+            else -> null
+        }
+        if (motivoAntes != null) {
+            estado = EstadoDaCalibracao.NaoMedida(textos.motivoDaRecusa(motivoAntes, fim.saida))
             return
         }
         val medicao = MedicaoDaCalibracao(
@@ -97,9 +124,9 @@ class TentativaDeCalibracao(val regra: RegraDeCalibracao, private val textos: Te
         estado = when (val resultado = calibrar(medicao, regra)) {
             is ResultadoDaCalibracao.Aceita -> {
                 paraSalvar = CalibracaoParaSalvar(resultado, fim.saida, medicao)
-                EstadoDaCalibracao.Medida(textos.atrasoMedido(resultado, fim.saida, regra))
+                EstadoDaCalibracao.Medida(textos.atrasoMedido(resultado, fim.saida))
             }
-            is ResultadoDaCalibracao.Recusada -> EstadoDaCalibracao.NaoMedida(textos.motivoDaRecusa(resultado.motivo))
+            is ResultadoDaCalibracao.Recusada -> EstadoDaCalibracao.NaoMedida(textos.motivoDaRecusa(resultado.motivo, fim.saida))
         }
     }
 }

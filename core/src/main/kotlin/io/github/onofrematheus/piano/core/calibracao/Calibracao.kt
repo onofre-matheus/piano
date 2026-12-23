@@ -12,8 +12,8 @@ import kotlin.math.ceil
  *
  * A grade: [bpm], [temposPorCompasso], [compassosDeContagem] e [cliques] (os cliques para tocar
  * junto, depois da contagem). A aceitação: pelo menos [minimoDeCliquesCasados] cliques com uma tecla,
- * dispersão (desvio absoluto mediano) até [dispersaoMaximaMs] e atraso entre [atrasoMinimoMs] e
- * [atrasoMaximoMs]. Meio intervalo entre cliques tem de ser maior que o maior atraso aceito, para
+ * atraso entre [atrasoMinimoMs] e [atrasoMaximoMs] e dispersão (desvio absoluto mediano), arredondada
+ * em ms como aparece na tela, até [dispersaoMaximaMs]. Meio intervalo entre cliques tem de ser maior que o maior atraso aceito, para
  * cá e para lá: senão a tecla de um clique cairia na janela do seguinte.
  *
  * Antes de começar: o volume de mídia abaixo de [volumeMinimoPct] % do máximo ganha um aviso ([volumeBaixo]).
@@ -128,15 +128,22 @@ data class MedicaoDaCalibracao(
     val cliquesComInstante: Int get() = cliquesNs.count { it != null }
 
     /** A saída do som mudou entre o primeiro clique confirmado e o fim (as duas conhecidas e diferentes). */
-    val saidaMudou: Boolean
-        get() = saidaNoInicio != null && saidaNoInicio != SaidaDeAudio.DESCONHECIDA &&
-            saidaNoFim != SaidaDeAudio.DESCONHECIDA && saidaNoInicio != saidaNoFim
+    val saidaMudou: Boolean get() = SaidaDeAudio.mudou(saidaNoInicio, saidaNoFim)
 
     /** A mesma medição com os instantes relativos ao primeiro clique com instante (ou como está, se não houver nenhum). */
     fun relativa(): MedicaoDaCalibracao {
         val origem = cliquesNs.firstOrNull { it != null } ?: return this
         return copy(cliquesNs = cliquesNs.map { it?.minus(origem) }, toquesNs = toquesNs.map { it - origem })
     }
+}
+
+/**
+ * Um intervalo em ns, em milissegundos inteiros, arredondado como aparece na tela (meio para longe do
+ * zero): 30,4 ms dá 30; 30,5 ms dá 31; −12,5 ms dá −13; −0,4 ms dá 0.
+ */
+fun msArredondados(ns: Long): Long {
+    val ms = (abs(ns) + NS_POR_MS / 2) / NS_POR_MS
+    return if (ns < 0) -ms else ms
 }
 
 /**
@@ -196,8 +203,11 @@ const val VERSAO_DAS_REGRAS_DA_CALIBRACAO = 2
  * 3. Atraso: a mediana dos desvios que ficaram; dispersão: o desvio absoluto mediano em volta dele.
  *
  * Recusa, nesta ordem: a saída do som mudou no meio, instantes de cliques de menos (o celular não
- * informou), cliques com tecla de menos, dispersão acima do máximo, atraso acima do máximo ou abaixo
- * do mínimo.
+ * informou), cliques com tecla de menos, atraso acima do máximo, atraso abaixo do mínimo e, por
+ * último, dispersão acima do máximo. O atraso fora da faixa vem antes da dispersão porque trata a
+ * causa: quem espera ouvir o clique para tocar, ou corre na frente dele, costuma também espalhar os
+ * toques. A dispersão é comparada arredondada em ms ([msArredondados]), como aparece no texto: 30,4 ms
+ * passa, 30,6 ms ("31") não.
  */
 fun calibrar(medicao: MedicaoDaCalibracao, regra: RegraDeCalibracao): ResultadoDaCalibracao {
     if (medicao.saidaMudou) return ResultadoDaCalibracao.Recusada(MotivoDaRecusa.SaidaMudou)
@@ -226,9 +236,9 @@ fun calibrar(medicao: MedicaoDaCalibracao, regra: RegraDeCalibracao): ResultadoD
     val atraso = mediana(escolhidos)
     val dispersao = mediana(escolhidos.map { abs(it - atraso) })
     val motivo = when {
-        dispersao > regra.dispersaoMaximaNs -> MotivoDaRecusa.Espalhado(dispersao, regra.dispersaoMaximaNs)
         atraso > regra.atrasoMaximoNs -> MotivoDaRecusa.AtrasoGrandeDemais(atraso, regra.atrasoMaximoNs)
         atraso < regra.atrasoMinimoNs -> MotivoDaRecusa.AdiantadoDemais(atraso, regra.atrasoMinimoNs)
+        msArredondados(dispersao) > regra.dispersaoMaximaMs -> MotivoDaRecusa.Espalhado(dispersao, regra.dispersaoMaximaNs)
         else -> null
     }
     return if (motivo == null) {

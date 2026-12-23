@@ -1,5 +1,8 @@
 package io.github.onofrematheus.piano.core.calibracao
 
+import io.github.onofrematheus.piano.core.Recursos
+import io.github.onofrematheus.piano.core.feedback.lerTextosDeFeedback
+import io.github.onofrematheus.piano.core.feedback.motivoDaRecusa
 import io.github.onofrematheus.piano.core.model.DadosInvalidosException
 import io.github.onofrematheus.piano.core.teste.CalibracaoSintetica
 import io.github.onofrematheus.piano.core.teste.CalibracaoSintetica.Companion.RUIDO_DE_QUEM_TOCA_JUNTO
@@ -32,7 +35,7 @@ class CalibracaoTest {
 
     @Test
     fun `a regra do progression json`() {
-        assertEquals(RegraDeCalibracao(60, 2, 2, 12, 9, 30, -80, 150, 30), regra)
+        assertEquals(RegraDeCalibracao(60, 2, 2, 12, 9, 30, -80, 150, 50), regra)
         assertEquals(4, regra.grade().temposDeContagem)
         assertEquals(16, regra.grade().totalDeTempos)
         // 0,5 s de silêncio, 15 s do primeiro ao último clique e meio segundo depois dele.
@@ -127,6 +130,45 @@ class CalibracaoTest {
     }
 
     @Test
+    fun `a dispersao e comparada arredondada, como aparece no texto`() {
+        // ±30,3 ms em volta de 42 ms: dispersão de 30,3 ms, que aparece como 30, e o app aceita até 30.
+        val borda = aceita(sintetica.toques(42.0, listOf(30.3, -30.3)))
+        assertMs(30.3, borda.dispersaoNs)
+        // ±30,6 ms: aparece como 31, recusada.
+        val motivo = assertIs<MotivoDaRecusa.Espalhado>(recusada(sintetica.toques(42.0, listOf(30.6, -30.6))))
+        assertMs(30.6, motivo.dispersaoNs)
+        val textos = lerTextosDeFeedback(Recursos.lerTexto(Recursos.FEEDBACK))
+        val texto = textos.motivoDaRecusa(motivo, SaidaDeAudio.ALTO_FALANTE)
+        assertTrue("31 milésimos de segundo, e o app aceita até 30." in texto, texto)
+        assertEquals(31, msArredondados(motivo.dispersaoNs))
+    }
+
+    @Test
+    fun `o atraso fora da faixa vem antes do espalhado, porque trata a causa`() {
+        // Quem espera ouvir o clique costuma também espalhar: o texto fala do atraso.
+        assertEquals(
+            MotivoDaRecusa.AtrasoGrandeDemais(230_000_000, 150_000_000),
+            recusada(sintetica.toques(230.0, listOf(45.0, -45.0))),
+        )
+        assertEquals(
+            MotivoDaRecusa.AdiantadoDemais(-120_000_000, -80_000_000),
+            recusada(sintetica.toques(-120.0, listOf(45.0, -45.0))),
+        )
+        // Na faixa, os mesmos toques espalhados são recusados por espalhar.
+        assertEquals(MotivoDaRecusa.Espalhado(45_000_000, 30_000_000), recusada(sintetica.toques(42.0, listOf(45.0, -45.0))))
+    }
+
+    @Test
+    fun `ms arredondados como na tela, meio para longe do zero`() {
+        assertEquals(30, msArredondados(30_400_000))
+        assertEquals(31, msArredondados(30_500_000))
+        assertEquals(-13, msArredondados(-12_500_000))
+        assertEquals(-12, msArredondados(-12_400_000))
+        assertEquals(0, msArredondados(-400_000))
+        assertEquals(0, msArredondados(0))
+    }
+
+    @Test
     fun `atraso fora da faixa e recusado`() {
         assertEquals(MotivoDaRecusa.AtrasoGrandeDemais(200_000_000, 150_000_000), recusada(sintetica.toques(200.0)))
         assertEquals(MotivoDaRecusa.AdiantadoDemais(-100_000_000, -80_000_000), recusada(sintetica.toques(-100.0)))
@@ -186,12 +228,12 @@ class CalibracaoTest {
     }
 
     @Test
-    fun `o volume de midia abaixo de 30 por cento do maximo e baixo`() {
+    fun `o volume de midia abaixo de metade do maximo e baixo`() {
         assertTrue(regra.volumeBaixo(VolumeDeMidia(0, 15)))
-        assertTrue(regra.volumeBaixo(VolumeDeMidia(4, 15)), "4 de 15 é 26,7%")
-        assertFalse(regra.volumeBaixo(VolumeDeMidia(5, 15)), "5 de 15 é 33,3%")
-        assertTrue(regra.volumeBaixo(VolumeDeMidia(7, 25)), "28%")
-        assertFalse(regra.volumeBaixo(VolumeDeMidia(3, 10)), "30% exatos bastam")
+        assertTrue(regra.volumeBaixo(VolumeDeMidia(7, 15)), "7 de 15 é 46,7%")
+        assertFalse(regra.volumeBaixo(VolumeDeMidia(8, 15)), "8 de 15 é 53,3%")
+        assertTrue(regra.volumeBaixo(VolumeDeMidia(12, 25)), "48%")
+        assertFalse(regra.volumeBaixo(VolumeDeMidia(5, 10)), "50% exatos bastam")
         assertFalse(regra.volumeBaixo(VolumeDeMidia(15, 15)))
         assertFalse(regra.copy(volumeMinimoPct = 0).volumeBaixo(VolumeDeMidia(0, 15)))
         assertFailsWith<IllegalArgumentException> { VolumeDeMidia(16, 15) }
@@ -241,10 +283,18 @@ class CalibracaoTest {
         val json = sintetica.medicao(sintetica.toques(42.0)).paraJson()
         assertFailsWith<DadosInvalidosException> { lerMedicaoDaCalibracao(json.replace("\"versao\":2", "\"versao\":3")) }
         assertFailsWith<DadosInvalidosException> { lerMedicaoDaCalibracao(json.replace("\"tempos_de_contagem\":4", "\"tempos_de_contagem\":16")) }
-        assertFailsWith<DadosInvalidosException> { lerMedicaoDaCalibracao(json.replace("\"cliques_com_instante\":16", "\"cliques_com_instante\":15")) }
         assertFailsWith<DadosInvalidosException> { lerMedicaoDaCalibracao(json.replace("\"saida_no_fim\":\"desconhecida\"", "\"saida_no_fim\":\"radio\"")) }
         assertFailsWith<DadosInvalidosException> { lerMedicaoDaCalibracao(json.replace("\"saltos_do_relogio\":0", "\"saltos_do_relogio\":-1")) }
         assertFailsWith<DadosInvalidosException> { lerMedicaoDaCalibracao("{}") }
+    }
+
+    @Test
+    fun `o cliques_com_instante gravado e so para quem le o JSON, e nao derruba a leitura`() {
+        val medicao = sintetica.medicao(sintetica.toques(42.0))
+        val json = medicao.paraJson()
+        val divergente = lerMedicaoDaCalibracao(json.replace("\"cliques_com_instante\":16", "\"cliques_com_instante\":15"))
+        assertEquals(medicao.relativa(), divergente)
+        assertEquals(16, divergente.cliquesComInstante)
     }
 
     @Test
